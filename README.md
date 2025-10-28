@@ -80,4 +80,4 @@ La aplicación sigue los principios de Material Design 3 con:
 - La aplicación cumple con todos los requisitos especificados
 
 ## 👨‍💻 Desarrollado por
-Estudiante de DUOC UC - Desarrollo de Aplicaciones Móviles
+Nicolás Bustamante y Dylann Morales - Desarrollo de Aplicaciones Móviles
