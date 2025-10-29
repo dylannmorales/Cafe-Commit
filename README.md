@@ -86,7 +86,11 @@ La aplicación sigue los principios de Material Design 3 con:
 
 ## 👨‍💻 Desarrollado por
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 Nicolás Bustamante y Dylann Morales - Desarrollo de Aplicaciones Móviles
+=======
+Desarrollador apasionado por el café y la programación
+>>>>>>> Stashed changes
 =======
 Desarrollador apasionado por el café y la programación
 >>>>>>> Stashed changes
