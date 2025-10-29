@@ -85,12 +85,5 @@ La aplicación sigue los principios de Material Design 3 con:
 "KoffeLin nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación. Más que una cafetería digital, KoffeLin es un lugar donde las ideas se compilan con aroma y sabor. Porque cada línea de código merece una buena taza."
 
 ## 👨‍💻 Desarrollado por
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
 Nicolás Bustamante y Dylann Morales - Desarrollo de Aplicaciones Móviles
-=======
-Desarrollador apasionado por el café y la programación
->>>>>>> Stashed changes
-=======
-Desarrollador apasionado por el café y la programación
->>>>>>> Stashed changes
+
