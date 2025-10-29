@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
@@ -16,8 +17,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.nav.Routes
+import com.example.inventario.R
 
 data class Producto(
     val id: Int,
@@ -36,12 +41,14 @@ fun ProductosScreen(navController: NavController) {
     // Datos simulados de productos
     val productos = remember {
         listOf(
-            Producto(1, "Café Americano", "Café negro americano", 2500.0, "Bebidas"),
-            Producto(2, "Café Latte", "Café con leche", 3000.0, "Bebidas"),
-            Producto(3, "Croissant", "Croissant de mantequilla", 2000.0, "Desayunos"),
-            Producto(4, "Sandwich Club", "Sandwich completo", 4500.0, "Almuerzos"),
-            Producto(5, "Torta de Chocolate", "Torta de chocolate casera", 3500.0, "Postres"),
-            Producto(6, "Cappuccino", "Café con espuma de leche", 2800.0, "Bebidas")
+            Producto(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, "Café"),
+            Producto(2, "Té Compiler", "Té verde que compila ideas", 2000.0, "Té"),
+            Producto(3, "Croissant Debug", "Croissant que arregla bugs", 2000.0, "Snacks"),
+            Producto(4, "Sandwich Function", "Sandwich que siempre retorna", 4500.0, "Snacks"),
+            Producto(5, "Torta Binary", "Torta de chocolate en código binario", 3500.0, "Postres"),
+            Producto(6, "Cappuccino Code", "Café con espuma de código", 2800.0, "Café"),
+            Producto(7, "Latte Java", "Café con leche estilo Java", 3000.0, "Café"),
+            Producto(8, "Muffin Python", "Muffin que siempre funciona", 2200.0, "Postres")
         )
     }
     
@@ -142,23 +149,27 @@ fun ProductoItem(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Placeholder para imagen del producto
-            Card(
+            // Imagen del producto
+            Image(
+                painter = painterResource(
+                    id = when(producto.id) {
+                        1 -> R.drawable.cafe_kotlin
+                        2 -> R.drawable.tecompiler
+                        3 -> R.drawable.croissantdebug
+                        4 -> R.drawable.sandwichfunction
+                        5 -> R.drawable.tortabinary
+                        6 -> R.drawable.capuccinocode
+                        7 -> R.drawable.lattejava
+                        8 -> R.drawable.muffinpython
+                        else -> R.drawable.cafe_kotlin // Placeholder temporal
+                    }
+                ),
+                contentDescription = producto.nombre,
                 modifier = Modifier
-                    .size(80.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "IMG",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
+                    .size(80.dp)
+                    .clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Crop
+            )
             
             Spacer(modifier = Modifier.width(16.dp))
             

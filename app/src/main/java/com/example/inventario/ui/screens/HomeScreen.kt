@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.components.BottomNavigationBar
+import com.example.inventario.ui.components.KoffeLinLogo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,7 +32,7 @@ fun InicioScreen(navController: NavController) {
             TopAppBar(
                 title = { 
                     Text(
-                        "Cafetería DUOC UC", 
+                        "KoffeLin", 
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     ) 
@@ -79,7 +80,7 @@ fun InicioScreen(navController: NavController) {
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "¡Bienvenido a nuestra cafetería!",
+                            "¡Donde el código se compila con café!",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -103,7 +104,7 @@ fun InicioScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
-                    items(listOf("Bebidas", "Postres", "Desayunos", "Almuerzos")) { categoria ->
+                    items(listOf("Café", "Té", "Postres", "Snacks")) { categoria ->
                         Card(
                             modifier = Modifier
                                 .width(120.dp)
@@ -140,7 +141,7 @@ fun InicioScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
-                    items(listOf("Café Premium", "Croissant")) { producto ->
+                    items(listOf("Café Kotlin", "Té Compiler")) { producto ->
                         Card(
                             modifier = Modifier
                                 .width(140.dp)

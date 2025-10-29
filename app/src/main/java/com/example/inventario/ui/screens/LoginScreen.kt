@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.components.BottomNavigationBar
+import com.example.inventario.ui.components.KoffeLinLogoLarge
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,25 +50,10 @@ fun LoginScreen(navController: NavController) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Logo placeholder
-            Card(
-                modifier = Modifier
-                    .size(120.dp)
-                    .padding(bottom = 32.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "DUOC UC",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
+            // Logo de KoffeLin
+            KoffeLinLogoLarge(
+                modifier = Modifier.padding(bottom = 32.dp)
+            )
             
             // Email field
             OutlinedTextField(

@@ -24,7 +24,7 @@ fun AgregarProductoScreen(navController: NavController) {
     var categoria by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     
-    val categorias = listOf("Bebidas", "Postres", "Desayunos", "Almuerzos")
+    val categorias = listOf("Café", "Té", "Postres", "Snacks")
     
     Scaffold(
         topBar = {

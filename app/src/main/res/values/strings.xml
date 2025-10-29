@@ -1,3 +1,81 @@
 <resources>
-    <string name="app_name">InventarioApp</string>
+    <string name="app_name">KoffeLin</string>
+    
+    <!-- Navegación -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_products">Productos</string>
+    <string name="nav_cart">Carrito</string>
+    <string name="nav_about">Quiénes somos</string>
+    <string name="nav_login">Login</string>
+    
+    <!-- Pantalla Principal -->
+    <string name="home_title">KoffeLin</string>
+    <string name="home_banner">¡Donde el código se compila con café!</string>
+    <string name="home_categories">Categorías</string>
+    <string name="home_featured">Destacados</string>
+    <string name="home_search_placeholder">Buscar productos...</string>
+    <string name="home_view_products">Ver Productos</string>
+    <string name="home_my_cart">Mi Carrito</string>
+    
+    <!-- Productos -->
+    <string name="products_title">Productos</string>
+    <string name="products_search_placeholder">Filtro / Búsqueda</string>
+    <string name="products_sort_by">Ordenar por ▼</string>
+    <string name="products_add_button">Agregar +</string>
+    
+    <!-- Carrito -->
+    <string name="cart_title">Carrito</string>
+    <string name="cart_subtotal">Subtotal:</string>
+    <string name="cart_shipping">Envío:</string>
+    <string name="cart_total">Total:</string>
+    <string name="cart_free_shipping">Gratis</string>
+    <string name="cart_pay_button">Pagar</string>
+    
+    <!-- Login -->
+    <string name="login_title">Login</string>
+    <string name="login_email">Correo</string>
+    <string name="login_password">Contraseña</string>
+    <string name="login_remember">Recordarme</string>
+    <string name="login_button">Ingresar</string>
+    <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>
+    
+    <!-- Quiénes somos -->
+    <string name="about_title">Quiénes somos</string>
+    <string name="about_mission">Código + Café = Innovación</string>
+    <string name="about_history_title">Nuestra Historia</string>
+    <string name="about_history_text">KoffeLin nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación.\n\nMás que una cafetería digital, KoffeLin es un lugar donde las ideas se compilan con aroma y sabor.\n\nPorque cada línea de código merece una buena taza.</string>
+    <string name="about_team_title">Nuestro Equipo</string>
+    <string name="about_team_text">Nuestro equipo está compuesto por desarrolladores apasionados por el café y baristas que entienden de código. Juntos creamos experiencias únicas donde la tecnología se encuentra con la tradición cafetera.</string>
+    <string name="about_contact_title">Contáctanos</string>
+    <string name="about_email">hola@koffelin.com</string>
+    <string name="about_phone">+56 9 1234 5678</string>
+    <string name="about_social">@koffelin_cafe</string>
+    
+    <!-- Agregar Producto -->
+    <string name="add_product_title">Agregar producto</string>
+    <string name="add_product_name">Nombre *</string>
+    <string name="add_product_description">Descripción</string>
+    <string name="add_product_price">Precio *</string>
+    <string name="add_product_stock">Stock</string>
+    <string name="add_product_category">Categoría</string>
+    <string name="add_product_photo">Foto</string>
+    <string name="add_product_photo_hint">Toca para seleccionar imagen</string>
+    <string name="add_product_save">Guardar</string>
+    <string name="add_product_cancel">Cancelar</string>
+    
+    <!-- Categorías -->
+    <string name="category_coffee">Café</string>
+    <string name="category_tea">Té</string>
+    <string name="category_desserts">Postres</string>
+    <string name="category_snacks">Snacks</string>
+    
+    <!-- Productos específicos -->
+    <string name="product_kotlin_coffee">Café Kotlin</string>
+    <string name="product_compiler_tea">Té Compiler</string>
+    <string name="product_debug_croissant">Croissant Debug</string>
+    <string name="product_function_sandwich">Sandwich Function</string>
+    <string name="product_binary_cake">Torta Binary</string>
+    <string name="product_code_cappuccino">Cappuccino Code</string>
+    <string name="product_java_latte">Latte Java</string>
+    <string name="product_python_muffin">Muffin Python</string>
 </resources>

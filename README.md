@@ -1,24 +1,25 @@
-# Cafetería DUOC UC - Aplicación Móvil
+# KoffeLin - Aplicación Móvil
 
 ## 📱 Descripción
-Aplicación móvil desarrollada en Android Studio utilizando Jetpack Compose para una cafetería universitaria. La aplicación permite a los usuarios navegar entre diferentes pantallas, ver productos, agregar elementos al carrito y conocer más sobre la institución.
+Aplicación móvil desarrollada en Android Studio utilizando Jetpack Compose para KoffeLin, una cafetería digital que une el mundo del café con el espíritu innovador de la programación. Inspirada en Kotlin, esta app combina la tradición cafetera con la tecnología moderna.
 
 ## 🎯 Características Implementadas
 
 ### ✅ Pantallas Implementadas
-1. **Inicio** - Pantalla principal con navegación a todas las secciones
-2. **Login** - Formulario de inicio de sesión con correo y contraseña
-3. **Productos** - Lista de productos con opción de agregar al carrito
-4. **Agregar Producto** - Formulario completo para agregar nuevos productos
-5. **Carrito** - Gestión del carrito con funcionalidad de sumar/restar/eliminar
-6. **Quiénes somos** - Información institucional de DUOC UC
+1. **Inicio** - Pantalla principal con navegación y productos destacados
+2. **Login** - Formulario de inicio de sesión con branding KoffeLin
+3. **Productos** - Lista de productos temáticos de programación (Café Kotlin, Té Compiler, etc.)
+4. **Agregar Producto** - Formulario para agregar nuevos productos con categorías actualizadas
+5. **Carrito** - Gestión del carrito con productos temáticos
+6. **Quiénes somos** - Historia de KoffeLin y su filosofía código + café
 
 ### ✅ Funcionalidades
 - **Navegación**: Implementada con Navigation Compose
 - **Barra de navegación inferior**: Acceso rápido a las pantallas principales
-- **Diseño responsivo**: Interfaz adaptada para dispositivos móviles
+- **Diseño responsivo**: Interfaz adaptada para dispositivos móviles con tema KoffeLin
 - **Formularios funcionales**: Validación básica en campos requeridos
-- **Carrito interactivo**: Gestión completa de productos en el carrito
+- **Carrito interactivo**: Gestión completa de productos temáticos de programación
+- **Branding único**: Identidad visual que combina café y programación
 
 ## 🛠️ Tecnologías Utilizadas
 - **Kotlin** - Lenguaje de programación
@@ -57,12 +58,12 @@ app/src/main/java/com/example/inventario/
 4. La aplicación iniciará en la pantalla de Inicio
 
 ## 📱 Navegación
-- **Inicio**: Pantalla principal con acceso a todas las funcionalidades
-- **Login**: Simulación de inicio de sesión
-- **Productos**: Lista de productos disponibles
-- **Agregar Producto**: Formulario para nuevos productos
-- **Carrito**: Gestión del carrito de compras
-- **Quiénes somos**: Información institucional
+- **Inicio**: Pantalla principal con productos destacados y categorías temáticas
+- **Login**: Acceso con branding KoffeLin
+- **Productos**: Lista de productos con nombres de programación (Café Kotlin, Té Compiler, etc.)
+- **Agregar Producto**: Formulario para nuevos productos con categorías actualizadas
+- **Carrito**: Gestión del carrito con productos temáticos
+- **Quiénes somos**: Historia de KoffeLin y filosofía código + café
 
 ## 🎨 Diseño
 La aplicación sigue los principios de Material Design 3 con:
@@ -77,7 +78,15 @@ La aplicación sigue los principios de Material Design 3 con:
 - La funcionalidad de login es simulada
 - El carrito mantiene estado durante la sesión
 - Todas las pantallas son completamente funcionales
-- La aplicación cumple con todos los requisitos especificados
+- Productos con nombres temáticos de programación
+- Branding único que combina café y tecnología
+
+## ☕️ Filosofía KoffeLin
+"KoffeLin nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación. Más que una cafetería digital, KoffeLin es un lugar donde las ideas se compilan con aroma y sabor. Porque cada línea de código merece una buena taza."
 
 ## 👨‍💻 Desarrollado por
+<<<<<<< Updated upstream
 Nicolás Bustamante y Dylann Morales - Desarrollo de Aplicaciones Móviles
+=======
+Desarrollador apasionado por el café y la programación
+>>>>>>> Stashed changes

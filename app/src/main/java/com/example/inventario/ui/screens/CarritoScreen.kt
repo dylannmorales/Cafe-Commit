@@ -32,9 +32,9 @@ fun CarritoScreen(navController: NavController) {
     var carritoItems by remember { 
         mutableStateOf(
             listOf(
-                CarritoItem(1, "Café Americano", 2500.0, 1),
-                CarritoItem(2, "Croissant", 2000.0, 2),
-                CarritoItem(3, "Torta de Chocolate", 3500.0, 1)
+                CarritoItem(1, "Café Kotlin", 2500.0, 1),
+                CarritoItem(2, "Croissant Debug", 2000.0, 2),
+                CarritoItem(3, "Torta Binary", 3500.0, 1)
             )
         )
     }

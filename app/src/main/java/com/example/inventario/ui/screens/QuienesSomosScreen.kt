@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.components.BottomNavigationBar
+import com.example.inventario.ui.components.KoffeLinLogo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,26 +55,14 @@ fun QuienesSomosScreen(navController: NavController) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Logo
-                    Card(
+                    // Logo de KoffeLin
+                    KoffeLinLogo(
                         modifier = Modifier
                             .weight(1f)
                             .height(120.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "Logo\nDUOC UC",
-                                textAlign = TextAlign.Center,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
+                        size = 100,
+                        showText = false
+                    )
                     
                     // Misión/Visión
                     Card(
@@ -87,7 +76,7 @@ fun QuienesSomosScreen(navController: NavController) {
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                "Misión / Visión\n(Texto)",
+                                "Misión\nCódigo + Café = Innovación",
                                 textAlign = TextAlign.Center,
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -107,14 +96,14 @@ fun QuienesSomosScreen(navController: NavController) {
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            "Historia (Texto)",
+                            "Nuestra Historia",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                         Text(
-                            "DUOC UC es una institución de educación superior técnico profesional, fundada en 1968 por la Pontificia Universidad Católica de Chile. Nuestra cafetería forma parte del ecosistema estudiantil, brindando servicios de alimentación de calidad a toda la comunidad educativa.",
+                            "KoffeLin nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación.\n\nMás que una cafetería digital, KoffeLin es un lugar donde las ideas se compilan con aroma y sabor.\n\nPorque cada línea de código merece una buena taza.",
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Justify
@@ -133,7 +122,7 @@ fun QuienesSomosScreen(navController: NavController) {
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            "Equipo (Avatares)",
+                            "Nuestro Equipo",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -153,7 +142,11 @@ fun QuienesSomosScreen(navController: NavController) {
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            "Avatar ${index + 1}",
+                                            when(index) {
+                                                0 -> "Dev\n☕️"
+                                                1 -> "Barista\n💻"
+                                                else -> "Chef\n🚀"
+                                            },
                                             fontSize = 10.sp,
                                             textAlign = TextAlign.Center,
                                             color = MaterialTheme.colorScheme.onSurface
@@ -164,7 +157,7 @@ fun QuienesSomosScreen(navController: NavController) {
                         }
                         
                         Text(
-                            "Nuestro equipo está compuesto por profesionales comprometidos con brindar el mejor servicio a nuestros estudiantes y visitantes.",
+                            "Nuestro equipo está compuesto por desarrolladores apasionados por el café y baristas que entienden de código. Juntos creamos experiencias únicas donde la tecnología se encuentra con la tradición cafetera.",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.padding(top = 8.dp)
@@ -183,7 +176,7 @@ fun QuienesSomosScreen(navController: NavController) {
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            "Contacto (Email, Tel, RRSS)",
+                            "Contáctanos",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -203,7 +196,7 @@ fun QuienesSomosScreen(navController: NavController) {
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "cafeteria@duoc.cl",
+                                "hola@koffelin.com",
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -222,7 +215,7 @@ fun QuienesSomosScreen(navController: NavController) {
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "+56 2 2345 6789",
+                                "+56 9 1234 5678",
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -230,7 +223,7 @@ fun QuienesSomosScreen(navController: NavController) {
                         
                         // Redes sociales
                         Text(
-                            "🌐 @cafeteria_duoc",
+                            "🌐 @koffelin_cafe",
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
