@@ -154,6 +154,7 @@ fun ProductosScreen(navController: NavController) {
 @Composable
 fun ProductoItem(
     producto: Producto,
+    mostrarAgregado: Boolean = false,
     onAddToCart: () -> Unit
 ) {
     Card(
