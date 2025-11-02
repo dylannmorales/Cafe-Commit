@@ -23,8 +23,7 @@ import com.example.inventario.ui.CarritoItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarritoScreen(navController: NavController) {
-    val carritoItemsState = com.example.inventario.ui.CarritoManager.carritoItems
-    val carritoItems by carritoItemsState
+    val carritoItems: List<CarritoItem> by com.example.inventario.ui.CarritoManager.carritoItems
     val subtotal = com.example.inventario.ui.CarritoManager.calcularSubtotal()
     val envio = if (subtotal > 10000) 0.0 else 2000.0
     val total = com.example.inventario.ui.CarritoManager.calcularTotal()
@@ -89,7 +88,7 @@ fun CarritoScreen(navController: NavController) {
                 ) {
                     items(
                         items = carritoItems,
-                        key = { it.id }
+                        key = { item: CarritoItem -> item.id }
                     ) { item ->
                         CarritoItemCard(
                             item = item,
