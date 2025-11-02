@@ -99,7 +99,7 @@ fun AgregarProductoScreen(navController: NavController) {
             ) {
                 OutlinedTextField(
                     modifier = Modifier
-                        .menuAnchor()
+                        .menuAnchor(expanded = expanded, onExpandedChange = { expanded = !expanded })
                         .fillMaxWidth(),
                     readOnly = true,
                     value = categoria.ifEmpty { "Seleccionar categoría" },

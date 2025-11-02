@@ -18,30 +18,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.components.BottomNavigationBar
-
-data class CarritoItem(
-    val id: Int,
-    val nombre: String,
-    val precio: Double,
-    var cantidad: Int
-)
+import com.example.inventario.ui.CarritoItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarritoScreen(navController: NavController) {
-    var carritoItems by remember { 
-        mutableStateOf(
-            listOf(
-                CarritoItem(1, "Café Kotlin", 2500.0, 1),
-                CarritoItem(2, "Croissant Debug", 2000.0, 2),
-                CarritoItem(3, "Torta Binary", 3500.0, 1)
-            )
-        )
-    }
-    
-    val subtotal = carritoItems.sumOf { it.precio * it.cantidad }
+    val carritoItems by com.example.inventario.ui.CarritoManager.carritoItems
+    val subtotal = com.example.inventario.ui.CarritoManager.calcularSubtotal()
     val envio = if (subtotal > 10000) 0.0 else 2000.0
-    val total = subtotal + envio
+    val total = com.example.inventario.ui.CarritoManager.calcularTotal()
     
     Scaffold(
         topBar = {
@@ -69,101 +54,128 @@ fun CarritoScreen(navController: NavController) {
                 .fillMaxSize()
         ) {
             // Lista de productos en el carrito
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(carritoItems) { item ->
-                    CarritoItemCard(
-                        item = item,
-                        onQuantityChange = { newQuantity ->
-                            carritoItems = carritoItems.map { 
-                                if (it.id == item.id) it.copy(cantidad = newQuantity) else it 
+            if (carritoItems.isEmpty()) {
+                // Mensaje cuando el carrito está vacío
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            "Tu carrito está vacío",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "Agrega productos desde la pantalla de Productos",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(carritoItems) { item ->
+                        CarritoItemCard(
+                            item = item,
+                            onQuantityChange = { newQuantity ->
+                                com.example.inventario.ui.CarritoManager.actualizarCantidad(item.id, newQuantity)
+                            },
+                            onRemove = {
+                                com.example.inventario.ui.CarritoManager.eliminarProducto(item.id)
                             }
-                        },
-                        onRemove = {
-                            carritoItems = carritoItems.filter { it.id != item.id }
-                        }
-                    )
+                        )
+                    }
                 }
             }
             
-            // Resumen de compra
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            // Resumen de compra (solo se muestra si hay productos)
+            if (carritoItems.isNotEmpty()) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Subtotal / Envío / Total",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Subtotal:")
+                            Text("$${subtotal.toInt()}")
+                        }
+                        
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Envío:")
+                            Text(if (envio > 0) "$${envio.toInt()}" else "Gratis")
+                        }
+                        
+                        HorizontalDivider()
+                        
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "Total:",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
+                            Text(
+                                "$${total.toInt()}",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+                
+                // Botón de pago
+                Button(
+                    onClick = { 
+                        // TODO: Implementar proceso de pago
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        "Subtotal / Envío / Total",
+                        "Pagar (Button)",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.White
                     )
-                    
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Subtotal:")
-                        Text("$${subtotal.toInt()}")
-                    }
-                    
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Envío:")
-                        Text(if (envio > 0) "$${envio.toInt()}" else "Gratis")
-                    }
-                    
-                    Divider()
-                    
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            "Total:",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
-                        Text(
-                            "$${total.toInt()}",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
-            }
-            
-            // Botón de pago
-            Button(
-                onClick = { 
-                    // TODO: Implementar proceso de pago
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .padding(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(
-                    "Pagar (Button)",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
             }
         }
     }

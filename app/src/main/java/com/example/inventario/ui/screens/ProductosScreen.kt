@@ -10,6 +10,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,7 +25,6 @@ import androidx.compose.ui.res.painterResource
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.R
-
 data class Producto(
     val id: Int,
     val nombre: String,
@@ -123,9 +124,26 @@ fun ProductosScreen(navController: NavController) {
                     it.nombre.contains(searchQuery, ignoreCase = true) ||
                     it.categoria.contains(searchQuery, ignoreCase = true)
                 }) { producto ->
+                    var mostrarMensaje by remember { mutableStateOf(false) }
+                    
+                    if (mostrarMensaje) {
+                        LaunchedEffect(Unit) {
+                            kotlinx.coroutines.delay(2000)
+                            mostrarMensaje = false
+                        }
+                    }
+                    
                     ProductoItem(
                         producto = producto,
-                        onAddToCart = { /* TODO: Implementar agregar al carrito */ }
+                        mostrarAgregado = mostrarMensaje,
+                        onAddToCart = { 
+                            com.example.inventario.ui.CarritoManager.agregarProducto(
+                                producto.id,
+                                producto.nombre,
+                                producto.precio
+                            )
+                            mostrarMensaje = true
+                        }
                     )
                 }
             }
@@ -204,10 +222,15 @@ fun ProductoItem(
             // Botón agregar
             Button(
                 onClick = onAddToCart,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (mostrarAgregado) 
+                        MaterialTheme.colorScheme.primary 
+                    else 
+                        MaterialTheme.colorScheme.secondary
+                )
             ) {
                 Text(
-                    "Agregar +",
+                    if (mostrarAgregado) "✓ Agregado" else "Agregar +",
                     color = Color.White,
                     fontSize = 12.sp
                 )
