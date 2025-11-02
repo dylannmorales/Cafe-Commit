@@ -1,5 +1,6 @@
 package com.example.inventario.ui
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,21 +14,25 @@ data class CarritoItem(
 
 // Objeto singleton para compartir el carrito entre pantallas
 object CarritoManager {
-    var carritoItems by mutableStateOf<List<CarritoItem>>(emptyList())
-        private set
+    private val _carritoItems = mutableStateOf<List<CarritoItem>>(emptyList())
+    val carritoItems: MutableState<List<CarritoItem>> = _carritoItems
+    
+    private var carritoItemsValue: List<CarritoItem>
+        get() = _carritoItems.value
+        set(value) { _carritoItems.value = value }
     
     fun agregarProducto(id: Int, nombre: String, precio: Double) {
-        val itemExistente = carritoItems.find { it.id == id }
+        val itemExistente = carritoItemsValue.find { it.id == id }
         
         if (itemExistente != null) {
             // Si ya existe, aumentar cantidad
-            carritoItems = carritoItems.map {
+            carritoItemsValue = carritoItemsValue.map {
                 if (it.id == id) it.copy(cantidad = it.cantidad + 1)
                 else it
             }
         } else {
             // Si no existe, agregar nuevo
-            carritoItems = carritoItems + CarritoItem(id, nombre, precio, 1)
+            carritoItemsValue = carritoItemsValue + CarritoItem(id, nombre, precio, 1)
         }
     }
     
@@ -35,7 +40,7 @@ object CarritoManager {
         if (nuevaCantidad <= 0) {
             eliminarProducto(id)
         } else {
-            carritoItems = carritoItems.map {
+            carritoItemsValue = carritoItemsValue.map {
                 if (it.id == id) it.copy(cantidad = nuevaCantidad)
                 else it
             }
@@ -43,11 +48,11 @@ object CarritoManager {
     }
     
     fun eliminarProducto(id: Int) {
-        carritoItems = carritoItems.filter { it.id != id }
+        carritoItemsValue = carritoItemsValue.filter { it.id != id }
     }
     
     fun calcularSubtotal(): Double {
-        return carritoItems.sumOf { it.precio * it.cantidad }
+        return carritoItemsValue.sumOf { it.precio * it.cantidad }
     }
     
     fun calcularTotal(): Double {
