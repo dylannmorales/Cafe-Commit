@@ -147,3 +147,27 @@ fun PulseLogo(
         contentScale = ContentScale.Fit
     )
 }
+
+// Carrito animado girando
+@Composable
+fun AnimatedCarrito(size: Int = 40) {
+    val infiniteTransition = rememberInfiniteTransition(label = "carrito_rotation")
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "carrito_rotation"
+    )
+    
+    Image(
+        painter = painterResource(id = R.drawable.carrito),
+        contentDescription = "Carrito",
+        modifier = Modifier
+            .size(size.dp)
+            .rotate(rotation),
+        contentScale = ContentScale.Fit
+    )
+}

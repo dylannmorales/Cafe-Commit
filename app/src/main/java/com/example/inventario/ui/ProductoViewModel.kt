@@ -17,19 +17,18 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
     val categorias = categoriaDao.getAll()
 
     init {
-        // Asegurar que las categorías existan al inicializar
+        // Inicializar categorías por defecto si no existen
         viewModelScope.launch {
             try {
                 val listaCategorias: List<Categoria> = categorias.first()
                 if (listaCategorias.isEmpty()) {
-                    // Insertar categorías por defecto si no existen
                     categoriaDao.insert(Categoria(nombre = "Café"))
                     categoriaDao.insert(Categoria(nombre = "Té"))
                     categoriaDao.insert(Categoria(nombre = "Postres"))
                     categoriaDao.insert(Categoria(nombre = "Snacks"))
                 }
             } catch (e: Exception) {
-                // Si hay error, intentar insertar de todas formas
+                // Fallback: insertar categorías aunque haya error al leer
                 try {
                     categoriaDao.insert(Categoria(nombre = "Café"))
                     categoriaDao.insert(Categoria(nombre = "Té"))
@@ -59,7 +58,7 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
     
     fun eliminar(id: Int) {
         viewModelScope.launch {
-            // Los productos de BD tienen id > 1000 en la UI, pero en BD tienen su id original
+            // Convertir id de UI (id > 1000) al id real de BD
             val idReal = id - 1000
             if (idReal > 0) {
                 dao.deleteById(idReal)

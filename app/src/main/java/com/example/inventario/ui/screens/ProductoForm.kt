@@ -45,14 +45,6 @@ fun AgregarProductoScreen(navController: NavController) {
     val categorias = remember(categoriasDb) { categoriasDb.map { it.nombre } }
     val categoriaNombre = categoria
     
-    // Debug: mostrar si hay categorías
-    LaunchedEffect(categoriasDb.size) {
-        if (categoriasDb.isEmpty()) {
-            // Las categorías se crean automáticamente en onCreate de la BD
-            // Si no hay, puede ser que la BD no se haya inicializado
-        }
-    }
-    
     Scaffold(
         topBar = {
             TopAppBar(
@@ -80,7 +72,6 @@ fun AgregarProductoScreen(navController: NavController) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Nombre (requerido)
             OutlinedTextField(
                 value = nombre,
                 onValueChange = { nombre = it },
@@ -90,7 +81,6 @@ fun AgregarProductoScreen(navController: NavController) {
                 isError = nombre.isEmpty()
             )
             
-            // Descripción
             OutlinedTextField(
                 value = descripcion,
                 onValueChange = { descripcion = it },
@@ -100,7 +90,6 @@ fun AgregarProductoScreen(navController: NavController) {
                 maxLines = 3
             )
             
-            // Precio (requerido)
             OutlinedTextField(
                 value = precio,
                 onValueChange = { precio = it },
@@ -110,7 +99,6 @@ fun AgregarProductoScreen(navController: NavController) {
                 isError = precio.isEmpty()
             )
             
-            // Stock
             OutlinedTextField(
                 value = stock,
                 onValueChange = { stock = it },
@@ -119,7 +107,6 @@ fun AgregarProductoScreen(navController: NavController) {
                 shape = RoundedCornerShape(12.dp)
             )
             
-            // Categoría (Dropdown)
             ExposedDropdownMenuBox(
                 expanded = expanded,
                 onExpandedChange = { expanded = !expanded }
@@ -158,7 +145,6 @@ fun AgregarProductoScreen(navController: NavController) {
                 }
             }
             
-            // Foto (Picker) - Clickable
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -205,7 +191,6 @@ fun AgregarProductoScreen(navController: NavController) {
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Botones de acción
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)

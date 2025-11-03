@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.CoffeeBackground
+import com.example.inventario.ui.components.AnimatedCarrito
 import com.example.inventario.ui.CarritoItem
 import com.example.inventario.R
 
@@ -42,9 +43,9 @@ fun CarritoScreen(navController: NavController) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        com.example.inventario.ui.components.AnimatedLogo()
+                        AnimatedCarrito()
                         Text(
-                            "Carrito", 
+                            "Carrito",
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             color = Color.White

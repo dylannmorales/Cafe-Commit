@@ -29,6 +29,7 @@ import com.example.inventario.ui.nav.Routes
 import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.inventario.ui.ProductoViewModel
+// Modelo de datos para la UI (diferente al de BD)
 data class Producto(
     val id: Int,
     val nombre: String,
@@ -38,6 +39,7 @@ data class Producto(
     val stock: Int = 0
 )
 
+// Mapeo de IDs de categoría a nombres legibles
 private fun categoriasLabel(idCategoria: Int): String = when (idCategoria) {
     1 -> "Café"
     2 -> "Té"
@@ -54,7 +56,8 @@ fun ProductosScreen(navController: NavController) {
     val productoVm: ProductoViewModel = viewModel()
     val productosDb by productoVm.productos.collectAsState(initial = emptyList())
     
-    // Datos simulados de productos
+    // Combinar productos demo con los de la BD
+    // Los de BD tienen id > 1000 para diferenciarlos
     val productos = remember(productosDb, searchQuery) {
         (listOf(
             Producto(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, "Café", 10),
@@ -87,7 +90,7 @@ fun ProductosScreen(navController: NavController) {
                     ) {
                         com.example.inventario.ui.components.AnimatedLogo()
                         Text(
-                            "Productos", 
+                            "Productos",
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
                             color = Color.White
@@ -103,7 +106,7 @@ fun ProductosScreen(navController: NavController) {
                         onClick = { navController.navigate(Routes.AGREGAR_PRODUCTO) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.White,
-                            contentColor = Color(0xFF2D1B1A) // DarkBrown más oscuro para mejor contraste
+                            contentColor = Color(0xFF2D1B1A)
                         ),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
@@ -116,7 +119,7 @@ fun ProductosScreen(navController: NavController) {
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             "Agregar",
-                            color = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste
+                            color = Color(0xFF2D1B1A),
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         )
@@ -129,16 +132,13 @@ fun ProductosScreen(navController: NavController) {
         }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            // Fondo minimalista
             CoffeeBackground()
             
-            // Contenido
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxSize()
             ) {
-            // Barra de búsqueda
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
@@ -158,7 +158,6 @@ fun ProductosScreen(navController: NavController) {
                 )
             )
             
-            // Ordenar por
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -167,19 +166,18 @@ fun ProductosScreen(navController: NavController) {
             ) {
                 Text(
                     "Ordenar por: ",
-                    color = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste
+                    color = Color(0xFF2D1B1A),
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp
                 )
                 Text(
                     sortBy,
-                    color = Color(0xFF4A2C2A), // CoffeeBrown para mejor contraste
+                    color = Color(0xFF4A2C2A),
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
             }
             
-            // Lista de productos
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -192,6 +190,7 @@ fun ProductosScreen(navController: NavController) {
                 }) { producto ->
                     var mostrarMensaje by remember { mutableStateOf(false) }
                     
+                    // Ocultar mensaje después de 2 segundos
                     if (mostrarMensaje) {
                         LaunchedEffect(Unit) {
                             kotlinx.coroutines.delay(2000)
@@ -238,7 +237,6 @@ fun ProductoItem(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Imagen del producto
             Image(
                 painter = painterResource(
                     id = when {
@@ -253,7 +251,7 @@ fun ProductoItem(
                             8 -> R.drawable.muffinpython
                             else -> R.drawable.cafe_kotlin
                         }
-                        else -> R.drawable.cafe_kotlin // Placeholder para productos de BD
+                        else -> R.drawable.cafe_kotlin
                     }
                 ),
                 contentDescription = producto.nombre,
@@ -265,7 +263,6 @@ fun ProductoItem(
             
             Spacer(modifier = Modifier.width(16.dp))
             
-            // Información del producto
             Column(
                 modifier = Modifier.weight(1f)
             ) {
@@ -299,19 +296,17 @@ fun ProductoItem(
                 )
             }
             
-            // Botones de acción
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Botón agregar al carrito
                 Button(
                     onClick = onAddToCart,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (mostrarAgregado) 
                             MaterialTheme.colorScheme.primary 
                         else 
-                            Color(0xFF4A2C2A) // CoffeeBrown oscuro
+                            Color(0xFF4A2C2A)
                     )
                 ) {
                     Text(
@@ -322,12 +317,12 @@ fun ProductoItem(
                     )
                 }
                 
-                // Botón eliminar (solo para productos de BD)
+                // Solo mostrar eliminar para productos creados por el usuario
                 if (esProductoDeBD) {
                     Button(
                         onClick = { productoVm.eliminar(producto.id) },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF4A2C2A) // CoffeeBrown oscuro
+                            containerColor = Color(0xFF4A2C2A)
                         )
                     ) {
                         Icon(
