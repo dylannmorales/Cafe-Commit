@@ -237,16 +237,19 @@ fun ProductoItem(
             // Imagen del producto
             Image(
                 painter = painterResource(
-                    id = when(producto.id) {
-                        1 -> R.drawable.cafe_kotlin
-                        2 -> R.drawable.tecompiler
-                        3 -> R.drawable.croissantdebug
-                        4 -> R.drawable.sandwichfunction
-                        5 -> R.drawable.tortabinary
-                        6 -> R.drawable.capuccinocode
-                        7 -> R.drawable.lattejava
-                        8 -> R.drawable.muffinpython
-                        else -> R.drawable.cafe_kotlin // Placeholder temporal
+                    id = when {
+                        producto.id <= 8 -> when(producto.id) {
+                            1 -> R.drawable.cafe_kotlin
+                            2 -> R.drawable.tecompiler
+                            3 -> R.drawable.croissantdebug
+                            4 -> R.drawable.sandwichfunction
+                            5 -> R.drawable.tortabinary
+                            6 -> R.drawable.capuccinocode
+                            7 -> R.drawable.lattejava
+                            8 -> R.drawable.muffinpython
+                            else -> R.drawable.cafe_kotlin
+                        }
+                        else -> R.drawable.cafe_kotlin // Placeholder para productos de BD
                     }
                 ),
                 contentDescription = producto.nombre,

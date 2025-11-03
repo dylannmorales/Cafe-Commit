@@ -42,8 +42,16 @@ fun AgregarProductoScreen(navController: NavController) {
     }
     
     val categoriasDb by productoViewModel.categorias.collectAsState(initial = emptyList())
-    val categorias = categoriasDb.map { it.nombre }
+    val categorias = remember(categoriasDb) { categoriasDb.map { it.nombre } }
     val categoriaNombre = categoria
+    
+    // Debug: mostrar si hay categorías
+    LaunchedEffect(categoriasDb.size) {
+        if (categoriasDb.isEmpty()) {
+            // Las categorías se crean automáticamente en onCreate de la BD
+            // Si no hay, puede ser que la BD no se haya inicializado
+        }
+    }
     
     Scaffold(
         topBar = {
@@ -131,14 +139,21 @@ fun AgregarProductoScreen(navController: NavController) {
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
                 ) {
-                    categorias.forEach { cat ->
+                    if (categorias.isEmpty()) {
                         DropdownMenuItem(
-                            text = { Text(cat) },
-                            onClick = {
-                                categoria = cat
-                                expanded = false
-                            }
+                            text = { Text("No hay categorías disponibles") },
+                            onClick = { expanded = false }
                         )
+                    } else {
+                        categorias.forEach { cat ->
+                            DropdownMenuItem(
+                                text = { Text(cat) },
+                                onClick = {
+                                    categoria = cat
+                                    expanded = false
+                                }
+                            )
+                        }
                     }
                 }
             }

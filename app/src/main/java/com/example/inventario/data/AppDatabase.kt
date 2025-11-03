@@ -12,6 +12,7 @@ import com.example.inventario.data.entities.Producto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 @Database(entities = [Producto::class, Categoria::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
@@ -20,26 +21,51 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
-        fun getInstance(context: Context): AppDatabase =
-            INSTANCE ?: synchronized(this) {
-                Room.databaseBuilder(context, AppDatabase::class.java, "inventario.db")
+        @Volatile private var appContext: Context? = null
+        
+        fun getInstance(context: Context): AppDatabase {
+            appContext = context.applicationContext
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "inventario.db"
+                )
                     .fallbackToDestructiveMigration()
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
-                            // Seed de categorías por defecto
+                            // Seed de categorías por defecto - se ejecuta después de que la BD esté lista
                             CoroutineScope(Dispatchers.IO).launch {
-                                val instancia = getInstance(context)
-                                val catDao = instancia.categoriaDao()
-                                catDao.insert(Categoria(nombre = "Café"))
-                                catDao.insert(Categoria(nombre = "Té"))
-                                catDao.insert(Categoria(nombre = "Postres"))
-                                catDao.insert(Categoria(nombre = "Snacks"))
+                                kotlinx.coroutines.delay(200) // Esperar a que la BD esté completamente lista
+                                val instancia = INSTANCE
+                                if (instancia != null) {
+                                    val catDao = instancia.categoriaDao()
+                                    try {
+                                        val lista = first(catDao.getAll())
+                                        if (lista.isEmpty()) {
+                                            catDao.insert(Categoria(nombre = "Café"))
+                                            catDao.insert(Categoria(nombre = "Té"))
+                                            catDao.insert(Categoria(nombre = "Postres"))
+                                            catDao.insert(Categoria(nombre = "Snacks"))
+                                        }
+                                    } catch (e: Exception) {
+                                        // Si hay error, insertar de todas formas (puede ser que aún no existan)
+                                        try {
+                                            catDao.insert(Categoria(nombre = "Café"))
+                                            catDao.insert(Categoria(nombre = "Té"))
+                                            catDao.insert(Categoria(nombre = "Postres"))
+                                            catDao.insert(Categoria(nombre = "Snacks"))
+                                        } catch (_: Exception) {}
+                                    }
+                                }
                             }
                         }
                     })
                     .build()
-                    .also { INSTANCE = it }
+                INSTANCE = instance
+                instance
             }
+        }
     }
 }

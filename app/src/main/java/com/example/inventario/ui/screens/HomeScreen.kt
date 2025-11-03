@@ -89,21 +89,6 @@ fun InicioScreen(navController: NavController) {
                 )
             }
             
-            // Banner con logo girando
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AnimatedLogo(size = 100)
-                }
-            }
-            
             // Categorías
             item {
                 Text(
