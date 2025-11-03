@@ -264,7 +264,7 @@ fun InicioScreen(navController: NavController) {
                         onClick = { navController.navigate(Routes.PRODUCTOS) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
+                            containerColor = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste
                             contentColor = Color.White
                         )
                     ) {
@@ -275,7 +275,7 @@ fun InicioScreen(navController: NavController) {
                         onClick = { navController.navigate(Routes.CARRITO) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
+                            containerColor = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste
                             contentColor = Color.White
                         )
                     ) {

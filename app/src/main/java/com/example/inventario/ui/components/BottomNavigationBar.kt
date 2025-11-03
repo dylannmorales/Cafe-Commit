@@ -15,7 +15,7 @@ import com.example.inventario.ui.nav.Routes
 @Composable
 fun BottomNavigationBar(navController: NavController) {
     NavigationBar(
-        containerColor = MaterialTheme.colorScheme.primary,
+        containerColor = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste con texto blanco
         contentColor = Color.White
     ) {
         NavigationBarItem(
@@ -27,8 +27,8 @@ fun BottomNavigationBar(navController: NavController) {
                 selectedIconColor = Color.White,
                 selectedTextColor = Color.White,
                 indicatorColor = Color.White.copy(alpha = 0.3f),
-                unselectedIconColor = Color.White.copy(alpha = 0.7f),
-                unselectedTextColor = Color.White.copy(alpha = 0.7f)
+                unselectedIconColor = Color.White.copy(alpha = 0.85f), // Aumentado de 0.7f a 0.85f para mejor visibilidad
+                unselectedTextColor = Color.White.copy(alpha = 0.85f) // Aumentado de 0.7f a 0.85f para mejor visibilidad
             )
         )
         
@@ -41,8 +41,8 @@ fun BottomNavigationBar(navController: NavController) {
                 selectedIconColor = Color.White,
                 selectedTextColor = Color.White,
                 indicatorColor = Color.White.copy(alpha = 0.3f),
-                unselectedIconColor = Color.White.copy(alpha = 0.7f),
-                unselectedTextColor = Color.White.copy(alpha = 0.7f)
+                unselectedIconColor = Color.White.copy(alpha = 0.85f), // Aumentado de 0.7f a 0.85f para mejor visibilidad
+                unselectedTextColor = Color.White.copy(alpha = 0.85f) // Aumentado de 0.7f a 0.85f para mejor visibilidad
             )
         )
         
@@ -55,8 +55,8 @@ fun BottomNavigationBar(navController: NavController) {
                 selectedIconColor = Color.White,
                 selectedTextColor = Color.White,
                 indicatorColor = Color.White.copy(alpha = 0.3f),
-                unselectedIconColor = Color.White.copy(alpha = 0.7f),
-                unselectedTextColor = Color.White.copy(alpha = 0.7f)
+                unselectedIconColor = Color.White.copy(alpha = 0.85f), // Aumentado de 0.7f a 0.85f para mejor visibilidad
+                unselectedTextColor = Color.White.copy(alpha = 0.85f) // Aumentado de 0.7f a 0.85f para mejor visibilidad
             )
         )
         
@@ -69,8 +69,8 @@ fun BottomNavigationBar(navController: NavController) {
                 selectedIconColor = Color.White,
                 selectedTextColor = Color.White,
                 indicatorColor = Color.White.copy(alpha = 0.3f),
-                unselectedIconColor = Color.White.copy(alpha = 0.7f),
-                unselectedTextColor = Color.White.copy(alpha = 0.7f)
+                unselectedIconColor = Color.White.copy(alpha = 0.85f), // Aumentado de 0.7f a 0.85f para mejor visibilidad
+                unselectedTextColor = Color.White.copy(alpha = 0.85f) // Aumentado de 0.7f a 0.85f para mejor visibilidad
             )
         )
     }

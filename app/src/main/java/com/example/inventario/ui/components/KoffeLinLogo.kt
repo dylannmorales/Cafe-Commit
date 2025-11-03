@@ -59,7 +59,7 @@ fun KoffeLinLogo(
                 text = "KoffeLin",
                 fontSize = textSize.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste sobre fondo beige
                 textAlign = TextAlign.Center
             )
         }

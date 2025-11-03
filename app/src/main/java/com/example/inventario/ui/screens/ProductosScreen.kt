@@ -80,19 +80,20 @@ fun ProductosScreen(navController: NavController) {
                         onClick = { navController.navigate(Routes.AGREGAR_PRODUCTO) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.White,
-                            contentColor = MaterialTheme.colorScheme.primary
+                            contentColor = Color(0xFF2D1B1A) // DarkBrown más oscuro para mejor contraste
                         ),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Icon(
                             Icons.Default.Add,
                             contentDescription = "Agregar Producto",
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
+                            tint = Color(0xFF2D1B1A)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             "Agregar",
-                            color = MaterialTheme.colorScheme.primary,
+                            color = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         )
@@ -143,13 +144,13 @@ fun ProductosScreen(navController: NavController) {
             ) {
                 Text(
                     "Ordenar por: ",
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp
                 )
                 Text(
                     sortBy,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = Color(0xFF4A2C2A), // CoffeeBrown para mejor contraste
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
@@ -248,7 +249,7 @@ fun ProductoItem(
                 Text(
                     text = producto.descripcion,
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFF3A2926) // Color más oscuro para mejor contraste sobre fondo beige
                 )
                 Text(
                     text = "$${producto.precio.toInt()}",
@@ -259,7 +260,7 @@ fun ProductoItem(
                 Text(
                     text = producto.categoria,
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFF3A2926) // Color más oscuro para mejor contraste
                 )
             }
             
@@ -270,13 +271,14 @@ fun ProductoItem(
                     containerColor = if (mostrarAgregado) 
                         MaterialTheme.colorScheme.primary 
                     else 
-                        MaterialTheme.colorScheme.secondary
+                        Color(0xFF4A2C2A) // CoffeeBrown oscuro en lugar de secondary claro
                 )
             ) {
                 Text(
                     if (mostrarAgregado) "✓ Agregado" else "Agregar +",
                     color = Color.White,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
