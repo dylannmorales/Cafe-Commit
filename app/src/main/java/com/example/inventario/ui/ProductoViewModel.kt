@@ -13,7 +13,7 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
     val productos = dao.getAll()
     val categorias = db.categoriaDao().getAll()
 
-    fun guardar(nombre: String, descripcion: String, precio: String, idCategoria: Int?) {
+    fun guardar(nombre: String, descripcion: String, precio: String, idCategoria: Int?, imagenUri: String?) {
         viewModelScope.launch {
             val p = precio.toDoubleOrNull()
             if (nombre.isBlank() || descripcion.isBlank() || p == null || idCategoria == null) return@launch
@@ -22,7 +22,8 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
                     nombre = nombre.trim(),
                     descripcion = descripcion.trim(),
                     precio = p,
-                    idCategoria = idCategoria
+                    idCategoria = idCategoria,
+                    imagenUri = imagenUri
                 )
             )
         }

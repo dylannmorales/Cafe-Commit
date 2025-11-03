@@ -12,6 +12,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import com.example.inventario.ui.ProductoViewModel
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.nav.Routes
@@ -26,6 +33,11 @@ fun AgregarProductoScreen(navController: NavController) {
     var stock by remember { mutableStateOf("") }
     var categoria by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
+    var imagenUri by remember { mutableStateOf<String?>(null) }
+
+    val pickImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        imagenUri = uri?.toString()
+    }
     
     val categoriasDb by productoViewModel.categorias.collectAsState(initial = emptyList())
     val categorias = categoriasDb.map { it.nombre }
@@ -143,6 +155,19 @@ fun AgregarProductoScreen(navController: NavController) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        if (imagenUri != null) {
+                            val context = LocalContext.current
+                            val bmp = remember(imagenUri) {
+                                try {
+                                    context.contentResolver.openInputStream(Uri.parse(imagenUri)).use { input ->
+                                        if (input != null) BitmapFactory.decodeStream(input) else null
+                                    }
+                                } catch (_: Exception) { null }
+                            }
+                            if (bmp != null) {
+                                Image(bitmap = bmp.asImageBitmap(), contentDescription = "Imagen seleccionada")
+                            }
+                        }
                         Text(
                             "Foto (Picker)",
                             fontSize = 16.sp,
@@ -172,7 +197,8 @@ fun AgregarProductoScreen(navController: NavController) {
                             nombre = nombre,
                             descripcion = descripcion,
                             precio = precio,
-                            idCategoria = idCategoria
+                            idCategoria = idCategoria,
+                            imagenUri = imagenUri
                         )
                         navController.popBackStack()
                     },

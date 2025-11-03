@@ -26,6 +26,8 @@ import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.CoffeeBackground
 import com.example.inventario.ui.nav.Routes
 import kotlinx.coroutines.delay
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.inventario.ui.ProductoViewModel
 data class Producto(
     val id: Int,
     val nombre: String,
@@ -34,15 +36,25 @@ data class Producto(
     val categoria: String
 )
 
+private fun categoriasLabel(idCategoria: Int): String = when (idCategoria) {
+    1 -> "Café"
+    2 -> "Té"
+    3 -> "Postres"
+    4 -> "Snacks"
+    else -> "Otros"
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductosScreen(navController: NavController) {
     var searchQuery by remember { mutableStateOf("") }
     var sortBy by remember { mutableStateOf("Nombre") }
+    val productoVm: ProductoViewModel = viewModel()
+    val productosDb by productoVm.productos.collectAsState(initial = emptyList())
     
     // Datos simulados de productos
-    val productos = remember {
-        listOf(
+    val productos = remember(productosDb, searchQuery) {
+        (listOf(
             Producto(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, "Café"),
             Producto(2, "Té Compiler", "Té verde que compila ideas", 2000.0, "Té"),
             Producto(3, "Croissant Debug", "Croissant que arregla bugs", 2000.0, "Snacks"),
@@ -51,7 +63,15 @@ fun ProductosScreen(navController: NavController) {
             Producto(6, "Cappuccino Code", "Café con espuma de código", 2800.0, "Café"),
             Producto(7, "Latte Java", "Café con leche estilo Java", 3000.0, "Café"),
             Producto(8, "Muffin Python", "Muffin que siempre funciona", 2200.0, "Postres")
-        )
+        ) + productosDb.map { p ->
+            Producto(
+                id = 1000 + p.id,
+                nombre = p.nombre,
+                descripcion = p.descripcion,
+                precio = p.precio,
+                categoria = categoriasLabel(p.idCategoria)
+            )
+        })
     }
     
     Scaffold(
