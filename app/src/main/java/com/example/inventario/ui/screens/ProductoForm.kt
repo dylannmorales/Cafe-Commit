@@ -11,12 +11,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.inventario.ui.ProductoViewModel
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.nav.Routes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgregarProductoScreen(navController: NavController) {
+    val productoViewModel: ProductoViewModel = viewModel()
     var nombre by remember { mutableStateOf("") }
     var descripcion by remember { mutableStateOf("") }
     var precio by remember { mutableStateOf("") }
@@ -24,7 +27,9 @@ fun AgregarProductoScreen(navController: NavController) {
     var categoria by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     
-    val categorias = listOf("Café", "Té", "Postres", "Snacks")
+    val categoriasDb by productoViewModel.categorias.collectAsState(initial = emptyList())
+    val categorias = categoriasDb.map { it.nombre }
+    val categoriaNombre = categoria
     
     Scaffold(
         topBar = {
@@ -162,7 +167,13 @@ fun AgregarProductoScreen(navController: NavController) {
             ) {
                 Button(
                     onClick = {
-                        // TODO: Implementar guardado del producto
+                        val idCategoria = categoriasDb.firstOrNull { it.nombre == categoriaNombre }?.idCategoria
+                        productoViewModel.guardar(
+                            nombre = nombre,
+                            descripcion = descripcion,
+                            precio = precio,
+                            idCategoria = idCategoria
+                        )
                         navController.popBackStack()
                     },
                     modifier = Modifier.weight(1f),

@@ -193,7 +193,7 @@ fun CarritoScreen(navController: NavController) {
                         .height(56.dp)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
+                        containerColor = Color(0xFF2D1B1A),
                         contentColor = Color.White
                     ),
                     shape = RoundedCornerShape(12.dp)

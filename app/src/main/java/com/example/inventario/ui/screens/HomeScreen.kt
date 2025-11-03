@@ -96,7 +96,7 @@ fun InicioScreen(navController: NavController) {
                         .fillMaxWidth()
                         .height(150.dp)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -106,7 +106,7 @@ fun InicioScreen(navController: NavController) {
                             "¡Donde el código se compila con café!",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = Color.White
                         )
                     }
                 }
@@ -118,7 +118,8 @@ fun InicioScreen(navController: NavController) {
                     "Categorías",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             
@@ -190,7 +191,8 @@ fun InicioScreen(navController: NavController) {
                     "Destacados",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             

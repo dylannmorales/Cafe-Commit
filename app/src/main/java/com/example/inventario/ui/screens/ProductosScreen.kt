@@ -249,7 +249,7 @@ fun ProductoItem(
                 Text(
                     text = producto.descripcion,
                     fontSize = 14.sp,
-                    color = Color(0xFF3A2926) // Color más oscuro para mejor contraste sobre fondo beige
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "$${producto.precio.toInt()}",
@@ -260,7 +260,7 @@ fun ProductoItem(
                 Text(
                     text = producto.categoria,
                     fontSize = 12.sp,
-                    color = Color(0xFF3A2926) // Color más oscuro para mejor contraste
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             
