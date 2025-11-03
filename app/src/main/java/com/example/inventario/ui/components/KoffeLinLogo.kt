@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.translate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -168,7 +167,7 @@ fun FloatingCarrito(size: Int = 40) {
         contentDescription = "Carrito",
         modifier = Modifier
             .size(size.dp)
-            .translate(y = offsetY.dp),
+            .offset(y = offsetY.dp),
         contentScale = ContentScale.Fit
     )
 }
