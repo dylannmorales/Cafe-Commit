@@ -23,6 +23,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.example.inventario.ui.components.BottomNavigationBar
+import com.example.inventario.ui.components.CoffeeBackground
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.R
 data class Producto(
@@ -84,11 +85,16 @@ fun ProductosScreen(navController: NavController) {
             BottomNavigationBar(navController)
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Fondo minimalista
+            CoffeeBackground()
+            
+            // Contenido
+            Column(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize()
+            ) {
             // Barra de búsqueda
             OutlinedTextField(
                 value = searchQuery,
@@ -146,6 +152,7 @@ fun ProductosScreen(navController: NavController) {
                         }
                     )
                 }
+            }
             }
         }
     }

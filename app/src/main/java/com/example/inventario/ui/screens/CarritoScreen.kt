@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.components.BottomNavigationBar
+import com.example.inventario.ui.components.CoffeeBackground
 import com.example.inventario.ui.CarritoItem
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,11 +49,16 @@ fun CarritoScreen(navController: NavController) {
             BottomNavigationBar(navController)
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Fondo minimalista
+            CoffeeBackground()
+            
+            // Contenido
+            Column(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize()
+            ) {
             // Lista de productos en el carrito
             if (carritoItems.isEmpty()) {
                 // Mensaje cuando el carrito está vacío
@@ -179,6 +185,7 @@ fun CarritoScreen(navController: NavController) {
                         color = Color.White
                     )
                 }
+            }
             }
         }
     }

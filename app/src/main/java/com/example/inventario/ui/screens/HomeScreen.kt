@@ -23,6 +23,7 @@ import androidx.navigation.NavController
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.KoffeLinLogo
+import com.example.inventario.ui.components.CoffeeBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,11 +48,16 @@ fun InicioScreen(navController: NavController) {
             BottomNavigationBar(navController)
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Fondo minimalista
+            CoffeeBackground()
+            
+            // Contenido
+            LazyColumn(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize()
+            ) {
             // Barra de búsqueda
             item {
                 OutlinedTextField(
@@ -185,6 +191,7 @@ fun InicioScreen(navController: NavController) {
                         Text("Mi Carrito", color = Color.White)
                     }
                 }
+            }
             }
         }
     }
