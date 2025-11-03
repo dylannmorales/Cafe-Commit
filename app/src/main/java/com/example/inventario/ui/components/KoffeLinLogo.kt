@@ -1,11 +1,14 @@
 package com.example.inventario.ui.components
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -84,5 +87,28 @@ fun KoffeLinLogoLarge(
         size = 150,
         showText = true,
         textSize = 20
+    )
+}
+
+@Composable
+fun AnimatedLogo(size: Int = 32) {
+    val infiniteTransition = rememberInfiniteTransition(label = "rotation")
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(3000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "rotation"
+    )
+    
+    Image(
+        painter = painterResource(id = R.drawable.logo_koffelin),
+        contentDescription = "Logo KoffeLin",
+        modifier = Modifier
+            .size(size.dp)
+            .rotate(rotation),
+        contentScale = ContentScale.Fit
     )
 }

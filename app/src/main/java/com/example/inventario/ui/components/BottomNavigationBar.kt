@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
 import com.example.inventario.ui.nav.Routes
 
@@ -18,31 +19,59 @@ fun BottomNavigationBar(navController: NavController) {
         contentColor = Color.White
     ) {
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Home, contentDescription = "Inicio") },
-            label = { Text("Inicio", color = Color.White) },
+            icon = { Icon(Icons.Default.Home, contentDescription = "Inicio", tint = Color.White) },
+            label = { Text("Inicio", color = Color.White, fontWeight = FontWeight.Medium) },
             selected = navController.currentDestination?.route == Routes.INICIO,
-            onClick = { navController.navigate(Routes.INICIO) }
+            onClick = { navController.navigate(Routes.INICIO) },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = Color.White,
+                selectedTextColor = Color.White,
+                indicatorColor = Color.White.copy(alpha = 0.3f),
+                unselectedIconColor = Color.White.copy(alpha = 0.7f),
+                unselectedTextColor = Color.White.copy(alpha = 0.7f)
+            )
         )
         
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Person, contentDescription = "Login") },
-            label = { Text("Login", color = Color.White) },
+            icon = { Icon(Icons.Default.Person, contentDescription = "Login", tint = Color.White) },
+            label = { Text("Login", color = Color.White, fontWeight = FontWeight.Medium) },
             selected = navController.currentDestination?.route == Routes.LOGIN,
-            onClick = { navController.navigate(Routes.LOGIN) }
+            onClick = { navController.navigate(Routes.LOGIN) },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = Color.White,
+                selectedTextColor = Color.White,
+                indicatorColor = Color.White.copy(alpha = 0.3f),
+                unselectedIconColor = Color.White.copy(alpha = 0.7f),
+                unselectedTextColor = Color.White.copy(alpha = 0.7f)
+            )
         )
         
         NavigationBarItem(
-            icon = { Icon(Icons.Default.ShoppingCart, contentDescription = "Carrito") },
-            label = { Text("Carrito", color = Color.White) },
+            icon = { Icon(Icons.Default.ShoppingCart, contentDescription = "Carrito", tint = Color.White) },
+            label = { Text("Carrito", color = Color.White, fontWeight = FontWeight.Medium) },
             selected = navController.currentDestination?.route == Routes.CARRITO,
-            onClick = { navController.navigate(Routes.CARRITO) }
+            onClick = { navController.navigate(Routes.CARRITO) },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = Color.White,
+                selectedTextColor = Color.White,
+                indicatorColor = Color.White.copy(alpha = 0.3f),
+                unselectedIconColor = Color.White.copy(alpha = 0.7f),
+                unselectedTextColor = Color.White.copy(alpha = 0.7f)
+            )
         )
         
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Info, contentDescription = "Info") },
-            label = { Text("Info", color = Color.White) },
+            icon = { Icon(Icons.Default.Info, contentDescription = "Info", tint = Color.White) },
+            label = { Text("Info", color = Color.White, fontWeight = FontWeight.Medium) },
             selected = navController.currentDestination?.route == Routes.QUIENES_SOMOS,
-            onClick = { navController.navigate(Routes.QUIENES_SOMOS) }
+            onClick = { navController.navigate(Routes.QUIENES_SOMOS) },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = Color.White,
+                selectedTextColor = Color.White,
+                indicatorColor = Color.White.copy(alpha = 0.3f),
+                unselectedIconColor = Color.White.copy(alpha = 0.7f),
+                unselectedTextColor = Color.White.copy(alpha = 0.7f)
+            )
         )
     }
 }

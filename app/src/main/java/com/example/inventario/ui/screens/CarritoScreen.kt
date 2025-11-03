@@ -1,5 +1,6 @@
 package com.example.inventario.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,7 +13,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -20,6 +24,7 @@ import androidx.navigation.NavController
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.CoffeeBackground
 import com.example.inventario.ui.CarritoItem
+import com.example.inventario.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,11 +38,18 @@ fun CarritoScreen(navController: NavController) {
         topBar = {
             TopAppBar(
                 title = { 
-                    Text(
-                        "Carrito", 
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ) 
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.example.inventario.ui.components.AnimatedLogo()
+                        Text(
+                            "Carrito", 
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = Color.White
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -179,13 +191,16 @@ fun CarritoScreen(navController: NavController) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
-                        .padding(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = Color.White
+                    ),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        "Pagar (Button)",
-                        fontSize = 16.sp,
+                        "Pagar",
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -213,22 +228,27 @@ fun CarritoItemCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Placeholder para imagen del producto
-            Card(
-                modifier = Modifier.size(60.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "IMG",
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
+            // Imagen del producto
+            Image(
+                painter = painterResource(
+                    id = when(item.id) {
+                        1 -> R.drawable.cafe_kotlin
+                        2 -> R.drawable.tecompiler
+                        3 -> R.drawable.croissantdebug
+                        4 -> R.drawable.sandwichfunction
+                        5 -> R.drawable.tortabinary
+                        6 -> R.drawable.capuccinocode
+                        7 -> R.drawable.lattejava
+                        8 -> R.drawable.muffinpython
+                        else -> R.drawable.cafe_kotlin // Placeholder
+                    }
+                ),
+                contentDescription = item.nombre,
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Crop
+            )
             
             Spacer(modifier = Modifier.width(12.dp))
             

@@ -1,6 +1,8 @@
 package com.example.inventario.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,24 +60,43 @@ fun ProductosScreen(navController: NavController) {
         topBar = {
             TopAppBar(
                 title = { 
-                    Text(
-                        "Productos", 
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ) 
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.example.inventario.ui.components.AnimatedLogo()
+                        Text(
+                            "Productos", 
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = Color.White
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = Color.White
                 ),
                 actions = {
-                    IconButton(
-                        onClick = { navController.navigate(Routes.AGREGAR_PRODUCTO) }
+                    Button(
+                        onClick = { navController.navigate(Routes.AGREGAR_PRODUCTO) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White,
+                            contentColor = MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Icon(
                             Icons.Default.Add,
                             contentDescription = "Agregar Producto",
-                            tint = Color.White
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "Agregar",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
                         )
                     }
                 }
@@ -116,24 +137,25 @@ fun ProductosScreen(navController: NavController) {
             )
             
             // Ordenar por
-            OutlinedTextField(
-                value = sortBy,
-                onValueChange = { sortBy = it },
-                label = { Text("Ordenar por ▼", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                readOnly = true,
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedLabelColor = MaterialTheme.colorScheme.onSurface,
-                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Ordenar por: ",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp
                 )
-            )
+                Text(
+                    sortBy,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
             
             // Lista de productos
             LazyColumn(
