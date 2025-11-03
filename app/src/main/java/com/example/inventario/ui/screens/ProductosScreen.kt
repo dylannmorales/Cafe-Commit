@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -201,6 +202,7 @@ fun ProductosScreen(navController: NavController) {
                     ProductoItem(
                         producto = producto,
                         mostrarAgregado = mostrarMensaje,
+                        productoVm = productoVm,
                         onAddToCart = { 
                             com.example.inventario.ui.CarritoManager.agregarProducto(
                                 producto.id,
@@ -221,8 +223,10 @@ fun ProductosScreen(navController: NavController) {
 fun ProductoItem(
     producto: Producto,
     mostrarAgregado: Boolean = false,
+    productoVm: ProductoViewModel,
     onAddToCart: () -> Unit
 ) {
+    val esProductoDeBD = producto.id > 1000
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -295,22 +299,52 @@ fun ProductoItem(
                 )
             }
             
-            // Botón agregar
-            Button(
-                onClick = onAddToCart,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (mostrarAgregado) 
-                        MaterialTheme.colorScheme.primary 
-                    else 
-                        Color(0xFF4A2C2A) // CoffeeBrown oscuro en lugar de secondary claro
-                )
+            // Botones de acción
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    if (mostrarAgregado) "✓ Agregado" else "Agregar +",
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                // Botón agregar al carrito
+                Button(
+                    onClick = onAddToCart,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (mostrarAgregado) 
+                            MaterialTheme.colorScheme.primary 
+                        else 
+                            Color(0xFF4A2C2A) // CoffeeBrown oscuro
+                    )
+                ) {
+                    Text(
+                        if (mostrarAgregado) "✓ Agregado" else "Agregar +",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                
+                // Botón eliminar (solo para productos de BD)
+                if (esProductoDeBD) {
+                    Button(
+                        onClick = { productoVm.eliminar(producto.id) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF4A2C2A) // CoffeeBrown oscuro
+                        )
+                    ) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Eliminar",
+                            modifier = Modifier.size(16.dp),
+                            tint = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "Eliminar",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
     }

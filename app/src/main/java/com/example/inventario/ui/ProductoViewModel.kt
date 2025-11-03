@@ -56,4 +56,14 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
             )
         }
     }
+    
+    fun eliminar(id: Int) {
+        viewModelScope.launch {
+            // Los productos de BD tienen id > 1000 en la UI, pero en BD tienen su id original
+            val idReal = id - 1000
+            if (idReal > 0) {
+                dao.deleteById(idReal)
+            }
+        }
+    }
 }
