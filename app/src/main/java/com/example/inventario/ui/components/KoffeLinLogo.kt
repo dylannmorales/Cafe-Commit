@@ -148,26 +148,3 @@ fun PulseLogo(
     )
 }
 
-// Carrito animado con efecto flotante (sube y baja)
-@Composable
-fun FloatingCarrito(size: Int = 40) {
-    val infiniteTransition = rememberInfiniteTransition(label = "carrito_float")
-    val offsetY by infiniteTransition.animateFloat(
-        initialValue = -8f,
-        targetValue = 8f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "carrito_float"
-    )
-    
-    Image(
-        painter = painterResource(id = R.drawable.carritomejor),
-        contentDescription = "Carrito",
-        modifier = Modifier
-            .size(size.dp)
-            .offset(y = offsetY.dp),
-        contentScale = ContentScale.Fit
-    )
-}
