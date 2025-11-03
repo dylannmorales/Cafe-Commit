@@ -20,7 +20,7 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
         // Asegurar que las categorías existan al inicializar
         viewModelScope.launch {
             try {
-                val listaCategorias = first(categorias)
+                val listaCategorias: List<Categoria> = categorias.first()
                 if (listaCategorias.isEmpty()) {
                     // Insertar categorías por defecto si no existen
                     categoriaDao.insert(Categoria(nombre = "Café"))

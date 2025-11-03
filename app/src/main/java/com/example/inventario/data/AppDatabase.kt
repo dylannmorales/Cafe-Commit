@@ -42,7 +42,7 @@ abstract class AppDatabase : RoomDatabase() {
                                 if (instancia != null) {
                                     val catDao = instancia.categoriaDao()
                                     try {
-                                        val lista = first(catDao.getAll())
+                                        val lista: List<Categoria> = catDao.getAll().first()
                                         if (lista.isEmpty()) {
                                             catDao.insert(Categoria(nombre = "Café"))
                                             catDao.insert(Categoria(nombre = "Té"))
