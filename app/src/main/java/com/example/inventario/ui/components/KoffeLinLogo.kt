@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.translate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -148,26 +149,26 @@ fun PulseLogo(
     )
 }
 
-// Carrito animado girando
+// Carrito animado con efecto flotante (sube y baja)
 @Composable
-fun AnimatedCarrito(size: Int = 40) {
-    val infiniteTransition = rememberInfiniteTransition(label = "carrito_rotation")
-    val rotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
+fun FloatingCarrito(size: Int = 40) {
+    val infiniteTransition = rememberInfiniteTransition(label = "carrito_float")
+    val offsetY by infiniteTransition.animateFloat(
+        initialValue = -8f,
+        targetValue = 8f,
         animationSpec = infiniteRepeatable(
-            animation = tween(2500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
+            animation = tween(2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
         ),
-        label = "carrito_rotation"
+        label = "carrito_float"
     )
     
     Image(
-        painter = painterResource(id = R.drawable.carrito),
+        painter = painterResource(id = R.drawable.carritomejor),
         contentDescription = "Carrito",
         modifier = Modifier
             .size(size.dp)
-            .rotate(rotation),
+            .translate(y = offsetY.dp),
         contentScale = ContentScale.Fit
     )
 }
