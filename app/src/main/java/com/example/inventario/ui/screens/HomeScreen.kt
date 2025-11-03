@@ -1,6 +1,7 @@
 package com.example.inventario.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -13,9 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import com.example.inventario.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,12 +66,18 @@ fun InicioScreen(navController: NavController) {
                 OutlinedTextField(
                     value = "",
                     onValueChange = {},
-                    placeholder = { Text("Buscar productos...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar") },
+                    placeholder = { Text("Buscar productos...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar", tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                    )
                 )
             }
             
@@ -110,22 +119,57 @@ fun InicioScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
-                    items(listOf("Café", "Té", "Postres", "Snacks")) { categoria ->
+                    items(listOf(
+                        "Café" to R.drawable.cafe_kotlin,
+                        "Té" to R.drawable.tecompiler,
+                        "Postres" to R.drawable.tortabinary,
+                        "Snacks" to R.drawable.croissantdebug
+                    )) { (categoria, imagen) ->
                         Card(
                             modifier = Modifier
                                 .width(120.dp)
-                                .height(80.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                                .height(100.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    categoria,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                // Imagen de fondo
+                                Image(
+                                    painter = painterResource(id = imagen),
+                                    contentDescription = categoria,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(12.dp)),
+                                    contentScale = ContentScale.Crop,
+                                    alpha = 0.7f
                                 )
+                                // Overlay oscuro para legibilidad
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                colors = listOf(
+                                                    Color.Transparent,
+                                                    Color.Black.copy(alpha = 0.5f)
+                                                )
+                                            )
+                                        )
+                                )
+                                // Texto
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(8.dp),
+                                    contentAlignment = Alignment.BottomCenter
+                                ) {
+                                    Text(
+                                        categoria,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        fontSize = 14.sp
+                                    )
+                                }
                             }
                         }
                     }
@@ -147,22 +191,55 @@ fun InicioScreen(navController: NavController) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
-                    items(listOf("Café Kotlin", "Té Compiler")) { producto ->
+                    items(listOf(
+                        "Café Kotlin" to R.drawable.cafe_kotlin,
+                        "Té Compiler" to R.drawable.tecompiler
+                    )) { (producto, imagen) ->
                         Card(
                             modifier = Modifier
-                                .width(140.dp)
-                                .height(100.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                                .width(160.dp)
+                                .height(120.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                         ) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    producto,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                // Imagen del producto
+                                Image(
+                                    painter = painterResource(id = imagen),
+                                    contentDescription = producto,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(12.dp)),
+                                    contentScale = ContentScale.Crop,
+                                    alpha = 0.8f
                                 )
+                                // Overlay oscuro para legibilidad
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                colors = listOf(
+                                                    Color.Transparent,
+                                                    Color.Black.copy(alpha = 0.6f)
+                                                )
+                                            )
+                                        )
+                                )
+                                // Texto
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(12.dp),
+                                    contentAlignment = Alignment.BottomStart
+                                ) {
+                                    Text(
+                                        producto,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        fontSize = 15.sp
+                                    )
+                                }
                             }
                         }
                     }
@@ -178,17 +255,23 @@ fun InicioScreen(navController: NavController) {
                     Button(
                         onClick = { navController.navigate(Routes.PRODUCTOS) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = Color.White
+                        )
                     ) {
-                        Text("Ver Productos", color = Color.White)
+                        Text("Ver Productos", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                     
                     Button(
                         onClick = { navController.navigate(Routes.CARRITO) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = Color.White
+                        )
                     ) {
-                        Text("Mi Carrito", color = Color.White)
+                        Text("Mi Carrito", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }

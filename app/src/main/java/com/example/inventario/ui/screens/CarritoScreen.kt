@@ -76,12 +76,12 @@ fun CarritoScreen(navController: NavController) {
                             "Tu carrito está vacío",
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             "Agrega productos desde la pantalla de Productos",
                             fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -126,23 +126,27 @@ fun CarritoScreen(navController: NavController) {
                             "Subtotal / Envío / Total",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Subtotal:")
-                            Text("$${subtotal.toInt()}")
+                            Text("Subtotal:", color = MaterialTheme.colorScheme.onSurface)
+                            Text("$${subtotal.toInt()}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
                         }
                         
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Envío:")
-                            Text(if (envio > 0) "$${envio.toInt()}" else "Gratis")
+                            Text("Envío:", color = MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                if (envio > 0) "$${envio.toInt()}" else "Gratis",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Medium
+                            )
                         }
                         
                         HorizontalDivider()
@@ -154,7 +158,8 @@ fun CarritoScreen(navController: NavController) {
                             Text(
                                 "Total:",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
+                                fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 "$${total.toInt()}",
