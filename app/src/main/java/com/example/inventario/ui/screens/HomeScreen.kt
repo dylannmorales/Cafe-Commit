@@ -89,7 +89,7 @@ fun InicioScreen(navController: NavController) {
                 )
             }
             
-            // Banner/Carrusel
+            // Banner con logo girando
             item {
                 Box(
                     modifier = Modifier
@@ -100,12 +100,7 @@ fun InicioScreen(navController: NavController) {
                         .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        "¡Donde el código se compila con café!",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                    AnimatedLogo(size = 100)
                 }
             }
             
@@ -116,7 +111,7 @@ fun InicioScreen(navController: NavController) {
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Color(0xFF2D1B1A) // DarkBrown para mejor contraste con el fondo beige
                 )
             }
             
@@ -189,7 +184,7 @@ fun InicioScreen(navController: NavController) {
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Color(0xFF2D1B1A) // DarkBrown para mejor contraste con el fondo beige
                 )
             }
             

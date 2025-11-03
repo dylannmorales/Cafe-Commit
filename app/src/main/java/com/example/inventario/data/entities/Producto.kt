@@ -20,5 +20,6 @@ data class Producto(
     @ColumnInfo(name = "descripcion") val descripcion: String,
     @ColumnInfo(name = "precio") val precio: Double,
     @ColumnInfo(name = "idCategoria") val idCategoria: Int,
-    @ColumnInfo(name = "imagenUri") val imagenUri: String? = null
+    @ColumnInfo(name = "imagenUri") val imagenUri: String? = null,
+    @ColumnInfo(name = "stock") val stock: Int = 0
 )

@@ -1,11 +1,13 @@
 package com.example.inventario.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -141,11 +143,12 @@ fun AgregarProductoScreen(navController: NavController) {
                 }
             }
             
-            // Foto (Picker) - Placeholder
+            // Foto (Picker) - Clickable
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp),
+                    .height(120.dp)
+                    .clickable { pickImageLauncher.launch("image/*") },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Box(
@@ -165,20 +168,22 @@ fun AgregarProductoScreen(navController: NavController) {
                                 } catch (_: Exception) { null }
                             }
                             if (bmp != null) {
-                                Image(bitmap = bmp.asImageBitmap(), contentDescription = "Imagen seleccionada")
+                                Image(
+                                    bitmap = bmp.asImageBitmap(), 
+                                    contentDescription = "Imagen seleccionada",
+                                    modifier = Modifier
+                                        .size(100.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
                             }
+                        } else {
+                            Text(
+                                "Toca para seleccionar imagen",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                        Text(
-                            "Foto (Picker)",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            "Toca para seleccionar imagen",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }
@@ -193,10 +198,12 @@ fun AgregarProductoScreen(navController: NavController) {
                 Button(
                     onClick = {
                         val idCategoria = categoriasDb.firstOrNull { it.nombre == categoriaNombre }?.idCategoria
+                        val stockNum = stock.toIntOrNull() ?: 0
                         productoViewModel.guardar(
                             nombre = nombre,
                             descripcion = descripcion,
                             precio = precio,
+                            stock = stockNum,
                             idCategoria = idCategoria,
                             imagenUri = imagenUri
                         )

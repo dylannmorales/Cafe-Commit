@@ -33,7 +33,8 @@ data class Producto(
     val nombre: String,
     val descripcion: String,
     val precio: Double,
-    val categoria: String
+    val categoria: String,
+    val stock: Int = 0
 )
 
 private fun categoriasLabel(idCategoria: Int): String = when (idCategoria) {
@@ -55,21 +56,22 @@ fun ProductosScreen(navController: NavController) {
     // Datos simulados de productos
     val productos = remember(productosDb, searchQuery) {
         (listOf(
-            Producto(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, "Café"),
-            Producto(2, "Té Compiler", "Té verde que compila ideas", 2000.0, "Té"),
-            Producto(3, "Croissant Debug", "Croissant que arregla bugs", 2000.0, "Snacks"),
-            Producto(4, "Sandwich Function", "Sandwich que siempre retorna", 4500.0, "Snacks"),
-            Producto(5, "Torta Binary", "Torta de chocolate en código binario", 3500.0, "Postres"),
-            Producto(6, "Cappuccino Code", "Café con espuma de código", 2800.0, "Café"),
-            Producto(7, "Latte Java", "Café con leche estilo Java", 3000.0, "Café"),
-            Producto(8, "Muffin Python", "Muffin que siempre funciona", 2200.0, "Postres")
+            Producto(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, "Café", 10),
+            Producto(2, "Té Compiler", "Té verde que compila ideas", 2000.0, "Té", 15),
+            Producto(3, "Croissant Debug", "Croissant que arregla bugs", 2000.0, "Snacks", 8),
+            Producto(4, "Sandwich Function", "Sandwich que siempre retorna", 4500.0, "Snacks", 12),
+            Producto(5, "Torta Binary", "Torta de chocolate en código binario", 3500.0, "Postres", 5),
+            Producto(6, "Cappuccino Code", "Café con espuma de código", 2800.0, "Café", 20),
+            Producto(7, "Latte Java", "Café con leche estilo Java", 3000.0, "Café", 18),
+            Producto(8, "Muffin Python", "Muffin que siempre funciona", 2200.0, "Postres", 7)
         ) + productosDb.map { p ->
             Producto(
                 id = 1000 + p.id,
                 nombre = p.nombre,
                 descripcion = p.descripcion,
                 precio = p.precio,
-                categoria = categoriasLabel(p.idCategoria)
+                categoria = categoriasLabel(p.idCategoria),
+                stock = p.stock
             )
         })
     }
@@ -281,6 +283,12 @@ fun ProductoItem(
                     text = producto.categoria,
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "Stock: ${producto.stock}",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             
