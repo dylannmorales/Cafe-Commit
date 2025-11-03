@@ -99,7 +99,7 @@ fun InicioScreen(navController: NavController) {
                         verticalArrangement = Arrangement.Center
                     ) {
                         PulseLogo(
-                            logoResId = R.drawable.koffelin_logo, // Usar "Koffelin Logo.png"
+                            logoResId = R.drawable.koffelin_logo, // Usar "koffelin_logo.png"
                             size = 140,
                             durationMillis = 1800,
                             minScale = 0.92f,
