@@ -27,7 +27,7 @@ import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.KoffeLinLogo
 import com.example.inventario.ui.components.CoffeeBackground
-import com.example.inventario.ui.components.AnimatedLogo
+import com.example.inventario.ui.components.PulseLogo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,18 +36,12 @@ fun InicioScreen(navController: NavController) {
         topBar = {
             TopAppBar(
                 title = { 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AnimatedLogo()
-                        Text(
-                            "KoffeLin", 
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            color = Color.White
-                        )
-                    }
+                    Text(
+                        "KoffeLin", 
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        color = Color.White
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -87,6 +81,40 @@ fun InicioScreen(navController: NavController) {
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface
                     )
                 )
+            }
+            
+            // Banner con logo animado pulse/escala
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        PulseLogo(
+                            logoResId = R.drawable.koffelin_logo, // Usar "Koffelin Logo.png"
+                            size = 140,
+                            durationMillis = 1800,
+                            minScale = 0.92f,
+                            maxScale = 1.08f,
+                            contentDescription = "Logo KoffeLin"
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            "¡Donde el código se compila con café!",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                }
             }
             
             // Categorías
