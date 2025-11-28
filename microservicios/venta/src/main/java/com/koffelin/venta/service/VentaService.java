@@ -1,0 +1,76 @@
+package com.koffelin.venta.service;
+
+import com.koffelin.venta.entity.DetalleVenta;
+import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.repository.DetalleVentaRepository;
+import com.koffelin.venta.repository.VentaRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class VentaService {
+    
+    @Autowired
+    private VentaRepository ventaRepository;
+    
+    @Autowired
+    private DetalleVentaRepository detalleVentaRepository;
+    
+    @Transactional
+    public Venta registrarVenta(Venta venta) {
+        // Calcular total si hay detalles
+        if (venta.getDetalles() != null && !venta.getDetalles().isEmpty()) {
+            Double total = venta.getDetalles().stream()
+                    .mapToDouble(DetalleVenta::getSubtotal)
+                    .sum();
+            venta.setTotal(total);
+        }
+        
+        Venta ventaGuardada = ventaRepository.save(venta);
+        
+        // Guardar detalles
+        if (venta.getDetalles() != null) {
+            for (DetalleVenta detalle : venta.getDetalles()) {
+                detalle.setVenta(ventaGuardada);
+                detalleVentaRepository.save(detalle);
+            }
+        }
+        
+        return ventaGuardada;
+    }
+    
+    public List<Venta> obtenerTodasVentas() {
+        return ventaRepository.findAll();
+    }
+    
+    public Optional<Venta> obtenerVentaPorId(Long id) {
+        return ventaRepository.findById(id);
+    }
+    
+    public List<Venta> obtenerVentasPorUsuario(Long idUsuario) {
+        return ventaRepository.findByIdUsuario(idUsuario);
+    }
+    
+    public List<Venta> obtenerVentasPorEstado(String estado) {
+        return ventaRepository.findByEstado(estado);
+    }
+    
+    public Venta actualizarEstadoVenta(Long id, String estado) {
+        Optional<Venta> ventaOpt = ventaRepository.findById(id);
+        if (ventaOpt.isPresent()) {
+            Venta venta = ventaOpt.get();
+            venta.setEstado(estado);
+            return ventaRepository.save(venta);
+        }
+        throw new RuntimeException("Venta no encontrada");
+    }
+    
+    public void eliminarVenta(Long id) {
+        ventaRepository.deleteById(id);
+    }
+}
+
