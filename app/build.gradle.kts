@@ -49,7 +49,7 @@ android {
             isMinifyEnabled = false
             isDebuggable = true
         }
-        create("release") {
+        getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
             isDebuggable = false
