@@ -113,8 +113,8 @@ fun AgregarProductoScreen(navController: NavController) {
             ) {
                 OutlinedTextField(
                     modifier = Modifier
-                        .menuAnchor()
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .menuAnchor(),
                     readOnly = true,
                     value = categoria.ifEmpty { "Seleccionar categoría" },
                     onValueChange = {},
