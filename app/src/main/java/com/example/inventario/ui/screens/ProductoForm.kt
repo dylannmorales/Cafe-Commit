@@ -13,7 +13,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -21,14 +20,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import com.example.inventario.ui.ProductoViewModel
+import com.example.inventario.network.RetrofitClient
+import com.example.inventario.network.models.ProductoRequest
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.nav.Routes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgregarProductoScreen(navController: NavController) {
-    val productoViewModel: ProductoViewModel = viewModel()
+    val context = LocalContext.current
     var nombre by remember { mutableStateOf("") }
     var descripcion by remember { mutableStateOf("") }
     var precio by remember { mutableStateOf("") }
@@ -36,14 +38,24 @@ fun AgregarProductoScreen(navController: NavController) {
     var categoria by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     var imagenUri by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    
+    val scope = rememberCoroutineScope()
+    
+    // Mapeo de categorías
+    val categorias = listOf("Café", "Té", "Postres", "Snacks", "Otros")
+    val categoriaIdMap = mapOf(
+        "Café" to 1,
+        "Té" to 2,
+        "Postres" to 3,
+        "Snacks" to 4,
+        "Otros" to 5
+    )
 
     val pickImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         imagenUri = uri?.toString()
     }
-    
-    val categoriasDb by productoViewModel.categorias.collectAsState(initial = emptyList())
-    val categorias = remember(categoriasDb) { categoriasDb.map { it.nombre } }
-    val categoriaNombre = categoria
     
     Scaffold(
         topBar = {
@@ -72,13 +84,30 @@ fun AgregarProductoScreen(navController: NavController) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Mensaje de error
+            errorMessage?.let { error ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            
             OutlinedTextField(
                 value = nombre,
-                onValueChange = { nombre = it },
+                onValueChange = { nombre = it; errorMessage = null },
                 label = { Text("Nombre *") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                isError = nombre.isEmpty()
+                isError = nombre.isEmpty(),
+                enabled = !isLoading
             )
             
             OutlinedTextField(
@@ -87,16 +116,18 @@ fun AgregarProductoScreen(navController: NavController) {
                 label = { Text("Descripción") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                maxLines = 3
+                maxLines = 3,
+                enabled = !isLoading
             )
             
             OutlinedTextField(
                 value = precio,
-                onValueChange = { precio = it },
+                onValueChange = { precio = it; errorMessage = null },
                 label = { Text("Precio *") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                isError = precio.isEmpty()
+                isError = precio.isEmpty(),
+                enabled = !isLoading
             )
             
             OutlinedTextField(
@@ -104,7 +135,8 @@ fun AgregarProductoScreen(navController: NavController) {
                 onValueChange = { stock = it },
                 label = { Text("Stock") },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                enabled = !isLoading
             )
             
             ExposedDropdownMenuBox(
@@ -118,29 +150,23 @@ fun AgregarProductoScreen(navController: NavController) {
                     readOnly = true,
                     value = categoria.ifEmpty { "Seleccionar categoría" },
                     onValueChange = {},
-                    label = { Text("Categoría (Dropdown)") },
+                    label = { Text("Categoría *") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !isLoading
                 )
                 ExposedDropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
                 ) {
-                    if (categorias.isEmpty()) {
+                    categorias.forEach { cat ->
                         DropdownMenuItem(
-                            text = { Text("No hay categorías disponibles") },
-                            onClick = { expanded = false }
+                            text = { Text(cat) },
+                            onClick = {
+                                categoria = cat
+                                expanded = false
+                            }
                         )
-                    } else {
-                        categorias.forEach { cat ->
-                            DropdownMenuItem(
-                                text = { Text(cat) },
-                                onClick = {
-                                    categoria = cat
-                                    expanded = false
-                                }
-                            )
-                        }
                     }
                 }
             }
@@ -149,7 +175,7 @@ fun AgregarProductoScreen(navController: NavController) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp)
-                    .clickable { pickImageLauncher.launch("image/*") },
+                    .clickable(enabled = !isLoading) { pickImageLauncher.launch("image/*") },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Box(
@@ -160,7 +186,6 @@ fun AgregarProductoScreen(navController: NavController) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         if (imagenUri != null) {
-                            val context = LocalContext.current
                             val bmp = remember(imagenUri) {
                                 try {
                                     context.contentResolver.openInputStream(Uri.parse(imagenUri)).use { input ->
@@ -197,33 +222,82 @@ fun AgregarProductoScreen(navController: NavController) {
             ) {
                 Button(
                     onClick = {
-                        val idCategoria = categoriasDb.firstOrNull { it.nombre == categoriaNombre }?.idCategoria
-                        val stockNum = stock.toIntOrNull() ?: 0
-                        productoViewModel.guardar(
-                            nombre = nombre,
-                            descripcion = descripcion,
-                            precio = precio,
-                            stock = stockNum,
-                            idCategoria = idCategoria,
-                            imagenUri = imagenUri
-                        )
-                        navController.popBackStack()
+                        errorMessage = null
+                        
+                        // Validaciones
+                        if (nombre.isBlank()) {
+                            errorMessage = "El nombre es requerido"
+                            return@Button
+                        }
+                        if (precio.isBlank()) {
+                            errorMessage = "El precio es requerido"
+                            return@Button
+                        }
+                        val precioNum = precio.toDoubleOrNull()
+                        if (precioNum == null || precioNum <= 0) {
+                            errorMessage = "El precio debe ser un número válido mayor a 0"
+                            return@Button
+                        }
+                        if (categoria.isBlank()) {
+                            errorMessage = "La categoría es requerida"
+                            return@Button
+                        }
+                        
+                        isLoading = true
+                        
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                val productoRequest = ProductoRequest(
+                                    nombre = nombre.trim(),
+                                    descripcion = descripcion.trim().takeIf { it.isNotBlank() },
+                                    precio = precioNum,
+                                    idCategoria = categoriaIdMap[categoria],
+                                    imagenUri = imagenUri,
+                                    stock = stock.toIntOrNull() ?: 0
+                                )
+                                
+                                val response = RetrofitClient.productoApiService.crearProducto(productoRequest)
+                                
+                                if (response.isSuccessful && response.body() != null) {
+                                    // Producto creado exitosamente
+                                    withContext(Dispatchers.Main) {
+                                        navController.popBackStack()
+                                    }
+                                } else {
+                                    val errorBody = response.errorBody()?.string()
+                                    errorMessage = errorBody ?: "Error al crear producto"
+                                }
+                            } catch (e: Exception) {
+                                errorMessage = "Error de conexión: ${e.message}"
+                            } finally {
+                                isLoading = false
+                            }
+                        }
                     },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !isLoading
                 ) {
-                    Text(
-                        "Guardar",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color.White
+                        )
+                    } else {
+                        Text(
+                            "Guardar",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
                 
                 OutlinedButton(
                     onClick = { navController.popBackStack() },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !isLoading
                 ) {
                     Text(
                         "Cancelar",

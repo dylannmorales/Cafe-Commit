@@ -3,6 +3,8 @@ package com.example.inventario.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -12,8 +14,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.example.inventario.ui.components.BottomNavigationBar
+import com.example.inventario.network.RetrofitClient
+import com.example.inventario.network.models.LoginRequest
 import com.example.inventario.ui.components.KoffeLinLogoLarge
+import com.example.inventario.utils.SessionManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -21,6 +30,12 @@ fun LoginScreen(navController: NavController) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var rememberMe by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    
+    val context = LocalContext.current
+    val sessionManager = remember { SessionManager.getInstance(context) }
+    val scope = rememberCoroutineScope()
     
     Scaffold(
         topBar = {
@@ -37,9 +52,6 @@ fun LoginScreen(navController: NavController) {
                     titleContentColor = Color.White
                 )
             )
-        },
-        bottomBar = {
-            BottomNavigationBar(navController)
         }
     ) { innerPadding ->
         Column(
@@ -55,27 +67,47 @@ fun LoginScreen(navController: NavController) {
                 modifier = Modifier.padding(bottom = 32.dp)
             )
             
+            // Mensaje de error
+            errorMessage?.let { error ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            
             // Email field
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = { email = it; errorMessage = null },
                 label = { Text("Correo") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                enabled = !isLoading
             )
             
             // Password field
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it },
+                onValueChange = { password = it; errorMessage = null },
                 label = { Text("Contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                enabled = !isLoading
             )
             
             // Remember me switch
@@ -87,7 +119,8 @@ fun LoginScreen(navController: NavController) {
             ) {
                 Switch(
                     checked = rememberMe,
-                    onCheckedChange = { rememberMe = it }
+                    onCheckedChange = { rememberMe = it },
+                    enabled = !isLoading
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Recordarme")
@@ -95,33 +128,111 @@ fun LoginScreen(navController: NavController) {
             
             // Login button
             Button(
-                onClick = { 
-                    // Simular login exitoso
-                    navController.navigate("inicio")
+                onClick = {
+                    errorMessage = null
+                    
+                    // Validaciones
+                    if (email.isBlank()) {
+                        errorMessage = "El correo es requerido"
+                        return@Button
+                    }
+                    if (password.isBlank()) {
+                        errorMessage = "La contraseña es requerida"
+                        return@Button
+                    }
+                    
+                    isLoading = true
+                    
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val response = RetrofitClient.usuarioApiService.login(
+                                LoginRequest(
+                                    email = email.trim(),
+                                    password = password
+                                )
+                            )
+                            
+                            if (response.isSuccessful && response.body() != null) {
+                                val loginResponse = response.body()!!
+                                if (loginResponse.usuario != null) {
+                                    val usuario = loginResponse.usuario!!
+                                    // Guardar sesión del usuario
+                                    usuario.id?.let { userId ->
+                                        sessionManager.saveUserSession(
+                                            userId,
+                                            usuario.email,
+                                            usuario.nombre
+                                        )
+                                    }
+                                    // Login exitoso - navegar a inicio
+                                    navController.navigate("inicio") {
+                                        popUpTo("login") { inclusive = true }
+                                    }
+                                } else {
+                                    errorMessage = loginResponse.mensaje ?: "Credenciales inválidas"
+                                }
+                            } else {
+                                val errorBody = response.errorBody()?.string()
+                                errorMessage = errorBody ?: "Error al iniciar sesión"
+                            }
+                        } catch (e: Exception) {
+                            errorMessage = "Error de conexión: ${e.message}"
+                        } finally {
+                            isLoading = false
+                        }
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
                     .padding(bottom = 16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                enabled = !isLoading
             ) {
-                Text(
-                    "Ingresar",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = Color.White
+                    )
+                } else {
+                    Text(
+                        "Ingresar",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
             }
             
-            // Forgot password link
-            TextButton(
-                onClick = { /* TODO: Implementar recuperación de contraseña */ }
+            // Links row: Olvidaste contraseña y Registrarte
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "¿Olvidaste tu contraseña?",
-                    color = MaterialTheme.colorScheme.primary
-                )
+                TextButton(
+                    onClick = { /* TODO: Implementar recuperación de contraseña */ }
+                ) {
+                    Text(
+                        "¿Olvidaste tu contraseña?",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 14.sp
+                    )
+                }
+                
+                TextButton(
+                    onClick = { navController.navigate("registro") }
+                ) {
+                    Text(
+                        "Registrarte",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

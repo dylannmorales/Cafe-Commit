@@ -21,18 +21,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.compose.ui.platform.LocalContext
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.CoffeeBackground
 import com.example.inventario.ui.CarritoItem
 import com.example.inventario.R
+import com.example.inventario.network.RetrofitClient
+import com.example.inventario.network.models.VentaRequest
+import com.example.inventario.network.models.DetalleVentaRequest
+import com.example.inventario.utils.SessionManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarritoScreen(navController: NavController) {
+    val context = LocalContext.current
+    val sessionManager = remember { SessionManager.getInstance(context) }
+    val scope = rememberCoroutineScope()
+    
     val carritoItems: List<CarritoItem> by com.example.inventario.ui.CarritoManager.carritoItems
     val subtotal = com.example.inventario.ui.CarritoManager.calcularSubtotal()
     val envio = if (subtotal > 10000) 0.0 else 2000.0
     val total = com.example.inventario.ui.CarritoManager.calcularTotal()
+    
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var successMessage by remember { mutableStateOf<String?>(null) }
     
     Scaffold(
         topBar = {
@@ -115,6 +131,41 @@ fun CarritoScreen(navController: NavController) {
                 }
             }
             
+            // Mensajes de error/éxito
+            errorMessage?.let { error ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            
+            successMessage?.let { success ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                ) {
+                    Text(
+                        text = success,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            
             // Resumen de compra (solo se muestra si hay productos)
             if (carritoItems.isNotEmpty()) {
                 Card(
@@ -179,8 +230,62 @@ fun CarritoScreen(navController: NavController) {
                 
                 // Botón de pago
                 Button(
-                    onClick = { 
-                        // TODO: Implementar proceso de pago
+                    onClick = {
+                        errorMessage = null
+                        successMessage = null
+                        
+                        // Verificar que el usuario esté logueado
+                        val userId = sessionManager.getUserId()
+                        if (userId == null) {
+                            errorMessage = "Debes iniciar sesión para realizar una compra"
+                            return@Button
+                        }
+                        
+                        isLoading = true
+                        
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                // Convertir items del carrito a detalles de venta
+                                val detalles = carritoItems.map { item ->
+                                    DetalleVentaRequest(
+                                        idProducto = item.id.toLong(),
+                                        cantidad = item.cantidad,
+                                        precioUnitario = item.precio
+                                    )
+                                }
+                                
+                                val ventaRequest = VentaRequest(
+                                    idUsuario = userId,
+                                    total = total,
+                                    detalles = detalles
+                                )
+                                
+                                val response = RetrofitClient.ventaApiService.registrarVenta(ventaRequest)
+                                
+                                if (response.isSuccessful && response.body() != null) {
+                                    // Venta registrada exitosamente
+                                    withContext(Dispatchers.Main) {
+                                        successMessage = "¡Compra realizada exitosamente!"
+                                        // Limpiar carrito
+                                        carritoItems.forEach { item ->
+                                            com.example.inventario.ui.CarritoManager.eliminarProducto(item.id)
+                                        }
+                                        // Ocultar mensaje después de 3 segundos
+                                        kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
+                                            kotlinx.coroutines.delay(3000)
+                                            successMessage = null
+                                        }
+                                    }
+                                } else {
+                                    val errorBody = response.errorBody()?.string()
+                                    errorMessage = errorBody ?: "Error al registrar la venta"
+                                }
+                            } catch (e: Exception) {
+                                errorMessage = "Error de conexión: ${e.message}"
+                            } finally {
+                                isLoading = false
+                            }
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -190,14 +295,22 @@ fun CarritoScreen(navController: NavController) {
                         containerColor = Color(0xFF2D1B1A),
                         contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = !isLoading
                 ) {
-                    Text(
-                        "Pagar",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color.White
+                        )
+                    } else {
+                        Text(
+                            "Pagar",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
                 }
             }
             }

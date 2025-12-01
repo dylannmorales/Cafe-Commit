@@ -10,6 +10,7 @@ import com.example.inventario.ui.screens.*
 object Routes {
     const val INICIO = "inicio"
     const val LOGIN = "login"
+    const val REGISTRO = "registro"
     const val PRODUCTOS = "productos"
     const val AGREGAR_PRODUCTO = "agregar_producto"
     const val CARRITO = "carrito"
@@ -18,9 +19,10 @@ object Routes {
 
 @Composable
 fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
-    NavHost(navController = navController, startDestination = Routes.INICIO, modifier = modifier) {
+    NavHost(navController = navController, startDestination = Routes.LOGIN, modifier = modifier) {
         composable(Routes.INICIO) { InicioScreen(navController) }
         composable(Routes.LOGIN) { LoginScreen(navController) }
+        composable(Routes.REGISTRO) { RegistroScreen(navController) }
         composable(Routes.PRODUCTOS) { ProductosScreen(navController) }
         composable(Routes.AGREGAR_PRODUCTO) { AgregarProductoScreen(navController) }
         composable(Routes.CARRITO) { CarritoScreen(navController) }
