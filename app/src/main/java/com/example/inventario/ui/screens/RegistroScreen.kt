@@ -323,3 +323,5 @@ fun RegistroScreen(navController: NavController) {
 
 
 
+
+
