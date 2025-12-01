@@ -3,8 +3,6 @@ package com.example.inventario.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,9 +14,9 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.models.LoginRequest
+import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.KoffeLinLogoLarge
 import com.example.inventario.utils.SessionManager
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import android.content.Context
@@ -32,6 +30,8 @@ fun LoginScreen(navController: NavController) {
     var rememberMe by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var emailError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
     
     val context = LocalContext.current
     val sessionManager = remember { SessionManager.getInstance(context) }
@@ -52,6 +52,9 @@ fun LoginScreen(navController: NavController) {
                     titleContentColor = Color.White
                 )
             )
+        },
+        bottomBar = {
+            BottomNavigationBar(navController)
         }
     ) { innerPadding ->
         Column(
@@ -88,26 +91,42 @@ fun LoginScreen(navController: NavController) {
             // Email field
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it; errorMessage = null },
+                onValueChange = { 
+                    email = it
+                    emailError = null
+                    errorMessage = null
+                },
                 label = { Text("Correo") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
                 shape = RoundedCornerShape(12.dp),
-                enabled = !isLoading
+                enabled = !isLoading,
+                isError = emailError != null,
+                supportingText = emailError?.let { 
+                    { Text(text = it, color = MaterialTheme.colorScheme.error) }
+                }
             )
             
             // Password field
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it; errorMessage = null },
+                onValueChange = { 
+                    password = it
+                    passwordError = null
+                    errorMessage = null
+                },
                 label = { Text("Contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
                 shape = RoundedCornerShape(12.dp),
-                enabled = !isLoading
+                enabled = !isLoading,
+                isError = passwordError != null,
+                supportingText = passwordError?.let { 
+                    { Text(text = it, color = MaterialTheme.colorScheme.error) }
+                }
             )
             
             // Remember me switch
@@ -130,14 +149,30 @@ fun LoginScreen(navController: NavController) {
             Button(
                 onClick = {
                     errorMessage = null
+                    emailError = null
+                    passwordError = null
                     
-                    // Validaciones
+                    var hasErrors = false
+                    
+                    // Validación de email
                     if (email.isBlank()) {
-                        errorMessage = "El correo es requerido"
-                        return@Button
+                        emailError = "El correo es requerido"
+                        hasErrors = true
+                    } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+                        emailError = "El formato del correo no es válido"
+                        hasErrors = true
                     }
+                    
+                    // Validación de contraseña
                     if (password.isBlank()) {
-                        errorMessage = "La contraseña es requerida"
+                        passwordError = "La contraseña es requerida"
+                        hasErrors = true
+                    } else if (password.length < 6) {
+                        passwordError = "La contraseña debe tener al menos 6 caracteres"
+                        hasErrors = true
+                    }
+                    
+                    if (hasErrors) {
                         return@Button
                     }
                     

@@ -6,34 +6,37 @@ import retrofit2.http.*
 
 interface UsuarioApiService {
     @POST("api/usuarios/registro")
-    suspend fun registrarUsuario(@Body usuario: UsuarioRequest): Response<UsuarioResponse>
-    
+    suspend fun registrarUsuario(@Body request: RegistroRequest): Response<UsuarioResponse>
+
     @POST("api/usuarios/login")
-    suspend fun login(@Body credenciales: LoginRequest): Response<LoginResponse>
+    suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
+
+    @GET("api/usuarios")
+    suspend fun getUsuarios(): Response<List<UsuarioResponse>>
 }
 
 interface ProductoApiService {
     @POST("api/productos")
-    suspend fun crearProducto(@Body producto: ProductoRequest): Response<ProductoResponse>
-    
+    suspend fun crearProducto(@Body request: ProductoRequest): Response<ProductoResponse>
+
     @GET("api/productos")
-    suspend fun obtenerTodosProductos(): Response<List<ProductoResponse>>
-    
+    suspend fun getProductos(): Response<List<ProductoResponse>>
+
+    @GET("api/productos/{id}")
+    suspend fun getProductoById(@Path("id") id: Long): Response<ProductoResponse>
+
     @PUT("api/productos/{id}")
-    suspend fun actualizarProducto(@Path("id") id: Long, @Body producto: ProductoRequest): Response<ProductoResponse>
-    
+    suspend fun actualizarProducto(@Path("id") id: Long, @Body request: ProductoRequest): Response<ProductoResponse>
+
     @DELETE("api/productos/{id}")
     suspend fun eliminarProducto(@Path("id") id: Long): Response<Unit>
 }
 
 interface VentaApiService {
     @POST("api/ventas")
-    suspend fun registrarVenta(@Body venta: VentaRequest): Response<VentaResponse>
-    
+    suspend fun registrarVenta(@Body request: VentaRequest): Response<VentaResponse>
+
     @GET("api/ventas")
-    suspend fun consultarVentas(): Response<List<VentaResponse>>
+    suspend fun getVentas(): Response<List<VentaResponse>>
 }
-
-
-
 

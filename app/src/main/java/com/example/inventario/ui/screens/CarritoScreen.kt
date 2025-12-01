@@ -21,34 +21,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.compose.ui.platform.LocalContext
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.CoffeeBackground
 import com.example.inventario.ui.CarritoItem
 import com.example.inventario.R
 import com.example.inventario.network.RetrofitClient
-import com.example.inventario.network.models.VentaRequest
 import com.example.inventario.network.models.DetalleVentaRequest
+import com.example.inventario.network.models.VentaRequest
 import com.example.inventario.utils.SessionManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarritoScreen(navController: NavController) {
-    val context = LocalContext.current
-    val sessionManager = remember { SessionManager.getInstance(context) }
-    val scope = rememberCoroutineScope()
-    
     val carritoItems: List<CarritoItem> by com.example.inventario.ui.CarritoManager.carritoItems
     val subtotal = com.example.inventario.ui.CarritoManager.calcularSubtotal()
     val envio = if (subtotal > 10000) 0.0 else 2000.0
     val total = com.example.inventario.ui.CarritoManager.calcularTotal()
     
     var isLoading by remember { mutableStateOf(false) }
+    var showSuccessMessage by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var successMessage by remember { mutableStateOf<String?>(null) }
+    
+    val context = LocalContext.current
+    val sessionManager = remember { SessionManager.getInstance(context) }
+    val scope = rememberCoroutineScope()
     
     Scaffold(
         topBar = {
@@ -81,6 +82,44 @@ fun CarritoScreen(navController: NavController) {
                     .padding(innerPadding)
                     .fillMaxSize()
             ) {
+            // Mensaje de error
+            errorMessage?.let { error ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            
+            // Mensaje de éxito
+            if (showSuccessMessage) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                ) {
+                    Text(
+                        text = "¡Compra realizada exitosamente!",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(16.dp),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                }
+            }
+            
             // Lista de productos en el carrito
             if (carritoItems.isEmpty()) {
                 // Mensaje cuando el carrito está vacío
@@ -128,41 +167,6 @@ fun CarritoScreen(navController: NavController) {
                             }
                         )
                     }
-                }
-            }
-            
-            // Mensajes de error/éxito
-            errorMessage?.let { error ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Text(
-                        text = error,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-            }
-            
-            successMessage?.let { success ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Text(
-                        text = success,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(16.dp)
-                    )
                 }
             }
             
@@ -230,14 +234,18 @@ fun CarritoScreen(navController: NavController) {
                 
                 // Botón de pago
                 Button(
-                    onClick = {
+                    onClick = { 
                         errorMessage = null
-                        successMessage = null
+                        showSuccessMessage = false
                         
-                        // Verificar que el usuario esté logueado
                         val userId = sessionManager.getUserId()
                         if (userId == null) {
                             errorMessage = "Debes iniciar sesión para realizar una compra"
+                            return@Button
+                        }
+                        
+                        if (carritoItems.isEmpty()) {
+                            errorMessage = "El carrito está vacío"
                             return@Button
                         }
                         
@@ -245,40 +253,38 @@ fun CarritoScreen(navController: NavController) {
                         
                         scope.launch(Dispatchers.IO) {
                             try {
-                                // Convertir items del carrito a detalles de venta
+                                // Construir detalles de venta
                                 val detalles = carritoItems.map { item ->
                                     DetalleVentaRequest(
                                         idProducto = item.id.toLong(),
                                         cantidad = item.cantidad,
-                                        precioUnitario = item.precio
+                                        precio = item.precio
                                     )
                                 }
                                 
                                 val ventaRequest = VentaRequest(
                                     idUsuario = userId,
-                                    total = total,
                                     detalles = detalles
                                 )
                                 
                                 val response = RetrofitClient.ventaApiService.registrarVenta(ventaRequest)
                                 
                                 if (response.isSuccessful && response.body() != null) {
-                                    // Venta registrada exitosamente
-                                    withContext(Dispatchers.Main) {
-                                        successMessage = "¡Compra realizada exitosamente!"
-                                        // Limpiar carrito
-                                        carritoItems.forEach { item ->
-                                            com.example.inventario.ui.CarritoManager.eliminarProducto(item.id)
-                                        }
-                                        // Ocultar mensaje después de 3 segundos
-                                        kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
-                                            kotlinx.coroutines.delay(3000)
-                                            successMessage = null
-                                        }
+                                    // Venta exitosa
+                                    showSuccessMessage = true
+                                    // Limpiar carrito
+                                    com.example.inventario.ui.CarritoManager.limpiarCarrito()
+                                    
+                                    // Esperar un momento para mostrar el mensaje
+                                    delay(2000)
+                                    
+                                    // Redirigir a inicio
+                                    navController.navigate("inicio") {
+                                        popUpTo("carrito") { inclusive = true }
                                     }
                                 } else {
                                     val errorBody = response.errorBody()?.string()
-                                    errorMessage = errorBody ?: "Error al registrar la venta"
+                                    errorMessage = errorBody ?: "Error al procesar la compra"
                                 }
                             } catch (e: Exception) {
                                 errorMessage = "Error de conexión: ${e.message}"
@@ -296,7 +302,7 @@ fun CarritoScreen(navController: NavController) {
                         contentColor = Color.White
                     ),
                     shape = RoundedCornerShape(12.dp),
-                    enabled = !isLoading
+                    enabled = !isLoading && !showSuccessMessage
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(

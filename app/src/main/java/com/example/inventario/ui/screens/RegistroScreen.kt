@@ -2,6 +2,8 @@ package com.example.inventario.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,10 +15,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
-import com.example.inventario.network.models.UsuarioRequest
+import com.example.inventario.network.models.RegistroRequest
 import com.example.inventario.ui.components.KoffeLinLogoLarge
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,6 +31,10 @@ fun RegistroScreen(navController: NavController) {
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
+    var nombreError by remember { mutableStateOf<String?>(null) }
+    var emailError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
+    var confirmPasswordError by remember { mutableStateOf<String?>(null) }
     
     val scope = rememberCoroutineScope()
     
@@ -49,7 +55,7 @@ fun RegistroScreen(navController: NavController) {
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Default.ArrowBack,
+                            imageVector = Icons.Default.ArrowBack,
                             contentDescription = "Volver",
                             tint = Color.White
                         )
@@ -110,51 +116,84 @@ fun RegistroScreen(navController: NavController) {
             // Nombre field
             OutlinedTextField(
                 value = nombre,
-                onValueChange = { nombre = it },
+                onValueChange = { 
+                    nombre = it
+                    nombreError = null
+                    errorMessage = null
+                },
                 label = { Text("Nombre completo") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
                 shape = RoundedCornerShape(12.dp),
-                enabled = !isLoading
+                enabled = !isLoading,
+                isError = nombreError != null,
+                supportingText = nombreError?.let { 
+                    { Text(text = it, color = MaterialTheme.colorScheme.error) }
+                }
             )
             
             // Email field
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = { 
+                    email = it
+                    emailError = null
+                    errorMessage = null
+                },
                 label = { Text("Correo electrónico") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
                 shape = RoundedCornerShape(12.dp),
-                enabled = !isLoading
+                enabled = !isLoading,
+                isError = emailError != null,
+                supportingText = emailError?.let { 
+                    { Text(text = it, color = MaterialTheme.colorScheme.error) }
+                }
             )
             
             // Password field
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it },
+                onValueChange = { 
+                    password = it
+                    passwordError = null
+                    confirmPasswordError = null
+                    errorMessage = null
+                },
                 label = { Text("Contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
                 shape = RoundedCornerShape(12.dp),
-                enabled = !isLoading
+                enabled = !isLoading,
+                isError = passwordError != null,
+                supportingText = passwordError?.let { 
+                    { Text(text = it, color = MaterialTheme.colorScheme.error) }
+                }
             )
             
             // Confirm Password field
             OutlinedTextField(
                 value = confirmPassword,
-                onValueChange = { confirmPassword = it },
+                onValueChange = { 
+                    confirmPassword = it
+                    confirmPasswordError = null
+                    errorMessage = null
+                },
                 label = { Text("Confirmar contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 24.dp),
                 shape = RoundedCornerShape(12.dp),
-                enabled = !isLoading
+                enabled = !isLoading,
+                isError = confirmPasswordError != null,
+                supportingText = confirmPasswordError?.let { 
+                    { Text(text = it, color = MaterialTheme.colorScheme.error) }
+                }
             )
             
             // Register button
@@ -162,26 +201,59 @@ fun RegistroScreen(navController: NavController) {
                 onClick = {
                     errorMessage = null
                     successMessage = null
+                    nombreError = null
+                    emailError = null
+                    passwordError = null
+                    confirmPasswordError = null
                     
-                    // Validaciones
+                    var hasErrors = false
+                    
+                    // Validación de nombre
                     if (nombre.isBlank()) {
-                        errorMessage = "El nombre es requerido"
-                        return@Button
+                        nombreError = "El nombre es requerido"
+                        hasErrors = true
+                    } else if (nombre.trim().length < 2) {
+                        nombreError = "El nombre debe tener al menos 2 caracteres"
+                        hasErrors = true
+                    } else if (!nombre.trim().matches(Regex("^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s]+$"))) {
+                        nombreError = "El nombre solo puede contener letras y espacios"
+                        hasErrors = true
+                    } else if (nombre.trim().length > 100) {
+                        nombreError = "El nombre no puede tener más de 100 caracteres"
+                        hasErrors = true
                     }
+                    
+                    // Validación de email
                     if (email.isBlank()) {
-                        errorMessage = "El correo es requerido"
-                        return@Button
+                        emailError = "El correo es requerido"
+                        hasErrors = true
+                    } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+                        emailError = "El formato del correo no es válido"
+                        hasErrors = true
                     }
+                    
+                    // Validación de contraseña
                     if (password.isBlank()) {
-                        errorMessage = "La contraseña es requerida"
-                        return@Button
+                        passwordError = "La contraseña es requerida"
+                        hasErrors = true
+                    } else if (password.length < 6) {
+                        passwordError = "La contraseña debe tener al menos 6 caracteres"
+                        hasErrors = true
+                    } else if (password.length > 50) {
+                        passwordError = "La contraseña no puede tener más de 50 caracteres"
+                        hasErrors = true
                     }
-                    if (password != confirmPassword) {
-                        errorMessage = "Las contraseñas no coinciden"
-                        return@Button
+                    
+                    // Validación de confirmación de contraseña
+                    if (confirmPassword.isBlank()) {
+                        confirmPasswordError = "Debes confirmar tu contraseña"
+                        hasErrors = true
+                    } else if (password != confirmPassword) {
+                        confirmPasswordError = "Las contraseñas no coinciden"
+                        hasErrors = true
                     }
-                    if (password.length < 6) {
-                        errorMessage = "La contraseña debe tener al menos 6 caracteres"
+                    
+                    if (hasErrors) {
                         return@Button
                     }
                     
@@ -190,7 +262,7 @@ fun RegistroScreen(navController: NavController) {
                     scope.launch(Dispatchers.IO) {
                         try {
                             val response = RetrofitClient.usuarioApiService.registrarUsuario(
-                                UsuarioRequest(
+                                RegistroRequest(
                                     email = email.trim(),
                                     nombre = nombre.trim(),
                                     password = password
@@ -200,7 +272,7 @@ fun RegistroScreen(navController: NavController) {
                             if (response.isSuccessful && response.body() != null) {
                                 // Registro exitoso
                                 successMessage = "¡Registro exitoso! Redirigiendo al login..."
-                                kotlinx.coroutines.delay(1500)
+                                delay(1500)
                                 navController.popBackStack()
                             } else {
                                 val errorBody = response.errorBody()?.string()
@@ -248,7 +320,4 @@ fun RegistroScreen(navController: NavController) {
         }
     }
 }
-
-
-
 

@@ -11,7 +11,6 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
     }
-    enableFeaturePreview("VERSION_CATALOGS")
 }
 
 plugins {

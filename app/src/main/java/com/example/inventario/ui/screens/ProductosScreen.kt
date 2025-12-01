@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,29 +23,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.R
-import com.example.inventario.network.RetrofitClient
-import com.example.inventario.network.models.ProductoResponse
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.CoffeeBackground
 import com.example.inventario.ui.nav.Routes
-import com.example.inventario.ui.CarritoManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
-// Modelo de datos para la UI
+import kotlinx.coroutines.delay
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.inventario.ui.ProductoViewModel
+// Modelo de datos para la UI (diferente al de BD)
 data class Producto(
-    val id: Long,
+    val id: Int,
     val nombre: String,
     val descripcion: String,
     val precio: Double,
     val categoria: String,
-    val stock: Int = 0,
-    val imagenUri: String? = null
+    val stock: Int = 0
 )
 
 // Mapeo de IDs de categoría a nombres legibles
-private fun categoriasLabel(idCategoria: Int?): String = when (idCategoria) {
+private fun categoriasLabel(idCategoria: Int): String = when (idCategoria) {
     1 -> "Café"
     2 -> "Té"
     3 -> "Postres"
@@ -56,39 +52,32 @@ private fun categoriasLabel(idCategoria: Int?): String = when (idCategoria) {
 @Composable
 fun ProductosScreen(navController: NavController) {
     var searchQuery by remember { mutableStateOf("") }
-    var productos by remember { mutableStateOf<List<Producto>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var sortBy by remember { mutableStateOf("Nombre") }
+    val productoVm: ProductoViewModel = viewModel()
+    val productosDb by productoVm.productos.collectAsState(initial = emptyList())
     
-    val scope = rememberCoroutineScope()
-    
-    // Cargar productos del microservicio
-    LaunchedEffect(Unit) {
-        scope.launch(Dispatchers.IO) {
-            try {
-                val response = RetrofitClient.productoApiService.obtenerTodosProductos()
-                if (response.isSuccessful && response.body() != null) {
-                    productos = response.body()!!.map { productoResponse ->
-                        Producto(
-                            id = productoResponse.id ?: 0L,
-                            nombre = productoResponse.nombre,
-                            descripcion = productoResponse.descripcion ?: "",
-                            precio = productoResponse.precio,
-                            categoria = categoriasLabel(productoResponse.idCategoria),
-                            stock = productoResponse.stock ?: 0,
-                            imagenUri = productoResponse.imagenUri
-                        )
-                    }
-                    errorMessage = null
-                } else {
-                    errorMessage = "Error al cargar productos"
-                }
-            } catch (e: Exception) {
-                errorMessage = "Error de conexión: ${e.message}"
-            } finally {
-                isLoading = false
-            }
-        }
+    // Combinar productos demo con los de la BD
+    // Los de BD tienen id > 1000 para diferenciarlos
+    val productos = remember(productosDb, searchQuery) {
+        (listOf(
+            Producto(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, "Café", 10),
+            Producto(2, "Té Compiler", "Té verde que compila ideas", 2000.0, "Té", 15),
+            Producto(3, "Croissant Debug", "Croissant que arregla bugs", 2000.0, "Snacks", 8),
+            Producto(4, "Sandwich Function", "Sandwich que siempre retorna", 4500.0, "Snacks", 12),
+            Producto(5, "Torta Binary", "Torta de chocolate en código binario", 3500.0, "Postres", 5),
+            Producto(6, "Cappuccino Code", "Café con espuma de código", 2800.0, "Café", 20),
+            Producto(7, "Latte Java", "Café con leche estilo Java", 3000.0, "Café", 18),
+            Producto(8, "Muffin Python", "Muffin que siempre funciona", 2200.0, "Postres", 7)
+        ) + productosDb.map { p ->
+            Producto(
+                id = 1000 + p.id,
+                nombre = p.nombre,
+                descripcion = p.descripcion,
+                precio = p.precio,
+                categoria = categoriasLabel(p.idCategoria),
+                stock = p.stock
+            )
+        })
     }
     
     Scaffold(
@@ -144,127 +133,80 @@ fun ProductosScreen(navController: NavController) {
                     .padding(innerPadding)
                     .fillMaxSize()
             ) {
-                // Mensaje de error
-                errorMessage?.let { error ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        )
-                    ) {
-                        Text(
-                            text = error,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                }
-                
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Filtro / Búsqueda", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar", tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedLabelColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Filtro / Búsqueda", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar", tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedLabelColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                
-                if (isLoading) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        val productosFiltrados = productos.filter { 
-                            it.nombre.contains(searchQuery, ignoreCase = true) ||
-                            it.categoria.contains(searchQuery, ignoreCase = true)
-                        }
-                        
-                        if (productosFiltrados.isEmpty()) {
-                            item {
-                                Box(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        "No hay productos disponibles",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        } else {
-                            items(productosFiltrados) { producto ->
-                                var mostrarMensaje by remember { mutableStateOf(false) }
-                                
-                                if (mostrarMensaje) {
-                                    LaunchedEffect(Unit) {
-                                        kotlinx.coroutines.delay(2000)
-                                        mostrarMensaje = false
-                                    }
-                                }
-                                
-                                ProductoItem(
-                                    producto = producto,
-                                    mostrarAgregado = mostrarMensaje,
-                                    onAddToCart = { 
-                                        CarritoManager.agregarProducto(
-                                            producto.id.toInt(),
-                                            producto.nombre,
-                                            producto.precio
-                                        )
-                                        mostrarMensaje = true
-                                    },
-                                    onDelete = {
-                                        scope.launch(Dispatchers.IO) {
-                                            try {
-                                                RetrofitClient.productoApiService.eliminarProducto(producto.id)
-                                                // Recargar productos
-                                                val response = RetrofitClient.productoApiService.obtenerTodosProductos()
-                                                if (response.isSuccessful && response.body() != null) {
-                                                    productos = response.body()!!.map { productoResponse ->
-                                                        Producto(
-                                                            id = productoResponse.id ?: 0L,
-                                                            nombre = productoResponse.nombre,
-                                                            descripcion = productoResponse.descripcion ?: "",
-                                                            precio = productoResponse.precio,
-                                                            categoria = categoriasLabel(productoResponse.idCategoria),
-                                                            stock = productoResponse.stock ?: 0,
-                                                            imagenUri = productoResponse.imagenUri
-                                                        )
-                                                    }
-                                                }
-                                            } catch (e: Exception) {
-                                                errorMessage = "Error al eliminar producto: ${e.message}"
-                                            }
-                                        }
-                                    }
-                                )
-                            }
+            )
+            
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Ordenar por: ",
+                    color = Color(0xFF2D1B1A),
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp
+                )
+                Text(
+                    sortBy,
+                    color = Color(0xFF4A2C2A),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+            
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(productos.filter { 
+                    it.nombre.contains(searchQuery, ignoreCase = true) ||
+                    it.categoria.contains(searchQuery, ignoreCase = true)
+                }) { producto ->
+                    var mostrarMensaje by remember { mutableStateOf(false) }
+                    
+                    // Ocultar mensaje después de 2 segundos
+                    if (mostrarMensaje) {
+                        LaunchedEffect(Unit) {
+                            kotlinx.coroutines.delay(2000)
+                            mostrarMensaje = false
                         }
                     }
+                    
+                    ProductoItem(
+                        producto = producto,
+                        mostrarAgregado = mostrarMensaje,
+                        productoVm = productoVm,
+                        onAddToCart = { 
+                            com.example.inventario.ui.CarritoManager.agregarProducto(
+                                producto.id,
+                                producto.nombre,
+                                producto.precio
+                            )
+                            mostrarMensaje = true
+                        }
+                    )
                 }
+            }
             }
         }
     }
@@ -274,9 +216,10 @@ fun ProductosScreen(navController: NavController) {
 fun ProductoItem(
     producto: Producto,
     mostrarAgregado: Boolean = false,
-    onAddToCart: () -> Unit,
-    onDelete: () -> Unit
+    productoVm: ProductoViewModel,
+    onAddToCart: () -> Unit
 ) {
+    val esProductoDeBD = producto.id > 1000
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -289,7 +232,22 @@ fun ProductoItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Image(
-                painter = painterResource(id = R.drawable.cafe_kotlin), // Placeholder
+                painter = painterResource(
+                    id = when {
+                        producto.id <= 8 -> when(producto.id) {
+                            1 -> R.drawable.cafe_kotlin
+                            2 -> R.drawable.tecompiler
+                            3 -> R.drawable.croissantdebug
+                            4 -> R.drawable.sandwichfunction
+                            5 -> R.drawable.tortabinary
+                            6 -> R.drawable.capuccinocode
+                            7 -> R.drawable.lattejava
+                            8 -> R.drawable.muffinpython
+                            else -> R.drawable.cafe_kotlin
+                        }
+                        else -> R.drawable.cafe_kotlin
+                    }
+                ),
                 contentDescription = producto.nombre,
                 modifier = Modifier
                     .size(80.dp)
@@ -353,25 +311,28 @@ fun ProductoItem(
                     )
                 }
                 
-                Button(
-                    onClick = onDelete,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF4A2C2A)
-                    )
-                ) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = "Eliminar",
-                        modifier = Modifier.size(16.dp),
-                        tint = Color.White
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        "Eliminar",
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                // Solo mostrar eliminar para productos creados por el usuario
+                if (esProductoDeBD) {
+                    Button(
+                        onClick = { productoVm.eliminar(producto.id) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF4A2C2A)
+                        )
+                    ) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Eliminar",
+                            modifier = Modifier.size(16.dp),
+                            tint = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "Eliminar",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }

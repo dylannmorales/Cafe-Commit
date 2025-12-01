@@ -51,6 +51,10 @@ object CarritoManager {
         carritoItemsValue = carritoItemsValue.filter { it.id != id }
     }
     
+    fun limpiarCarrito() {
+        carritoItemsValue = emptyList()
+    }
+    
     fun calcularSubtotal(): Double {
         return carritoItemsValue.sumOf { it.precio * it.cantidad }
     }

@@ -19,7 +19,7 @@ object Routes {
 
 @Composable
 fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
-    NavHost(navController = navController, startDestination = Routes.LOGIN, modifier = modifier) {
+    NavHost(navController = navController, startDestination = Routes.INICIO, modifier = modifier) {
         composable(Routes.INICIO) { InicioScreen(navController) }
         composable(Routes.LOGIN) { LoginScreen(navController) }
         composable(Routes.REGISTRO) { RegistroScreen(navController) }

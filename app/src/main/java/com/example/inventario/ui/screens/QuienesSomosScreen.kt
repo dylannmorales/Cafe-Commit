@@ -2,6 +2,10 @@ package com.example.inventario.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -139,9 +143,9 @@ fun QuienesSomosScreen(navController: NavController) {
                                     ) {
                                         Text(
                                             when(index) {
-                                                0 -> "Dev"
-                                                1 -> "Barista"
-                                                else -> "Chef"
+                                                0 -> "Dev\n☕️"
+                                                1 -> "Barista\n💻"
+                                                else -> "Chef\n🚀"
                                             },
                                             fontSize = 10.sp,
                                             textAlign = TextAlign.Center,
@@ -180,24 +184,46 @@ fun QuienesSomosScreen(navController: NavController) {
                         )
                         
                         // Email
-                        Text(
-                            "hola@koffelin.com",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(bottom = 8.dp)
-                        )
+                        ) {
+                            Icon(
+                                Icons.Default.Email,
+                                contentDescription = "Email",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "hola@koffelin.com",
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                         
                         // Teléfono
-                        Text(
-                            "+56 9 1234 5678",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(bottom = 8.dp)
-                        )
+                        ) {
+                            Icon(
+                                Icons.Default.Phone,
+                                contentDescription = "Teléfono",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "+56 9 1234 5678",
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                         
                         // Redes sociales
                         Text(
-                            "@koffelin_cafe",
+                            "🌐 @koffelin_cafe",
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
