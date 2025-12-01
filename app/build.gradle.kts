@@ -76,10 +76,14 @@ dependencies {
         implementation(libs.navigation.compose)
 
     // Room
-// Room
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+
+    // Retrofit
+    implementation(libs.retrofit)
+    implementation(libs.converter.gson)
+    implementation(libs.okhttp.logging.interceptor)
 
     // Tests / tooling
     testImplementation(libs.junit)
