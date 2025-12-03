@@ -389,15 +389,15 @@ fun CarritoItemCard(
             Image(
                 painter = painterResource(
                     id = when(item.id) {
-                        1 -> R.drawable.cafe_kotlin
-                        2 -> R.drawable.tecompiler
-                        3 -> R.drawable.croissantdebug
-                        4 -> R.drawable.sandwichfunction
-                        5 -> R.drawable.tortabinary
+                        1 -> R.drawable.logo_koffelin  // cafe_kotlin temporalmente reemplazado
+                        2 -> R.drawable.logo_koffelin  // tecompiler temporalmente reemplazado
+                        3 -> R.drawable.logo_koffelin  // croissantdebug temporalmente reemplazado
+                        4 -> R.drawable.logo_koffelin  // sandwichfunction temporalmente reemplazado
+                        5 -> R.drawable.logo_koffelin  // tortabinary temporalmente reemplazado
                         6 -> R.drawable.capuccinocode
-                        7 -> R.drawable.lattejava
-                        8 -> R.drawable.muffinpython
-                        else -> R.drawable.cafe_kotlin // Placeholder
+                        7 -> R.drawable.logo_koffelin  // lattejava temporalmente reemplazado
+                        8 -> R.drawable.logo_koffelin  // muffinpython temporalmente reemplazado
+                        else -> R.drawable.logo_koffelin // Placeholder
                     }
                 ),
                 contentDescription = item.nombre,

@@ -134,10 +134,10 @@ fun InicioScreen(navController: NavController) {
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     items(listOf(
-                        "Café" to R.drawable.cafe_kotlin,
-                        "Té" to R.drawable.tecompiler,
-                        "Postres" to R.drawable.tortabinary,
-                        "Snacks" to R.drawable.croissantdebug
+                        "Café" to R.drawable.logo_koffelin,  // cafe_kotlin temporalmente reemplazado
+                        "Té" to R.drawable.logo_koffelin,  // tecompiler temporalmente reemplazado
+                        "Postres" to R.drawable.logo_koffelin,  // tortabinary temporalmente reemplazado
+                        "Snacks" to R.drawable.logo_koffelin  // croissantdebug temporalmente reemplazado
                     )) { (categoria, imagen) ->
                         Card(
                             modifier = Modifier
@@ -207,8 +207,8 @@ fun InicioScreen(navController: NavController) {
                     contentPadding = PaddingValues(horizontal = 16.dp)
                 ) {
                     items(listOf(
-                        "Café Kotlin" to R.drawable.cafe_kotlin,
-                        "Té Compiler" to R.drawable.tecompiler
+                        "Café Kotlin" to R.drawable.logo_koffelin,  // cafe_kotlin temporalmente reemplazado
+                        "Té Compiler" to R.drawable.logo_koffelin  // tecompiler temporalmente reemplazado
                     )) { (producto, imagen) ->
                         Card(
                             modifier = Modifier

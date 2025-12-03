@@ -61,7 +61,7 @@ android {
         }
         getByName("release") {
             isMinifyEnabled = true
-            isShrinkResources = true
+            isShrinkResources = false  // Deshabilitado temporalmente para evitar errores con recursos PNG
             isDebuggable = false
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
