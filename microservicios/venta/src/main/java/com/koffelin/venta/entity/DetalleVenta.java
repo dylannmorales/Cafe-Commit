@@ -1,5 +1,6 @@
 package com.koffelin.venta.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
@@ -12,6 +13,7 @@ public class DetalleVenta {
     
     @ManyToOne
     @JoinColumn(name = "id_venta")
+    @JsonIgnore
     private Venta venta;
     
     @Column(name = "id_producto")

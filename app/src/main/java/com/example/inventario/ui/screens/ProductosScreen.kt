@@ -16,12 +16,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import android.graphics.BitmapFactory
+import android.net.Uri
 import com.example.inventario.R
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.CoffeeBackground
@@ -36,7 +40,8 @@ data class Producto(
     val descripcion: String,
     val precio: Double,
     val categoria: String,
-    val stock: Int = 0
+    val stock: Int = 0,
+    val imagenUri: String? = null
 )
 
 // Mapeo de IDs de categoría a nombres legibles
@@ -56,18 +61,23 @@ fun ProductosScreen(navController: NavController) {
     val productoVm: ProductoViewModel = viewModel()
     val productosDb by productoVm.productos.collectAsState(initial = emptyList())
     
+    // Cargar productos del servidor al entrar a la pantalla
+    LaunchedEffect(Unit) {
+        productoVm.cargarProductosDelServidor()
+    }
+    
     // Combinar productos demo con los de la BD
     // Los de BD tienen id > 1000 para diferenciarlos
     val productos = remember(productosDb, searchQuery) {
         (listOf(
-            Producto(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, "Café", 10),
-            Producto(2, "Té Compiler", "Té verde que compila ideas", 2000.0, "Té", 15),
-            Producto(3, "Croissant Debug", "Croissant que arregla bugs", 2000.0, "Snacks", 8),
-            Producto(4, "Sandwich Function", "Sandwich que siempre retorna", 4500.0, "Snacks", 12),
-            Producto(5, "Torta Binary", "Torta de chocolate en código binario", 3500.0, "Postres", 5),
-            Producto(6, "Cappuccino Code", "Café con espuma de código", 2800.0, "Café", 20),
-            Producto(7, "Latte Java", "Café con leche estilo Java", 3000.0, "Café", 18),
-            Producto(8, "Muffin Python", "Muffin que siempre funciona", 2200.0, "Postres", 7)
+            Producto(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, "Café", 10, null),
+            Producto(2, "Té Compiler", "Té verde que compila ideas", 2000.0, "Té", 15, null),
+            Producto(3, "Croissant Debug", "Croissant que arregla bugs", 2000.0, "Snacks", 8, null),
+            Producto(4, "Sandwich Function", "Sandwich que siempre retorna", 4500.0, "Snacks", 12, null),
+            Producto(5, "Torta Binary", "Torta de chocolate en código binario", 3500.0, "Postres", 5, null),
+            Producto(6, "Cappuccino Code", "Café con espuma de código", 2800.0, "Café", 20, null),
+            Producto(7, "Latte Java", "Café con leche estilo Java", 3000.0, "Café", 18, null),
+            Producto(8, "Muffin Python", "Muffin que siempre funciona", 2200.0, "Postres", 7, null)
         ) + productosDb.map { p ->
             Producto(
                 id = 1000 + p.id,
@@ -75,7 +85,8 @@ fun ProductosScreen(navController: NavController) {
                 descripcion = p.descripcion,
                 precio = p.precio,
                 categoria = categoriasLabel(p.idCategoria),
-                stock = p.stock
+                stock = p.stock,
+                imagenUri = p.imagenUri
             )
         })
     }
@@ -231,29 +242,64 @@ fun ProductoItem(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(
-                painter = painterResource(
-                    id = when {
-                        producto.id <= 8 -> when(producto.id) {
-                            1 -> R.drawable.cafe_kotlin
-                            2 -> R.drawable.tecompiler
-                            3 -> R.drawable.croissantdebug
-                            4 -> R.drawable.sandwichfunction
-                            5 -> R.drawable.tortabinary
-                            6 -> R.drawable.capuccinocode
-                            7 -> R.drawable.lattejava
-                            8 -> R.drawable.muffinpython
+            // Mostrar imagen desde URI si existe, sino usar imagen predeterminada
+            if (producto.imagenUri != null && producto.imagenUri.isNotBlank()) {
+                val context = LocalContext.current
+                val bmp = remember(producto.imagenUri) {
+                    try {
+                        context.contentResolver.openInputStream(Uri.parse(producto.imagenUri))?.use { input ->
+                            BitmapFactory.decodeStream(input)
+                        }
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+                if (bmp != null) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = producto.nombre,
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    // Si falla cargar la imagen, mostrar predeterminada
+                    Image(
+                        painter = painterResource(id = R.drawable.cafe_kotlin),
+                        contentDescription = producto.nombre,
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            } else {
+                // Usar imagen predeterminada según el ID
+                Image(
+                    painter = painterResource(
+                        id = when {
+                            producto.id <= 8 -> when(producto.id) {
+                                1 -> R.drawable.cafe_kotlin
+                                2 -> R.drawable.tecompiler
+                                3 -> R.drawable.croissantdebug
+                                4 -> R.drawable.sandwichfunction
+                                5 -> R.drawable.tortabinary
+                                6 -> R.drawable.capuccinocode
+                                7 -> R.drawable.lattejava
+                                8 -> R.drawable.muffinpython
+                                else -> R.drawable.cafe_kotlin
+                            }
                             else -> R.drawable.cafe_kotlin
                         }
-                        else -> R.drawable.cafe_kotlin
-                    }
-                ),
-                contentDescription = producto.nombre,
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop
-            )
+                    ),
+                    contentDescription = producto.nombre,
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            }
             
             Spacer(modifier = Modifier.width(16.dp))
             
@@ -292,10 +338,12 @@ fun ProductoItem(
             
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.width(120.dp)
             ) {
                 Button(
                     onClick = onAddToCart,
+                    modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (mostrarAgregado) 
                             MaterialTheme.colorScheme.primary 
@@ -315,8 +363,9 @@ fun ProductoItem(
                 if (esProductoDeBD) {
                     Button(
                         onClick = { productoVm.eliminar(producto.id) },
+                        modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF4A2C2A)
+                            containerColor = MaterialTheme.colorScheme.error
                         )
                     ) {
                         Icon(

@@ -14,11 +14,12 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.models.LoginRequest
-import com.example.inventario.ui.components.BottomNavigationBar
-import com.example.inventario.ui.components.KoffeLinLogoLarge
+import com.example.inventario.ui.components.PulseLogo
 import com.example.inventario.utils.SessionManager
+import com.example.inventario.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 
@@ -52,9 +53,6 @@ fun LoginScreen(navController: NavController) {
                     titleContentColor = Color.White
                 )
             )
-        },
-        bottomBar = {
-            BottomNavigationBar(navController)
         }
     ) { innerPadding ->
         Column(
@@ -65,8 +63,14 @@ fun LoginScreen(navController: NavController) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Logo de KoffeLin
-            KoffeLinLogoLarge(
+            // Logo de KoffeLin animado
+            PulseLogo(
+                logoResId = R.drawable.koffelin_logo,
+                size = 150,
+                durationMillis = 1800,
+                minScale = 0.92f,
+                maxScale = 1.08f,
+                contentDescription = "Logo KoffeLin",
                 modifier = Modifier.padding(bottom = 32.dp)
             )
             
@@ -187,33 +191,55 @@ fun LoginScreen(navController: NavController) {
                                 )
                             )
                             
-                            if (response.isSuccessful && response.body() != null) {
-                                val loginResponse = response.body()!!
-                                if (loginResponse.usuario != null) {
-                                    val usuario = loginResponse.usuario!!
-                                    // Guardar sesión del usuario
-                                    usuario.id?.let { userId ->
-                                        sessionManager.saveUserSession(
-                                            userId,
-                                            usuario.email,
-                                            usuario.nombre
-                                        )
-                                    }
-                                    // Login exitoso - navegar a inicio
-                                    navController.navigate("inicio") {
-                                        popUpTo("login") { inclusive = true }
+                            // Cambiar al hilo principal para actualizar la UI
+                            withContext(Dispatchers.Main) {
+                                if (response.isSuccessful && response.body() != null) {
+                                    val loginResponse = response.body()!!
+                                    if (loginResponse.usuario != null) {
+                                        val usuario = loginResponse.usuario!!
+                                        // Guardar sesión del usuario
+                                        usuario.id?.let { userId ->
+                                            sessionManager.saveUserSession(
+                                                userId,
+                                                usuario.email,
+                                                usuario.nombre
+                                            )
+                                        }
+                                        // Login exitoso - navegar a inicio
+                                        navController.navigate("inicio") {
+                                            popUpTo("login") { inclusive = true }
+                                        }
+                                    } else {
+                                        errorMessage = loginResponse.mensaje ?: "Credenciales inválidas"
                                     }
                                 } else {
-                                    errorMessage = loginResponse.mensaje ?: "Credenciales inválidas"
+                                    val errorBody = response.errorBody()?.string()
+                                    errorMessage = errorBody ?: "Error al iniciar sesión"
                                 }
-                            } else {
-                                val errorBody = response.errorBody()?.string()
-                                errorMessage = errorBody ?: "Error al iniciar sesión"
+                                isLoading = false
                             }
                         } catch (e: Exception) {
-                            errorMessage = "Error de conexión: ${e.message}"
-                        } finally {
-                            isLoading = false
+                            // Cambiar al hilo principal para actualizar la UI
+                            withContext(Dispatchers.Main) {
+                                val errorMsg = when {
+                                    e.message?.contains("Failed to connect") == true || 
+                                    e.message?.contains("Unable to resolve host") == true ||
+                                    e.message?.contains("Connection refused") == true -> {
+                                        "No se puede conectar al servidor. Verifica que:\n" +
+                                        "• El servidor esté corriendo\n" +
+                                        "• Tu teléfono esté en la misma red WiFi\n" +
+                                        "• La IP del servidor sea correcta (192.168.1.6)"
+                                    }
+                                    e.message?.contains("timeout") == true -> {
+                                        "Tiempo de espera agotado. El servidor no responde."
+                                    }
+                                    else -> {
+                                        "Error de conexión: ${e.message ?: "Error desconocido"}"
+                                    }
+                                }
+                                errorMessage = errorMsg
+                                isLoading = false
+                            }
                         }
                     }
                 },

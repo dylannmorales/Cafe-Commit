@@ -27,16 +27,20 @@ data class ProductoRequest(
     val descripcion: String,
     val precio: Double,
     val idCategoria: Int,
-    val stock: Int
+    val stock: Int,
+    val imagenUri: String? = null
 )
 
 data class ProductoResponse(
     val id: Long,
     val nombre: String,
-    val descripcion: String,
+    val descripcion: String? = null,
     val precio: Double,
-    val idCategoria: Int,
-    val stock: Int
+    val idCategoria: Int? = null,
+    val stock: Int? = null,
+    val imagenUri: String? = null,
+    val fechaRegistro: String? = null,
+    val activo: Boolean? = null
 )
 
 data class DetalleVentaRequest(
@@ -51,18 +55,22 @@ data class VentaRequest(
 )
 
 data class DetalleVentaResponse(
-    val id: Long,
-    val idProducto: Long,
-    val cantidad: Int,
-    val precio: Double
+    val id: Long? = null,
+    val idProducto: Long? = null,
+    val cantidad: Int? = null,
+    val precio: Double? = null,
+    val precioUnitario: Double? = null, // Campo del backend
+    val subtotal: Double? = null
 )
 
 data class VentaResponse(
     val id: Long,
     val idUsuario: Long,
-    val fecha: String,
+    val fechaVenta: String? = null, // Campo del backend
+    val fecha: String? = null, // Alias para compatibilidad
     val total: Double,
-    val detalles: List<DetalleVentaResponse>
+    val estado: String? = null,
+    val detalles: List<DetalleVentaResponse>? = null
 )
 
 data class ErrorResponse(

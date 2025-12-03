@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+import java.util.Properties
+
 android {
     namespace = "com.example.inventario"
     compileSdk = 34
@@ -36,11 +38,19 @@ android {
     signingConfigs {
         create("release") {
             // Configuración de firma para release
-            // Las propiedades se pueden definir en gradle.properties o local.properties
+            // Lee las propiedades desde local.properties o gradle.properties
+            val keystorePropertiesFile = rootProject.file("local.properties")
+            val keystoreProperties = Properties()
+            if (keystorePropertiesFile.exists()) {
+                keystorePropertiesFile.inputStream().use {
+                    keystoreProperties.load(it)
+                }
+            }
+            
             storeFile = file("../keystore/koffelin-release.jks")
-            storePassword = project.findProperty("KEYSTORE_PASSWORD") as String? ?: ""
-            keyAlias = project.findProperty("KEY_ALIAS") as String? ?: "koffelin"
-            keyPassword = project.findProperty("KEY_PASSWORD") as String? ?: ""
+            storePassword = keystoreProperties.getProperty("KEYSTORE_PASSWORD") ?: project.findProperty("KEYSTORE_PASSWORD") as String? ?: ""
+            keyAlias = keystoreProperties.getProperty("KEY_ALIAS") ?: project.findProperty("KEY_ALIAS") as String? ?: "koffelin"
+            keyPassword = keystoreProperties.getProperty("KEY_PASSWORD") ?: project.findProperty("KEY_PASSWORD") as String? ?: ""
         }
     }
 

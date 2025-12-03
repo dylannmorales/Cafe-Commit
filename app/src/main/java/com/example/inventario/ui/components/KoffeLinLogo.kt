@@ -56,13 +56,24 @@ fun KoffeLinLogo(
         // Texto del logo (opcional)
         if (showText) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "KoffeLin",
-                fontSize = textSize.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste sobre fondo beige
-                textAlign = TextAlign.Center
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "KOFFELIN",
+                    fontSize = textSize.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste sobre fondo beige
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Where coffee meets code",
+                    fontSize = (textSize * 0.6f).sp,
+                    fontWeight = FontWeight.Normal,
+                    color = Color(0xFF6B4E3D), // Brown más claro para el subtítulo
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
@@ -122,7 +133,8 @@ fun PulseLogo(
     durationMillis: Int = 2000,
     minScale: Float = 0.9f,
     maxScale: Float = 1.1f,
-    contentDescription: String = "Logo animado"
+    contentDescription: String = "Logo animado",
+    modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val scale by infiniteTransition.animateFloat(
@@ -141,7 +153,7 @@ fun PulseLogo(
     Image(
         painter = painterResource(id = logoResId),
         contentDescription = contentDescription,
-        modifier = Modifier
+        modifier = modifier
             .size(size.dp)
             .scale(scale),
         contentScale = ContentScale.Fit

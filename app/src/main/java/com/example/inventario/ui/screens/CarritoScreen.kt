@@ -32,6 +32,7 @@ import com.example.inventario.utils.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 
@@ -269,27 +270,70 @@ fun CarritoScreen(navController: NavController) {
                                 
                                 val response = RetrofitClient.ventaApiService.registrarVenta(ventaRequest)
                                 
-                                if (response.isSuccessful && response.body() != null) {
-                                    // Venta exitosa
-                                    showSuccessMessage = true
-                                    // Limpiar carrito
-                                    com.example.inventario.ui.CarritoManager.limpiarCarrito()
-                                    
-                                    // Esperar un momento para mostrar el mensaje
-                                    delay(2000)
-                                    
-                                    // Redirigir a inicio
-                                    navController.navigate("inicio") {
-                                        popUpTo("carrito") { inclusive = true }
+                                // Cambiar al hilo principal para actualizar la UI
+                                withContext(Dispatchers.Main) {
+                                    if (response.isSuccessful) {
+                                        // Venta exitosa (código 201 o 200)
+                                        // Limpiar carrito independientemente de si el body se parseó correctamente
+                                        com.example.inventario.ui.CarritoManager.limpiarCarrito()
+                                        
+                                        // Mostrar mensaje de éxito
+                                        showSuccessMessage = true
+                                        
+                                        // Esperar un momento para mostrar el mensaje
+                                        delay(2000)
+                                        
+                                        // Redirigir a inicio
+                                        navController.navigate("inicio") {
+                                            popUpTo("carrito") { inclusive = true }
+                                        }
+                                    } else {
+                                        // Manejar error del servidor
+                                        var errorMsg = "Error al procesar la compra (Código: ${response.code()})"
+                                        try {
+                                            val errorBody = response.errorBody()
+                                            if (errorBody != null) {
+                                                val errorString = errorBody.string()
+                                                if (errorString.isNotEmpty()) {
+                                                    errorMsg = errorString
+                                                }
+                                            }
+                                        } catch (e: Exception) {
+                                            // Si hay error al leer el errorBody, usar el mensaje por defecto
+                                            errorMsg = "Error al procesar la compra (Código: ${response.code()})"
+                                        }
+                                        errorMessage = errorMsg
                                     }
-                                } else {
-                                    val errorBody = response.errorBody()?.string()
-                                    errorMessage = errorBody ?: "Error al procesar la compra"
+                                    isLoading = false
                                 }
                             } catch (e: Exception) {
-                                errorMessage = "Error de conexión: ${e.message}"
-                            } finally {
-                                isLoading = false
+                                // Cambiar al hilo principal para actualizar la UI
+                                withContext(Dispatchers.Main) {
+                                    val errorMsg = when {
+                                        e is java.io.EOFException -> {
+                                            "Error al leer la respuesta del servidor. La venta puede haberse registrado correctamente."
+                                        }
+                                        e.message?.contains("Failed to connect") == true || 
+                                        e.message?.contains("Unable to resolve host") == true ||
+                                        e.message?.contains("Connection refused") == true -> {
+                                            "No se puede conectar al servidor. Verifica que:\n" +
+                                            "• El servidor de ventas esté corriendo (puerto 8083)\n" +
+                                            "• Tu teléfono esté en la misma red WiFi\n" +
+                                            "• La IP del servidor sea correcta (192.168.1.6)"
+                                        }
+                                        e.message?.contains("timeout") == true -> {
+                                            "Tiempo de espera agotado. El servidor no responde."
+                                        }
+                                        e.message?.contains("null") == true -> {
+                                            "Error en el servidor. Verifica los logs del microservicio de ventas."
+                                        }
+                                        else -> {
+                                            "Error de conexión: ${e.message ?: e.javaClass.simpleName}"
+                                        }
+                                    }
+                                    errorMessage = errorMsg
+                                    isLoading = false
+                                }
                             }
                         }
                     },

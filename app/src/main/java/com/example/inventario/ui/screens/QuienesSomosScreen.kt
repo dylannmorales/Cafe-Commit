@@ -1,5 +1,6 @@
 package com.example.inventario.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,14 +11,18 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.components.BottomNavigationBar
-import com.example.inventario.ui.components.KoffeLinLogo
+import com.example.inventario.ui.components.PulseLogo
+import com.example.inventario.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,14 +60,22 @@ fun QuienesSomosScreen(navController: NavController) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Logo de KoffeLin
-                    KoffeLinLogo(
+                    // Logo de KoffeLin animado
+                    Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(120.dp),
-                        size = 100,
-                        showText = false
-                    )
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PulseLogo(
+                            logoResId = R.drawable.koffelin_logo,
+                            size = 100,
+                            durationMillis = 1800,
+                            minScale = 0.92f,
+                            maxScale = 1.08f,
+                            contentDescription = "Logo KoffeLin"
+                        )
+                    }
                     
                     // Misión/Visión
                     Card(
@@ -132,24 +145,97 @@ fun QuienesSomosScreen(navController: NavController) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            repeat(3) { index ->
-                                Card(
-                                    modifier = Modifier.size(60.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            // Dev
+                            Card(
+                                modifier = Modifier.size(60.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
                                     ) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.dev),
+                                            contentDescription = "Dev",
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(RoundedCornerShape(8.dp)),
+                                            contentScale = ContentScale.Crop
+                                        )
                                         Text(
-                                            when(index) {
-                                                0 -> "Dev\n☕️"
-                                                1 -> "Barista\n💻"
-                                                else -> "Chef\n🚀"
-                                            },
+                                            "Dev",
                                             fontSize = 10.sp,
                                             textAlign = TextAlign.Center,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            
+                            // Barista
+                            Card(
+                                modifier = Modifier.size(60.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.barista),
+                                            contentDescription = "Barista",
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(RoundedCornerShape(8.dp)),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                        Text(
+                                            "Barista",
+                                            fontSize = 10.sp,
+                                            textAlign = TextAlign.Center,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            
+                            // Chef
+                            Card(
+                                modifier = Modifier.size(60.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.chef),
+                                            contentDescription = "Chef",
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(RoundedCornerShape(8.dp)),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                        Text(
+                                            "Chef",
+                                            fontSize = 10.sp,
+                                            textAlign = TextAlign.Center,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(top = 4.dp)
                                         )
                                     }
                                 }

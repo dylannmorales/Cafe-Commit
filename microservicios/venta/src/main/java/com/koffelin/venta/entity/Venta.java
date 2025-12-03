@@ -24,7 +24,7 @@ public class Venta {
     @Column(length = 50)
     private String estado; // PENDIENTE, COMPLETADA, CANCELADA
     
-    @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<DetalleVenta> detalles;
     
     // Constructores

@@ -30,15 +30,15 @@ public class VentaService {
             venta.setTotal(total);
         }
         
-        Venta ventaGuardada = ventaRepository.save(venta);
-        
-        // Guardar detalles
+        // Establecer la relación bidireccional antes de guardar
         if (venta.getDetalles() != null) {
             for (DetalleVenta detalle : venta.getDetalles()) {
-                detalle.setVenta(ventaGuardada);
-                detalleVentaRepository.save(detalle);
+                detalle.setVenta(venta);
             }
         }
+        
+        // Guardar la venta (con cascade, los detalles se guardarán automáticamente)
+        Venta ventaGuardada = ventaRepository.save(venta);
         
         return ventaGuardada;
     }

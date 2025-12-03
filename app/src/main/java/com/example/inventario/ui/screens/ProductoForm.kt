@@ -16,6 +16,7 @@ import androidx.navigation.NavController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.Image
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
@@ -37,12 +38,24 @@ fun AgregarProductoScreen(navController: NavController) {
     var expanded by remember { mutableStateOf(false) }
     var imagenUri by remember { mutableStateOf<String?>(null) }
 
-    val pickImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        imagenUri = uri?.toString()
+    val context = LocalContext.current
+    val pickImageLauncher = rememberLauncherForActivityResult(OpenDocument()) { uri: Uri? ->
+        uri?.let {
+            // Tomar permisos persistentes para la URI
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    it,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (e: Exception) {
+                // Si falla, continuar de todas formas
+            }
+            imagenUri = it.toString()
+        }
     }
     
     val categoriasDb by productoViewModel.categorias.collectAsState(initial = emptyList())
-    val categorias = remember(categoriasDb) { categoriasDb.map { it.nombre } }
+    val categorias = remember(categoriasDb) { categoriasDb.map { it.nombre }.distinct() }
     val categoriaNombre = categoria
     
     Scaffold(
@@ -65,13 +78,15 @@ fun AgregarProductoScreen(navController: NavController) {
             BottomNavigationBar(navController)
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             OutlinedTextField(
                 value = nombre,
                 onValueChange = { nombre = it },
@@ -149,7 +164,9 @@ fun AgregarProductoScreen(navController: NavController) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp)
-                    .clickable { pickImageLauncher.launch("image/*") },
+                    .clickable { 
+                        pickImageLauncher.launch(arrayOf("image/*"))
+                    },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Box(
@@ -189,45 +206,73 @@ fun AgregarProductoScreen(navController: NavController) {
                 }
             }
             
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+            }
             
+            // Botones fijos en la parte inferior (fuera del Column scrollable)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 80.dp), // Espacio para la barra de navegación
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(
                     onClick = {
-                        val idCategoria = categoriasDb.firstOrNull { it.nombre == categoriaNombre }?.idCategoria
+                        // Mapear nombre de categoría a ID que espera el servidor (1-4)
+                        val idCategoria = when (categoriaNombre) {
+                            "Café" -> 1
+                            "Té" -> 2
+                            "Postres" -> 3
+                            "Snacks" -> 4
+                            else -> categoriasDb.firstOrNull { it.nombre == categoriaNombre }?.idCategoria
+                        }
                         val stockNum = stock.toIntOrNull() ?: 0
-                        productoViewModel.guardar(
-                            nombre = nombre,
-                            descripcion = descripcion,
-                            precio = precio,
-                            stock = stockNum,
-                            idCategoria = idCategoria,
-                            imagenUri = imagenUri
-                        )
-                        navController.popBackStack()
+                        if (idCategoria != null && nombre.isNotBlank() && precio.isNotBlank()) {
+                            productoViewModel.guardar(
+                                nombre = nombre,
+                                descripcion = descripcion,
+                                precio = precio,
+                                stock = stockNum,
+                                idCategoria = idCategoria,
+                                imagenUri = imagenUri
+                            )
+                            navController.popBackStack()
+                        }
                     },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF2D1B1A),
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = nombre.isNotBlank() && precio.isNotBlank() && categoria.isNotBlank()
                 ) {
                     Text(
                         "Guardar",
                         color = Color.White,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
                     )
                 }
                 
                 OutlinedButton(
                     onClick = { navController.popBackStack() },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = Color(0xFF2D1B1A)
+                    )
                 ) {
                     Text(
                         "Cancelar",
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
                     )
                 }
             }

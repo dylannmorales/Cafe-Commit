@@ -15,11 +15,12 @@ object Routes {
     const val AGREGAR_PRODUCTO = "agregar_producto"
     const val CARRITO = "carrito"
     const val QUIENES_SOMOS = "quienes_somos"
+    const val VENTAS = "ventas"
 }
 
 @Composable
 fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
-    NavHost(navController = navController, startDestination = Routes.INICIO, modifier = modifier) {
+    NavHost(navController = navController, startDestination = Routes.LOGIN, modifier = modifier) {
         composable(Routes.INICIO) { InicioScreen(navController) }
         composable(Routes.LOGIN) { LoginScreen(navController) }
         composable(Routes.REGISTRO) { RegistroScreen(navController) }
@@ -27,5 +28,6 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable(Routes.AGREGAR_PRODUCTO) { AgregarProductoScreen(navController) }
         composable(Routes.CARRITO) { CarritoScreen(navController) }
         composable(Routes.QUIENES_SOMOS) { QuienesSomosScreen(navController) }
+        composable(Routes.VENTAS) { VentasScreen(navController) }
     }
 }

@@ -33,20 +33,6 @@ fun BottomNavigationBar(navController: NavController) {
         )
         
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Person, contentDescription = "Login", tint = Color.White) },
-            label = { Text("Login", color = Color.White, fontWeight = FontWeight.Medium) },
-            selected = navController.currentDestination?.route == Routes.LOGIN,
-            onClick = { navController.navigate(Routes.LOGIN) },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = Color.White,
-                selectedTextColor = Color.White,
-                indicatorColor = Color.White.copy(alpha = 0.3f),
-                unselectedIconColor = Color.White.copy(alpha = 0.85f), // Aumentado de 0.7f a 0.85f para mejor visibilidad
-                unselectedTextColor = Color.White.copy(alpha = 0.85f) // Aumentado de 0.7f a 0.85f para mejor visibilidad
-            )
-        )
-        
-        NavigationBarItem(
             icon = { Icon(Icons.Default.ShoppingCart, contentDescription = "Carrito", tint = Color.White) },
             label = { Text("Carrito", color = Color.White, fontWeight = FontWeight.Medium) },
             selected = navController.currentDestination?.route == Routes.CARRITO,

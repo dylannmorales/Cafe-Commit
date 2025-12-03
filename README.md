@@ -52,10 +52,83 @@ app/src/main/java/com/example/inventario/
 ```
 
 ## 🚀 Cómo Ejecutar
+
+### Requisitos Previos
+1. **MariaDB** debe estar instalado y corriendo en tu computadora
+2. **Maven** debe estar instalado para ejecutar los microservicios
+3. Tu computadora y tu teléfono deben estar en la **misma red WiFi**
+
+### Pasos para Ejecutar
+
+#### 1. Iniciar la Base de Datos
+- Asegúrate de que MariaDB esté corriendo en tu computadora
+- Los microservicios se conectarán automáticamente a la base de datos
+
+#### 2. Iniciar los Microservicios Spring Boot
+Tienes dos opciones:
+
+**Opción A: Usar el script automatizado (Windows)**
+```bash
+iniciar-microservicios.bat
+```
+
+**Opción B: Iniciar manualmente cada microservicio**
+```bash
+# Terminal 1 - Microservicio de Usuarios
+cd microservicios/usuarios
+mvn spring-boot:run
+
+# Terminal 2 - Microservicio de Productos
+cd microservicios/producto
+mvn spring-boot:run
+
+# Terminal 3 - Microservicio de Ventas
+cd microservicios/venta
+mvn spring-boot:run
+```
+
+#### 3. Verificar tu IP Local
+```bash
+# En Windows
+ipconfig
+
+# Busca "IPv4" y anota la dirección (ej: 192.168.1.14)
+```
+
+#### 4. Actualizar la IP en la App (si es necesario)
+Si tu IP cambió, edita `app/src/main/java/com/example/inventario/network/RetrofitClient.kt`:
+```kotlin
+private const val BASE_URL_USUARIOS = "http://TU_IP_AQUI:8081/"
+private const val BASE_URL_PRODUCTOS = "http://TU_IP_AQUI:8082/"
+private const val BASE_URL_VENTAS = "http://TU_IP_AQUI:8083/"
+```
+
+#### 5. Verificar la Conexión
+```bash
+# Ejecuta el script de verificación
+verificar-conexion.bat
+
+# O prueba manualmente desde el navegador de tu teléfono:
+# http://TU_IP:8081/api/usuarios
+```
+
+#### 6. Ejecutar la App Android
 1. Abrir el proyecto en Android Studio
 2. Sincronizar las dependencias de Gradle
-3. Ejecutar en un emulador o dispositivo físico
+3. Ejecutar en un emulador o dispositivo físico conectado a la misma red WiFi
 4. La aplicación iniciará en la pantalla de Inicio
+
+### 🔧 Solución de Problemas
+
+**Error: "Failed to connect"**
+- Verifica que los 3 microservicios estén corriendo
+- Verifica que tu teléfono esté en la misma red WiFi
+- Verifica que la IP en `RetrofitClient.kt` sea correcta
+- Verifica el firewall de Windows (permite los puertos 8081, 8082, 8083)
+
+**Error: "CLEARTEXT communication not permitted"**
+- Ya está solucionado con `network_security_config.xml`
+- Si persiste, verifica que el archivo esté en `app/src/main/res/xml/`
 
 ## 📱 Navegación
 - **Inicio**: Pantalla principal con productos destacados y categorías temáticas

@@ -288,6 +288,17 @@ fun InicioScreen(navController: NavController) {
                     ) {
                         Text("Mi Carrito", color = Color.White, fontWeight = FontWeight.Bold)
                     }
+                    
+                    Button(
+                        onClick = { navController.navigate(Routes.VENTAS) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Mis Ventas", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
             }
