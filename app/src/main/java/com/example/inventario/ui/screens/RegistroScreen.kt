@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -22,6 +21,7 @@ import com.example.inventario.network.mensajeDeConexion
 import com.example.inventario.network.models.RegistroRequest
 import com.example.inventario.ui.components.BotonPrincipal
 import com.example.inventario.ui.components.BarraSuperior
+import com.example.inventario.ui.components.CampoClave
 import com.example.inventario.ui.components.LogoConNombre
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -34,14 +34,12 @@ fun RegistroScreen(navController: NavController) {
     var nombre by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
     var nombreError by remember { mutableStateOf<String?>(null) }
     var emailError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
-    var confirmPasswordError by remember { mutableStateOf<String?>(null) }
     
     val scope = rememberCoroutineScope()
     
@@ -144,51 +142,17 @@ fun RegistroScreen(navController: NavController) {
                 }
             )
             
-            // Password field
-            OutlinedTextField(
-                value = password,
-                onValueChange = { 
+            CampoClave(
+                valor = password,
+                onCambiar = {
                     password = it
                     passwordError = null
-                    confirmPasswordError = null
                     errorMessage = null
                 },
-                label = { Text("Contraseña") },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(12.dp),
+                ayuda = "Al menos 6 caracteres",
+                error = passwordError,
                 enabled = !isLoading,
-                isError = passwordError != null,
-                supportingText = passwordError?.let { 
-                    { Text(text = it, color = MaterialTheme.colorScheme.error) }
-                }
-            )
-            
-            // Confirm Password field
-            OutlinedTextField(
-                value = confirmPassword,
-                onValueChange = { 
-                    confirmPassword = it
-                    confirmPasswordError = null
-                    errorMessage = null
-                },
-                label = { Text("Confirmar contraseña") },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp),
-                shape = RoundedCornerShape(12.dp),
-                enabled = !isLoading,
-                isError = confirmPasswordError != null,
-                supportingText = confirmPasswordError?.let { 
-                    { Text(text = it, color = MaterialTheme.colorScheme.error) }
-                }
+                modifier = Modifier.padding(bottom = 16.dp)
             )
             
             // Register button
@@ -199,7 +163,6 @@ fun RegistroScreen(navController: NavController) {
                     nombreError = null
                     emailError = null
                     passwordError = null
-                    confirmPasswordError = null
                     
                     var hasErrors = false
                     
@@ -239,15 +202,6 @@ fun RegistroScreen(navController: NavController) {
                         hasErrors = true
                     }
                     
-                    // Validación de confirmación de contraseña
-                    if (confirmPassword.isBlank()) {
-                        confirmPasswordError = "Debes confirmar tu contraseña"
-                        hasErrors = true
-                    } else if (password != confirmPassword) {
-                        confirmPasswordError = "Las contraseñas no coinciden"
-                        hasErrors = true
-                    }
-                    
                     if (hasErrors) {
                         return@BotonPrincipal
                     }
@@ -268,7 +222,7 @@ fun RegistroScreen(navController: NavController) {
                             withContext(Dispatchers.Main) {
                                 if (response.isSuccessful && response.body() != null) {
                                     // Registro exitoso
-                                    successMessage = "¡Registro exitoso! Redirigiendo al login..."
+                                    successMessage = "Cuenta creada. Ahora inicia sesión."
                                     delay(1500)
                                     navController.popBackStack()
                                 } else {

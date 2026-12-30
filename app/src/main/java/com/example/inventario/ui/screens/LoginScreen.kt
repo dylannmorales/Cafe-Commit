@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -25,7 +24,9 @@ import com.example.inventario.network.models.LoginRequest
 import com.example.inventario.ui.components.BotonPrincipal
 import com.example.inventario.ui.components.BotonSecundario
 import com.example.inventario.ui.components.BarraSuperior
+import com.example.inventario.ui.components.CampoClave
 import com.example.inventario.ui.components.LogoConNombre
+import com.example.inventario.ui.nav.Routes
 import com.example.inventario.utils.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -73,10 +74,8 @@ fun LoginScreen(navController: NavController) {
                                     usuario.rol
                                 )
                             }
-                            // Login exitoso - navegar a inicio
-                            navController.navigate("inicio") {
-                                popUpTo("login") { inclusive = true }
-                            }
+                            // Vuelve a donde estaba, por ejemplo, al carrito
+                            navController.popBackStack()
                         } else {
                             errorMessage = loginResponse.mensaje ?: "Credenciales inválidas"
                         }
@@ -97,7 +96,7 @@ fun LoginScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            BarraSuperior("Iniciar sesión")
+            BarraSuperior("Iniciar sesión", onVolver = { navController.popBackStack() })
         }
     ) { innerPadding ->
         Column(
@@ -155,28 +154,22 @@ fun LoginScreen(navController: NavController) {
                 }
             )
             
-            // Password field
-            OutlinedTextField(
-                value = password,
-                onValueChange = { 
+            CampoClave(
+                valor = password,
+                onCambiar = {
                     password = it
                     passwordError = null
                     errorMessage = null
                 },
-                label = { Text("Contraseña") },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(12.dp),
-                enabled = !isLoading,
-                isError = passwordError != null,
-                supportingText = passwordError?.let { 
-                    { Text(text = it, color = MaterialTheme.colorScheme.error) }
-                }
+                error = passwordError,
+                enabled = !isLoading
             )
+            TextButton(
+                onClick = { navController.navigate(Routes.recuperar(email.trim())) },
+                modifier = Modifier.align(Alignment.End).padding(bottom = 8.dp)
+            ) {
+                Text("¿Olvidaste tu contraseña?", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
             
             // Login button
             BotonPrincipal(
@@ -217,7 +210,7 @@ fun LoginScreen(navController: NavController) {
             )
             
             // Enlaces
-            TextButton(onClick = { navController.navigate("registro") }) {
+            TextButton(onClick = { navController.navigate(Routes.REGISTRO) }) {
                 Text("¿No tienes cuenta? Regístrate", fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
             if (BuildConfig.DEMO) {

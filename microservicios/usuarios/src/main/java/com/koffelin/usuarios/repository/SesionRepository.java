@@ -10,4 +10,6 @@ import java.time.LocalDateTime;
 public interface SesionRepository extends JpaRepository<Sesion, String> {
     
     void deleteByExpiraBefore(LocalDateTime fecha);
+    
+    void deleteByIdUsuario(Long idUsuario);
 }

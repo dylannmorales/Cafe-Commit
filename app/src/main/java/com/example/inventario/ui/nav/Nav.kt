@@ -2,9 +2,7 @@ package com.example.inventario.ui.nav
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -12,12 +10,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.inventario.ui.screens.*
-import com.example.inventario.utils.SessionManager
 
 object Routes {
     const val INICIO = "inicio"
     const val LOGIN = "login"
     const val REGISTRO = "registro"
+    const val RECUPERAR = "recuperar"
     const val PRODUCTOS = "productos"
     const val PRODUCTO = "producto"
     const val AGREGAR_PRODUCTO = "agregar_producto"
@@ -30,6 +28,8 @@ object Routes {
     fun productos(categoria: String = "", buscar: String = "") =
         "$PRODUCTOS?categoria=${Uri.encode(categoria)}&buscar=${Uri.encode(buscar)}"
 
+    fun recuperar(email: String) = "$RECUPERAR?email=${Uri.encode(email)}"
+
     fun producto(id: Int) = "$PRODUCTO/$id"
 }
 
@@ -41,14 +41,15 @@ fun NavController.irAPestana(ruta: String) = navigate(ruta) {
 
 @Composable
 fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val inicio = remember {
-        if (SessionManager.getInstance(context).isLoggedIn()) Routes.INICIO else Routes.LOGIN
-    }
-    NavHost(navController = navController, startDestination = inicio, modifier = modifier) {
+    // El menú se ve sin cuenta: solo se pide iniciar sesión al confirmar un pedido
+    NavHost(navController = navController, startDestination = Routes.INICIO, modifier = modifier) {
         composable(Routes.INICIO) { InicioScreen(navController) }
         composable(Routes.LOGIN) { LoginScreen(navController) }
         composable(Routes.REGISTRO) { RegistroScreen(navController) }
+        composable(
+            "${Routes.RECUPERAR}?email={email}",
+            arguments = listOf(navArgument("email") { defaultValue = "" })
+        ) { entrada -> RecuperarScreen(navController, entrada.arguments?.getString("email").orEmpty()) }
         composable(
             "${Routes.PRODUCTOS}?categoria={categoria}&buscar={buscar}",
             arguments = listOf("categoria", "buscar").map { navArgument(it) { defaultValue = "" } }

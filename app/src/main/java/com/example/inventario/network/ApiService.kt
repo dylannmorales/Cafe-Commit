@@ -10,6 +10,12 @@ interface UsuarioApiService {
 
     @POST("api/usuarios/login")
     suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
+
+    @POST("api/usuarios/recuperar")
+    suspend fun pedirCodigo(@Body request: RecuperarRequest): Response<MensajeResponse>
+
+    @POST("api/usuarios/restablecer")
+    suspend fun restablecer(@Body request: RestablecerRequest): Response<MensajeResponse>
 }
 
 interface ProductoApiService {

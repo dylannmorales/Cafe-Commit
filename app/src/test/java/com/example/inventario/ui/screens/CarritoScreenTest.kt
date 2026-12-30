@@ -6,9 +6,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.example.inventario.ui.CarritoManager
+import com.example.inventario.ui.nav.Routes
 import com.example.inventario.utils.SessionManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,7 +34,13 @@ class CarritoScreenTest {
         SessionManager.getInstance(ApplicationProvider.getApplicationContext()).logout()
         CarritoManager.limpiarCarrito()
         CarritoManager.agregarProducto(1, "Café Kotlin", 6000.0)
-        compose.setContent { CarritoScreen(rememberNavController()) }
+        compose.setContent {
+            val nav = rememberNavController()
+            NavHost(nav, startDestination = Routes.CARRITO) {
+                composable(Routes.CARRITO) { CarritoScreen(nav) }
+                composable(Routes.LOGIN) { LoginScreen(nav) }
+            }
+        }
     }
 
     @Test
@@ -62,10 +71,10 @@ class CarritoScreenTest {
     }
 
     @Test
-    fun `sin iniciar sesion no se puede pagar y el carrito se conserva`() {
+    fun `sin iniciar sesion se pide entrar y el carrito se conserva`() {
         compose.onNodeWithText("Confirmar pedido", substring = true).performClick()
 
-        compose.onNodeWithText("Debes iniciar sesión para realizar una compra").assertIsDisplayed()
+        compose.onNodeWithText("Iniciar sesión").assertIsDisplayed()
         assertEquals(1, items.size)
     }
 }

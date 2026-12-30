@@ -38,7 +38,6 @@ class RegistroScreenTest {
         seVe("El nombre es requerido")
         seVe("El correo es requerido")
         seVe("La contraseña es requerida")
-        seVe("Debes confirmar tu contraseña")
     }
 
     @Test
@@ -46,13 +45,11 @@ class RegistroScreenTest {
         escribir("Nombre completo", "Ana123")
         escribir("Correo electrónico", "ana@")
         escribir("Contraseña", "12345")
-        escribir("Confirmar contraseña", "123456")
         registrarse()
 
         seVe("El nombre solo puede contener letras y espacios")
         seVe("El formato del correo no es válido")
         seVe("La contraseña debe tener al menos 6 caracteres")
-        seVe("Las contraseñas no coinciden")
     }
 
     @Test

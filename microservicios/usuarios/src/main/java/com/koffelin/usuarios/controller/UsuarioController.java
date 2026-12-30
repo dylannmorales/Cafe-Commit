@@ -1,6 +1,7 @@
 package com.koffelin.usuarios.controller;
 
 import com.koffelin.usuarios.entity.Usuario;
+import com.koffelin.usuarios.service.RecuperacionService;
 import com.koffelin.usuarios.service.SesionService;
 import com.koffelin.usuarios.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,9 @@ public class UsuarioController {
     
     @Autowired
     private SesionService sesionService;
+    
+    @Autowired
+    private RecuperacionService recuperacionService;
     
     @PostMapping("/registro")
     public ResponseEntity<?> registrarUsuario(@RequestBody Usuario usuario) {
@@ -54,6 +58,31 @@ public class UsuarioController {
             error.put("mensaje", "Credenciales inválidas");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
         }
+    }
+    
+    /** Responde lo mismo exista o no la cuenta, para no revelar quién está registrado. */
+    @PostMapping("/recuperar")
+    public ResponseEntity<?> recuperar(@RequestBody Map<String, String> datos) {
+        String email = datos.get("email");
+        if (email == null || email.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "Escribe tu correo"));
+        }
+        recuperacionService.solicitar(email.trim());
+        return ResponseEntity.ok(Map.of("mensaje",
+                "Si ese correo tiene una cuenta, te enviamos un código de 6 dígitos. Vence en 15 minutos."));
+    }
+    
+    /** Cambia la contraseña con el código recibido por correo. No abre una sesión. */
+    @PostMapping("/restablecer")
+    public ResponseEntity<?> restablecer(@RequestBody Map<String, String> datos) {
+        String password = datos.get("password");
+        if (password == null || password.isBlank() || password.length() < 6 || password.length() > 50) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "La contraseña debe tener entre 6 y 50 caracteres"));
+        }
+        if (!recuperacionService.restablecer(datos.get("email"), datos.get("codigo"), password)) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", "El código no es correcto o ya venció"));
+        }
+        return ResponseEntity.ok(Map.of("mensaje", "Tu contraseña cambió"));
     }
     
     /** Lo consultan los otros servicios para saber quién hace la petición. */

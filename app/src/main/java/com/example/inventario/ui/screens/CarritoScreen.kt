@@ -109,10 +109,15 @@ fun CarritoScreen(navController: NavController) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 vm.error?.let { MensajeError(it) }
+                if (!vm.conSesion) Text("Para confirmar te pediremos iniciar sesión. Tu carrito se conserva.", fontSize = 14.sp)
                 BotonPrincipal(
                     texto = "Confirmar pedido · ${formatPrecio(cobro.total)}",
                     cargando = vm.comprando,
                     onClick = {
+                        if (!vm.conSesion) {
+                            navController.navigate(Routes.LOGIN)
+                            return@BotonPrincipal
+                        }
                         val entrega = if (retiro) EntregaRequest(EntregaRequest.RETIRO, minutos = minutos)
                         else EntregaRequest(EntregaRequest.ENVIO, direccion = direccion.trim())
                         vm.comprar(entrega, usarPuntos) { navController.irAPestana(Routes.PEDIDOS) }
@@ -139,21 +144,33 @@ private fun ElegirHora(minutos: Int, onElegir: (Int) -> Unit) {
 @Composable
 private fun CarritoItemCard(item: CarritoItem) {
     Card(modifier = Modifier.fillMaxWidth(), colors = coloresTarjeta()) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(start = 12.dp, top = 4.dp, end = 4.dp, bottom = 4.dp)) {
             ProductoImagen(
                 nombre = item.nombre,
                 categoria = item.categoria,
                 imagenUri = item.imagenUri,
-                modifier = Modifier.size(60.dp).clip(RoundedCornerShape(8.dp))
+                modifier = Modifier.padding(top = 8.dp).size(72.dp).clip(RoundedCornerShape(8.dp))
             )
-            Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(item.nombre, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                if (item.opciones.isNotEmpty()) Text(item.opciones.descripcion(), fontSize = 13.sp)
-                Text(formatPrecio(item.precio), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-            }
-            CantidadSelector(item.cantidad, onCambiar = { CarritoManager.actualizarCantidad(item.clave, it) })
-            IconButton(onClick = { CarritoManager.eliminarProducto(item.clave) }, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error)
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(item.nombre, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        if (item.opciones.isNotEmpty()) Text(item.opciones.descripcion(), fontSize = 14.sp)
+                    }
+                    IconButton(onClick = { CarritoManager.eliminarProducto(item.clave) }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        formatPrecio(item.precio * item.cantidad),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CantidadSelector(item.cantidad, onCambiar = { CarritoManager.actualizarCantidad(item.clave, it) })
+                }
             }
         }
     }
