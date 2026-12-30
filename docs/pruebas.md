@@ -2,23 +2,28 @@
 
 | Parte | Pruebas | Líneas cubiertas | Ramas cubiertas |
 |---|---|---|---|
-| Servicio de usuarios | 23 | 85,8 % | 73,1 % |
-| Servicio de productos | 21 | 62,0 % | 52,2 % |
-| Servicio de ventas | 34 | 78,9 % | 76,4 % |
-| App Android | 46 | 47,0 % | 27,6 % |
+| Servicio de usuarios | 30 | 87,6 % | 78,8 % |
+| Servicio de productos | 27 | 66,1 % | 61,2 % |
+| Servicio de ventas | 34 | 78,8 % | 76,4 % |
+| App Android | 47 | 47,0 % | 27,6 % |
 
 Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las pruebas; las ramas, qué caminos de cada decisión se recorrieron.
 
 ## Qué se comprueba
 
-- **Usuarios:** registro, inicio de sesión, contraseñas cifradas, sesiones vencidas, roles y la recuperación de contraseña: código de un solo uso, vencimiento y límite de intentos.
-- **Productos:** sumar y descontar stock, permisos de administrador, búsquedas y filtros, y las respuestas de la API, incluidos los errores.
+- **Usuarios:** registro, inicio de sesión, contraseñas cifradas, sesiones vencidas, roles y la recuperación de contraseña: código de un solo uso, vencimiento y límite de intentos. También los datos inválidos y la espera tras cinco contraseñas malas.
+- **Productos:** sumar y descontar stock, permisos de administrador, búsquedas y filtros, y las respuestas de la API, incluidos los errores y los datos inválidos.
 - **Ventas:** el total calculado con opciones, envío y puntos; que cada persona vea solo sus pedidos; que solo un administrador avance el estado; que cancelar devuelva el stock y los puntos una sola vez, y el rechazo de compras incompletas o sin stock.
 - **App:** el carrito con sus opciones, el costo de envío y los puntos, el horario del local, las tarjetas de pedido, la sesión, la base de datos local, los formularios de login y registro, el JSON que se intercambia con los servicios, y la demo completa, incluido que los datos se conserven al cerrarla.
 
 En la app todavía no tienen pruebas las pantallas de Inicio, Menú, detalle de producto, Agregar producto, Cuenta y Nosotros.
 
+## Compra completa
+`microservicios/prueba-integracion.sh` usa los tres servicios y MariaDB levantados con Docker. Se registra, compra, cancela y recupera la contraseña, y revisa el stock en cada paso.
+
 ## Cómo ejecutarlas
+
+GitHub Actions ejecuta todas en cada push (flujo **Pruebas**). Para correrlas en tu computador:
 
 No hace falta MariaDB, un teléfono ni Android Studio.
 

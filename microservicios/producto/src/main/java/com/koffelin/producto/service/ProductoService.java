@@ -7,15 +7,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @Service
 public class ProductoService {
     
+    private static final double PRECIO_MAXIMO = 999_999;
+    
+    // 1 Café, 2 Té, 3 Postres, 4 Snacks: las mismas que crea la app
+    private static final int CATEGORIAS = 4;
+    
     @Autowired
     private ProductoRepository productoRepository;
     
     public Producto registrarProducto(Producto producto) {
+        validar(producto);
+        // Con un id recibido, save() reemplazaría un producto que ya existe
+        producto.setId(null);
         return productoRepository.save(producto);
     }
     
@@ -39,11 +48,22 @@ public class ProductoService {
         return productoRepository.findByNombreContainingIgnoreCase(nombre);
     }
     
-    public Producto actualizarProducto(Producto producto) {
+    /** Cambia los datos que edita el administrador. La fecha de registro y si está activo se conservan. */
+    @Transactional
+    public Producto actualizarProducto(Producto datos) {
+        validar(datos);
+        Producto producto = existente(datos.getId());
+        producto.setNombre(datos.getNombre());
+        producto.setDescripcion(datos.getDescripcion());
+        producto.setPrecio(datos.getPrecio());
+        producto.setIdCategoria(datos.getIdCategoria());
+        producto.setImagenUri(datos.getImagenUri());
+        producto.setStock(datos.getStock());
         return productoRepository.save(producto);
     }
     
     public void eliminarProducto(Long id) {
+        existente(id);
         productoRepository.deleteById(id);
     }
     
@@ -82,13 +102,42 @@ public class ProductoService {
     }
     
     public Producto actualizarStock(Long id, Integer cantidad) {
-        Optional<Producto> productoOpt = productoRepository.findById(id);
-        if (productoOpt.isPresent()) {
-            Producto producto = productoOpt.get();
-            producto.setStock(producto.getStock() + cantidad);
-            return productoRepository.save(producto);
+        if (cantidad == null) {
+            throw new IllegalArgumentException("Falta la cantidad");
         }
-        throw new RuntimeException("Producto no encontrado");
+        Producto producto = existente(id);
+        if (producto.getStock() + cantidad < 0) {
+            throw new IllegalArgumentException("El stock no puede quedar bajo cero");
+        }
+        producto.setStock(producto.getStock() + cantidad);
+        return productoRepository.save(producto);
+    }
+    
+    private Producto existente(Long id) {
+        return productoRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Producto no encontrado"));
+    }
+    
+    /** La app ya revisa el formulario, pero el servidor no puede confiar en eso. */
+    private void validar(Producto producto) {
+        String nombre = producto.getNombre();
+        exigir(nombre != null && !nombre.isBlank() && nombre.length() <= 100,
+                "El nombre es obligatorio y admite hasta 100 caracteres");
+        exigir(producto.getDescripcion() == null || producto.getDescripcion().length() <= 500,
+                "La descripción admite hasta 500 caracteres");
+        exigir(producto.getImagenUri() == null || producto.getImagenUri().length() <= 500,
+                "La dirección de la imagen es demasiado larga");
+        exigir(producto.getPrecio() != null && producto.getPrecio() > 0 && producto.getPrecio() <= PRECIO_MAXIMO,
+                "El precio debe ser mayor que cero y menor que un millón");
+        exigir(producto.getStock() != null && producto.getStock() >= 0, "El stock no puede ser negativo");
+        exigir(producto.getIdCategoria() != null
+                        && producto.getIdCategoria() >= 1 && producto.getIdCategoria() <= CATEGORIAS,
+                "La categoría no existe");
+    }
+    
+    private void exigir(boolean condicion, String mensaje) {
+        if (!condicion) {
+            throw new IllegalArgumentException(mensaje);
+        }
     }
 }
-

@@ -1,6 +1,7 @@
 package com.koffelin.usuarios.controller;
 
 import com.koffelin.usuarios.entity.Usuario;
+import com.koffelin.usuarios.service.LimiteIntentos;
 import com.koffelin.usuarios.service.RecuperacionService;
 import com.koffelin.usuarios.service.SesionService;
 import com.koffelin.usuarios.service.UsuarioService;
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UsuarioController.class)
+@Import(LimiteIntentos.class)
 class UsuarioControllerTest {
     
     private static final String ANA = "{\"email\":\"ana@koffelin.cl\",\"nombre\":\"Ana\",\"password\":\"cafe123\"}";
@@ -77,6 +80,20 @@ class UsuarioControllerTest {
         mvc.perform(put("/api/usuarios/1").contentType(MediaType.APPLICATION_JSON).content(ANA))
                 .andExpect(status().is4xxClientError());
         mvc.perform(delete("/api/usuarios/1")).andExpect(status().is4xxClientError());
+    }
+    
+    @Test
+    void trasCincoFallosElLoginEspera() throws Exception {
+        when(service.login(any(), any())).thenReturn(Optional.empty());
+        String luis = "{\"email\":\"luis@koffelin.cl\",\"password\":\"mala\"}";
+        
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON).content(luis))
+                    .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON).content(luis))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.mensaje").exists());
     }
     
     @Test

@@ -9,6 +9,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,5 +60,74 @@ class ProductoServiceTest {
                 .isInstanceOf(RuntimeException.class)
                 .hasMessage("Producto no encontrado");
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("El stock no puede quedar bajo cero ni cambiar sin una cantidad")
+    void stockInvalido() {
+        when(repository.findById(1L)).thenReturn(Optional.of(new Producto("Latte", "", 3100.0, 1, 3)));
+
+        assertThatThrownBy(() -> service.actualizarStock(1L, -4)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.actualizarStock(1L, null)).isInstanceOf(IllegalArgumentException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("No se guarda un producto sin nombre, con precio, stock o categoría imposibles")
+    void rechazaDatosInvalidos() {
+        for (Producto malo : List.of(
+                new Producto(" ", "", 3100.0, 1, 3),
+                new Producto("x".repeat(101), "", 3100.0, 1, 3),
+                new Producto("Latte", "x".repeat(501), 3100.0, 1, 3),
+                new Producto("Latte", "", -1.0, 1, 3),
+                new Producto("Latte", "", null, 1, 3),
+                new Producto("Latte", "", Double.NaN, 1, 3),
+                new Producto("Latte", "", 3100.0, 9, 3),
+                new Producto("Latte", "", 3100.0, 1, -1))) {
+            assertThatThrownBy(() -> service.registrarProducto(malo)).isInstanceOf(IllegalArgumentException.class);
+        }
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Crear un producto con un id recibido no reemplaza al que ya existe")
+    void crearIgnoraElId() {
+        Producto latte = new Producto("Latte", "", 3100.0, 1, 3);
+        latte.setId(7L);
+        when(repository.save(latte)).thenReturn(latte);
+
+        assertThat(service.registrarProducto(latte).getId()).isNull();
+    }
+
+    @Test
+    @DisplayName("Editar conserva la fecha de registro y si está activo")
+    void editarConservaLoQueNoSeEdita() {
+        LocalDateTime fecha = LocalDateTime.of(2026, 1, 2, 3, 4);
+        Producto guardado = new Producto("Latte", "", 3100.0, 1, 3);
+        guardado.setFechaRegistro(fecha);
+        guardado.setActivo(false);
+        when(repository.findById(7L)).thenReturn(Optional.of(guardado));
+        when(repository.save(guardado)).thenReturn(guardado);
+        Producto datos = new Producto("Latte grande", "Más leche", 3500.0, 1, 8);
+        datos.setId(7L);
+
+        assertThat(service.actualizarProducto(datos))
+                .returns("Latte grande", Producto::getNombre)
+                .returns(3500.0, Producto::getPrecio)
+                .returns(8, Producto::getStock)
+                .returns(fecha, Producto::getFechaRegistro)
+                .returns(false, Producto::getActivo);
+    }
+
+    @Test
+    @DisplayName("Editar o eliminar un producto que no existe avisa y no crea otro")
+    void inexistente() {
+        Producto datos = new Producto("Latte", "", 3100.0, 1, 3);
+        datos.setId(99L);
+
+        assertThatThrownBy(() -> service.actualizarProducto(datos)).isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> service.eliminarProducto(99L)).isInstanceOf(NoSuchElementException.class);
+        verify(repository, never()).save(any());
+        verify(repository, never()).deleteById(any());
     }
 }

@@ -70,7 +70,7 @@ echo   3. Espera a que veas "Started" en cada ventana
 echo.
 echo Si los puertos SÍ están en uso pero no conecta:
 echo   1. Verifica que tu teléfono esté en la misma red WiFi
-echo   2. Verifica la IP en RetrofitClient.kt (debe ser tu IP actual)
+echo   2. Verifica la IP en local.properties (debe ser tu IP actual)
 echo   3. Prueba desde el navegador del teléfono: http://TU_IP:8081/api/usuarios/estado
 echo   4. Configura el firewall de Windows para permitir los puertos
 echo.

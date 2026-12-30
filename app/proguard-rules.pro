@@ -59,3 +59,5 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
+# Gson lee y escribe estos nombres en el JSON: si se acortan, la app no entiende al servidor
+-keep class com.example.inventario.network.models.** { *; }

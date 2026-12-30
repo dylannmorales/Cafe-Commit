@@ -5,6 +5,7 @@ import com.koffelin.usuarios.entity.Usuario;
 import com.koffelin.usuarios.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -77,6 +78,38 @@ class UsuarioServiceTest {
     void registrarRechazaDatosVacios() {
         assertThatThrownBy(() -> service.registrarUsuario(new Usuario("ana@koffelin.cl", "Ana", null)))
                 .hasMessageContaining("obligatorios");
+    }
+    
+    @Test
+    void registrarRechazaDatosInvalidos() {
+        for (Usuario malo : List.of(
+                new Usuario("ana", "Ana", "cafe123"),
+                new Usuario("ana@koffelin", "Ana", "cafe123"),
+                new Usuario("ana lopez@koffelin.cl", "Ana", "cafe123"),
+                new Usuario("a".repeat(100) + "@koffelin.cl", "Ana", "cafe123"),
+                new Usuario("ana@koffelin.cl", "A".repeat(101), "cafe123"),
+                new Usuario("ana@koffelin.cl", "Ana", "corta"),
+                new Usuario("ana@koffelin.cl", "Ana", "x".repeat(51)))) {
+            assertThatThrownBy(() -> service.registrarUsuario(malo)).isInstanceOf(IllegalArgumentException.class);
+        }
+        verify(repository, never()).save(any());
+    }
+    
+    @Test
+    void elCorreoNoDistingueMayusculasNiEspacios() {
+        assertThat(service.registrarUsuario(new Usuario(" Ana@Koffelin.CL ", "Ana", "cafe123")).getEmail())
+                .isEqualTo("ana@koffelin.cl");
+        
+        existe(new Usuario("ana@koffelin.cl", "Ana", encoder.encode("cafe123")));
+        assertThat(service.login("ANA@koffelin.cl ", "cafe123")).isPresent();
+    }
+    
+    @Test
+    void dosRegistrosSimultaneosDelMismoCorreoAvisanIgual() {
+        when(repository.save(any())).thenThrow(new DataIntegrityViolationException("duplicado"));
+        
+        assertThatThrownBy(() -> service.registrarUsuario(new Usuario("ana@koffelin.cl", "Ana", "cafe123")))
+                .hasMessage("El email ya está registrado");
     }
     
     @Test

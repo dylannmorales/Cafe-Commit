@@ -68,4 +68,23 @@ class AppDatabaseTest {
             runBlocking { db.productoDao().upsert(producto(1, "Mocha", categoria = 999)) }
         }
     }
+
+    @Test
+    fun `las categorias tienen los ids del servidor y se quitan las repetidas sin perder productos`() = runBlocking {
+        val contexto = ApplicationProvider.getApplicationContext<android.content.Context>()
+        fun abrir() = Room.databaseBuilder(contexto, AppDatabase::class.java, "prueba.db")
+            .addCallback(AppDatabase.CrearCategorias).build()
+
+        val primera = abrir()
+        assertEquals(CATEGORIAS, primera.categoriaDao().getAll().first().sortedBy { it.idCategoria }.map { it.nombre })
+        primera.categoriaDao().insert(Categoria(nombre = "Café"))
+        val usada = primera.categoriaDao().insert(Categoria(nombre = "Té")).toInt()
+        primera.productoDao().upsert(producto(1, "Mocha", categoria = usada))
+        primera.close()
+
+        val segunda = abrir()
+        assertEquals(listOf(1, 2, 3, 4, usada), segunda.categoriaDao().getAll().first().map { it.idCategoria }.sorted())
+        assertEquals(1, segunda.productoDao().getAll().first().size)
+        segunda.close()
+    }
 }

@@ -1,5 +1,6 @@
 package com.koffelin.venta.producto;
 
+import com.koffelin.venta.sesion.Espera;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,7 @@ public class ProductoClient {
             @Value("${servicios.producto.url}") String url, @Value("${servicios.clave}") String clave) {
         this.productos = RestClient.builder()
                 .baseUrl(url)
+                .requestFactory(Espera.limitada())
                 .defaultHeader("X-Clave-Interna", clave)
                 .build();
     }

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,7 +7,18 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-import java.util.Properties
+// Dirección de los servicios. Se define en local.properties o con -P, sin tocar el código:
+//   servidor=http://192.168.1.14              los tres en un mismo computador
+//   urlUsuarios=https://...  urlProductos=...  urlVentas=...   cada uno en su dirección
+val propiedadesLocales = Properties().apply {
+    val archivo = rootProject.file("local.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
+}
+fun propiedad(nombre: String): String? =
+    (project.findProperty(nombre) as String?) ?: propiedadesLocales.getProperty(nombre)
+val servidor = (propiedad("servidor") ?: "http://192.168.1.6").trimEnd('/')
+fun direccion(nombre: String, puerto: Int) =
+    "\"${(propiedad(nombre) ?: "$servidor:$puerto").trimEnd('/')}/\""
 
 android {
     namespace = "com.example.inventario"
@@ -18,6 +31,9 @@ android {
         versionCode = 1
         versionName = "1.0"
         buildConfigField("boolean", "DEMO", "false")
+        buildConfigField("String", "URL_USUARIOS", direccion("urlUsuarios", 8081))
+        buildConfigField("String", "URL_PRODUCTOS", direccion("urlProductos", 8082))
+        buildConfigField("String", "URL_VENTAS", direccion("urlVentas", 8083))
     }
 
     compileOptions {
@@ -92,7 +108,7 @@ android {
         }
         getByName("release") {
             isMinifyEnabled = true
-            isShrinkResources = false  // Deshabilitado temporalmente para evitar errores con recursos PNG
+            isShrinkResources = true
             isDebuggable = false
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(

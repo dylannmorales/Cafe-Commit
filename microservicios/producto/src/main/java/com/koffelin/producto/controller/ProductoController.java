@@ -9,29 +9,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/productos")
-@CrossOrigin(origins = "*")
 public class ProductoController {
     
     @Autowired
     private ProductoService productoService;
     
     @PostMapping
-    public ResponseEntity<?> registrarProducto(@RequestBody Producto producto) {
-        try {
-            Producto nuevoProducto = productoService.registrarProducto(producto);
-            return ResponseEntity.status(HttpStatus.CREATED).body(nuevoProducto);
-        } catch (Exception e) {
-            Map<String, String> error = new HashMap<>();
-            error.put("mensaje", "Error al registrar producto: " + e.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
-        }
+    public ResponseEntity<Producto> registrarProducto(@RequestBody Producto producto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(productoService.registrarProducto(producto));
     }
     
     @GetMapping
@@ -79,8 +70,6 @@ public class ProductoController {
             return ResponseEntity.ok(productoService.descontarStock(lineas));
         } catch (SinStockException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensaje", e.getMessage()));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("mensaje", e.getMessage()));
         }
     }
     
@@ -91,16 +80,8 @@ public class ProductoController {
     }
     
     @PutMapping("/{id}/stock")
-    public ResponseEntity<?> actualizarStock(@PathVariable Long id, @RequestBody Map<String, Integer> request) {
-        try {
-            Integer cantidad = request.get("cantidad");
-            Producto producto = productoService.actualizarStock(id, cantidad);
-            return ResponseEntity.ok(producto);
-        } catch (RuntimeException e) {
-            Map<String, String> error = new HashMap<>();
-            error.put("mensaje", e.getMessage());
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-        }
+    public ResponseEntity<Producto> actualizarStock(@PathVariable Long id, @RequestBody Map<String, Integer> request) {
+        return ResponseEntity.ok(productoService.actualizarStock(id, request.get("cantidad")));
     }
     
     @DeleteMapping("/{id}")

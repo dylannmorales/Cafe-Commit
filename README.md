@@ -20,6 +20,18 @@ Aplicación móvil desarrollada en Android Studio utilizando Jetpack Compose par
 - Agregar, editar y eliminar productos.
 - Ver los pedidos de todos los clientes y avanzar su estado o cancelarlos.
 
+## 🧱 Arquitectura
+```mermaid
+flowchart LR
+  App["App Android"] --> Usuarios["usuarios :8081<br/>cuentas y sesiones"]
+  App --> Productos["producto :8082<br/>menú y stock"]
+  App --> Ventas["venta :8083<br/>pedidos y puntos"]
+  Productos -- "¿quién es?" --> Usuarios
+  Ventas -- "¿quién es?" --> Usuarios
+  Ventas -- "descontar y devolver stock" --> Productos
+  Usuarios & Productos & Ventas --> Base[("MariaDB<br/>una base por servicio")]
+```
+
 El servidor calcula los precios, los puntos y el stock; la app nunca decide cuánto se cobra. No hay pagos reales.
 
 ## 🛠️ Tecnologías Utilizadas
@@ -27,7 +39,9 @@ El servidor calcula los precios, los puntos y el stock; la app nunca decide cuá
 - **Jetpack Compose** - Framework de UI
 - **Navigation Compose** - Navegación entre pantallas
 - **Material Design 3** - Sistema de diseño
-- **Android Studio** - IDE de desarrollo
+- **Room** y **Retrofit** - Copia local del menú y conexión con los servicios
+- **Spring Boot** y **MariaDB** - Servicios y base de datos
+- **Docker Compose** y **GitHub Actions** - Levantar el servidor y ejecutar las pruebas en cada cambio
 
 ## 📋 Estructura del proyecto
 ```
@@ -50,16 +64,25 @@ GitHub Actions compila dos APK en cada push (pestaña **Actions**; los de `maste
 - `cafe-commit-demo.apk`: funciona sin servidor. En la pantalla de inicio de sesión, **Probar como cliente** y **Probar como administrador** entran sin escribir nada. Los pedidos se guardan en el teléfono y avanzan solos hasta quedar listos, en unos dos minutos.
 - `cafe-commit-prueba.apk`: se conecta a los microservicios, como se explica abajo.
 
-### Requisitos Previos
+### Levantar el servidor con Docker
+Es la forma más simple: solo necesitas [Docker](https://docs.docker.com/get-docker/).
+```bash
+cp .env.example .env          # y cambia las claves
+docker compose up --build
+```
+Levanta la base de datos y los tres servicios. Para hacer administradora a una cuenta, regístrala en la app, escribe su correo en `ADMIN_EMAIL` del `.env` y ejecuta `docker compose up -d` otra vez.
+
+Para comprobar que todo funciona, `bash microservicios/prueba-integracion.sh` recorre una compra completa.
+
+### Levantar el servidor sin Docker
+Requisitos:
 1. **MariaDB** debe estar instalado y corriendo en tu computadora
 2. **Maven** debe estar instalado para ejecutar los microservicios
 3. Tu computadora y tu teléfono deben estar en la **misma red WiFi**
 
-### Pasos para Ejecutar
-
 #### 1. Iniciar la Base de Datos
 - Asegúrate de que MariaDB esté corriendo en tu computadora
-- Los microservicios se conectarán automáticamente a la base de datos
+- Los servicios usan `localhost:3306` con usuario y clave `root`. Para cambiarlos, define `DB_HOST`, `DB_PORT`, `DB_USER` y `DB_PASSWORD`
 
 #### 2. Iniciar los Microservicios Spring Boot
 Tienes dos opciones:
@@ -103,25 +126,16 @@ MAIL_PASSWORD=la-contraseña-de-aplicación
 ```
 Sin `MAIL_HOST` no se envía ningún correo y el código aparece en la consola del servicio. Eso sirve solo para probar en tu computador.
 
-**Si publicas los servicios** o los ejecutas en computadores distintos, define la misma `CLAVE_INTERNA` en Productos y Ventas: una clave larga y aleatoria que no se guarda en el repositorio.
+**Si publicas los servicios** o los ejecutas en computadores distintos, define la misma `CLAVE_INTERNA` en Productos y Ventas: una clave larga y aleatoria que no se guarda en el repositorio. Usa HTTPS: la versión final de la app no acepta conexiones sin cifrar.
 
-#### 3. Verificar tu IP Local
-```bash
-# En Windows
-ipconfig
-
-# Busca "IPv4" y anota la dirección (ej: 192.168.1.14)
+### Conectar la app con el servidor
+Busca la IP de tu computador (`ipconfig` en Windows, `ip addr` en Linux) y escríbela en `local.properties`, sin tocar el código:
+```properties
+servidor=http://192.168.1.14
 ```
+Si cada servicio está publicado en su propia dirección, usa `urlUsuarios`, `urlProductos` y `urlVentas`. El teléfono debe estar en la misma red WiFi que el computador.
 
-#### 4. Actualizar la IP en la App (si es necesario)
-Si tu IP cambió, edita `app/src/main/java/com/example/inventario/network/RetrofitClient.kt`:
-```kotlin
-private const val BASE_URL_USUARIOS = "http://TU_IP_AQUI:8081/"
-private const val BASE_URL_PRODUCTOS = "http://TU_IP_AQUI:8082/"
-private const val BASE_URL_VENTAS = "http://TU_IP_AQUI:8083/"
-```
-
-#### 5. Verificar la Conexión
+#### Verificar la Conexión
 ```bash
 # Ejecuta el script de verificación
 verificar-conexion.bat
@@ -130,23 +144,22 @@ verificar-conexion.bat
 # http://TU_IP:8081/api/usuarios/estado
 ```
 
-#### 6. Ejecutar la App Android
+#### Ejecutar la App Android
 1. Abrir el proyecto en Android Studio
 2. Sincronizar las dependencias de Gradle
 3. Ejecutar en un emulador o dispositivo físico conectado a la misma red WiFi
-4. La aplicación pide iniciar sesión la primera vez
+4. La app pide iniciar sesión solo al confirmar un pedido
 
 ### 🔧 Solución de Problemas
 
 **Error: "Failed to connect"**
 - Verifica que los 3 microservicios estén corriendo
 - Verifica que tu teléfono esté en la misma red WiFi
-- Verifica que la IP en `RetrofitClient.kt` sea correcta
+- Verifica la dirección en `local.properties` y vuelve a compilar
 - Verifica el firewall de Windows (permite los puertos 8081, 8082, 8083)
 
 **Error: "CLEARTEXT communication not permitted"**
-- Ya está solucionado con `network_security_config.xml`
-- Si persiste, verifica que el archivo esté en `app/src/main/res/xml/`
+- Solo la versión de desarrollo (debug) acepta `http://`. La versión final (release) exige `https://`
 
 ## 🎨 Diseño
 La aplicación sigue los principios de Material Design 3 con:

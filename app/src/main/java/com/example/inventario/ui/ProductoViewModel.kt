@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.inventario.data.AppDatabase
-import com.example.inventario.data.entities.Categoria
+import com.example.inventario.data.CATEGORIAS
 import com.example.inventario.data.entities.Producto
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.mensajeDeConexion
@@ -12,16 +12,10 @@ import com.example.inventario.network.mensajeDeError
 import com.example.inventario.network.models.ProductoRequest
 import com.example.inventario.network.models.ProductoResponse
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.text.Normalizer
-
-/** Categorías que crea la app, en el orden del menú. Sus ids son los mismos en el servidor. */
-val CATEGORIAS = listOf("Café", "Té", "Postres", "Snacks")
 
 fun nombreDeCategoria(idCategoria: Int): String = CATEGORIAS.getOrElse(idCategoria - 1) { "Otros" }
 
@@ -29,43 +23,36 @@ fun nombreDeCategoria(idCategoria: Int): String = CATEGORIAS.getOrElse(idCategor
 fun String.sinTildes(): String =
     Normalizer.normalize(this, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
 
-class ProductoViewModel(app: Application): AndroidViewModel(app) {
-    private val db = AppDatabase.getInstance(app)
-    private val dao = db.productoDao()
-    private val categoriaDao = db.categoriaDao()
-    val productos = dao.getAll()
-    val categorias = categoriaDao.getAll()
+/** Cómo va la descarga del menú. Con [FALLO] se sigue mostrando la copia guardada en el teléfono. */
+enum class EstadoMenu { CARGANDO, LISTO, FALLO }
 
-    private val categoriasMutex = Mutex()
+class ProductoViewModel(app: Application): AndroidViewModel(app) {
+    private val dao = AppDatabase.getInstance(app).productoDao()
+    val productos = dao.getAll()
+
+    private val _estadoMenu = MutableStateFlow(EstadoMenu.CARGANDO)
+    val estadoMenu = _estadoMenu.asStateFlow()
 
     init {
         cargarProductosDelServidor()
     }
 
-    // Los productos dependen de su categoría en la BD local, así que deben existir antes de sincronizar
-    private suspend fun asegurarCategorias() = categoriasMutex.withLock {
-        if (categoriaDao.getAll().first().isEmpty()) {
-            CATEGORIAS.forEach {
-                categoriaDao.insert(Categoria(nombre = it))
-            }
-        }
-    }
-    
     fun cargarProductosDelServidor() {
+        _estadoMenu.value = EstadoMenu.CARGANDO
         viewModelScope.launch {
-            try {
-                asegurarCategorias()
-                withContext(Dispatchers.IO) {
-                    val response = RetrofitClient.productoApiService.getProductos()
-                    if (response.isSuccessful && response.body() != null) {
-                        val productosServidor = response.body()!!
-                        // Sincronizar con BD local
-                        dao.quitarAusentes(productosServidor.map { it.id.toInt() })
-                        productosServidor.forEach { dao.upsert(it.aLocal()) }
-                    }
+            _estadoMenu.value = try {
+                val menu = RetrofitClient.productoApiService.getProductos().body()
+                if (menu == null) {
+                    EstadoMenu.FALLO
+                } else {
+                    dao.quitarAusentes(menu.map { it.id.toInt() })
+                    menu.forEach { dao.upsert(it.aLocal()) }
+                    EstadoMenu.LISTO
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                // Si falla, usar solo BD local
+                EstadoMenu.FALLO
             }
         }
     }

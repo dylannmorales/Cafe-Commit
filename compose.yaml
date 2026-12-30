@@ -1,0 +1,77 @@
+# Levanta la base de datos y los tres servicios: docker compose up --build
+name: cafe-commit
+
+x-servicio: &servicio
+  restart: unless-stopped
+  depends_on:
+    base:
+      condition: service_healthy
+
+x-base: &base
+  DB_HOST: base
+  DB_PASSWORD: ${DB_PASSWORD:?Copia .env.example como .env}
+
+x-revision: &revision
+  interval: 5s
+  timeout: 5s
+  retries: 24
+
+services:
+  base:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD:?Copia .env.example como .env}
+    volumes:
+      - datos:/var/lib/mysql
+    healthcheck:
+      <<: *revision
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+
+  usuarios:
+    <<: *servicio
+    build:
+      context: microservicios
+      args: { SERVICIO: usuarios }
+    ports: ["8081:8081"]
+    environment:
+      <<: *base
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    healthcheck:
+      <<: *revision
+      test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health"]
+
+  producto:
+    <<: *servicio
+    build:
+      context: microservicios
+      args: { SERVICIO: producto }
+    ports: ["8082:8082"]
+    environment:
+      <<: *base
+      USUARIOS_URL: http://usuarios:8081
+      CLAVE_INTERNA: ${CLAVE_INTERNA:?Copia .env.example como .env}
+    healthcheck:
+      <<: *revision
+      test: ["CMD", "curl", "-fs", "http://localhost:8082/actuator/health"]
+
+  venta:
+    <<: *servicio
+    build:
+      context: microservicios
+      args: { SERVICIO: venta }
+    ports: ["8083:8083"]
+    environment:
+      <<: *base
+      USUARIOS_URL: http://usuarios:8081
+      PRODUCTO_URL: http://producto:8082
+      CLAVE_INTERNA: ${CLAVE_INTERNA:?Copia .env.example como .env}
+    healthcheck:
+      <<: *revision
+      test: ["CMD", "curl", "-fs", "http://localhost:8083/actuator/health"]
+
+volumes:
+  datos:

@@ -44,7 +44,7 @@ echo ========================================
 echo 1. Asegurate de que MariaDB este corriendo
 echo 2. Inicia los 3 microservicios Spring Boot
 echo 3. Verifica que tu telefono este en la misma red WiFi
-echo 4. Actualiza la IP en RetrofitClient.kt si es necesario
+echo 4. Escribe la IP en local.properties: servidor=http://TU_IP
 echo ========================================
 pause
 
