@@ -1,0 +1,50 @@
+name: APK de prueba
+
+# Compila la app en cada push para poder instalarla en un teléfono sin Android Studio.
+# En master, además, deja el APK en Releases con un enlace fijo.
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Compilar
+        run: bash gradlew assembleDebug assembleDemo --no-daemon
+      # koffelin-demo.apk funciona sin servidor; koffelin-prueba.apk se conecta a los microservicios.
+      - name: Nombrar los APK
+        run: |
+          mkdir apk
+          cp app/build/outputs/apk/demo/app-demo.apk apk/koffelin-demo.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/koffelin-prueba.apk
+      - name: Guardar los APK de este cambio
+        uses: actions/upload-artifact@v4
+        with:
+          name: koffelin-apk
+          path: apk/
+          retention-days: 14
+      - name: Publicar en Releases
+        if: github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view pruebas >/dev/null 2>&1 || \
+            gh release create pruebas --prerelease --target master \
+              --title "APK de prueba" --notes "Última versión de master para instalar en el teléfono."
+          gh release upload pruebas apk/*.apk --clobber

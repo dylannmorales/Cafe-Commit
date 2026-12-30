@@ -53,6 +53,11 @@ app/src/main/java/com/example/inventario/
 
 ## 🚀 Cómo Ejecutar
 
+### Probar la app en un teléfono, sin Android Studio
+GitHub Actions compila dos APK en cada push (pestaña **Actions**; los de `master` quedan también en **Releases**):
+- `koffelin-demo.apk`: funciona sin servidor, con datos de ejemplo. Acepta cualquier correo y una contraseña de 6 o más caracteres.
+- `koffelin-prueba.apk`: se conecta a los microservicios, como se explica abajo.
+
 ### Requisitos Previos
 1. **MariaDB** debe estar instalado y corriendo en tu computadora
 2. **Maven** debe estar instalado para ejecutar los microservicios
