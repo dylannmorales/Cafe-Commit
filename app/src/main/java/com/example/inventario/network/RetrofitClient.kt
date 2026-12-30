@@ -1,5 +1,6 @@
 package com.example.inventario.network
 
+import com.example.inventario.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -28,6 +29,7 @@ object RetrofitClient {
             chain.proceed(peticion)
         }
         .addInterceptor(loggingInterceptor)
+        .apply { if (BuildConfig.DEMO) addInterceptor(DemoInterceptor()) }
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
