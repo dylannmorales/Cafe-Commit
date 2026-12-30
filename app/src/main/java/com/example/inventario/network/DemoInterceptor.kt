@@ -1,0 +1,135 @@
+package com.example.inventario.network
+
+import com.example.inventario.network.models.DetalleVentaResponse
+import com.example.inventario.network.models.LoginRequest
+import com.example.inventario.network.models.LoginResponse
+import com.example.inventario.network.models.ProductoRequest
+import com.example.inventario.network.models.ProductoResponse
+import com.example.inventario.network.models.RegistroRequest
+import com.example.inventario.network.models.UsuarioResponse
+import com.example.inventario.network.models.VentaRequest
+import com.example.inventario.network.models.VentaResponse
+import com.google.gson.Gson
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Responde como los microservicios, pero con datos de ejemplo guardados en memoria.
+ * Solo se usa en la versión "demo", para recorrer la app sin servidor.
+ * Los datos creados se pierden al cerrar la app.
+ */
+class DemoInterceptor : Interceptor {
+    private val gson = Gson()
+
+    private val usuarios = mutableListOf<UsuarioResponse>()
+    private val productos = mutableListOf(
+        ProductoResponse(1, "Mocha Merge", "Chocolate y café sin conflictos", 2700.0, 1, 20),
+        ProductoResponse(2, "Brownie Backend", "Con nueces, servido desde la demo", 1800.0, 3, 15)
+    )
+    private val ventas = mutableListOf(
+        VentaResponse(
+            id = 1, idUsuario = 1, fechaVenta = "2026-12-01T10:30:00", total = 7200.0, estado = "COMPLETADA",
+            detalles = listOf(
+                DetalleVentaResponse(1, 1, 2, precioUnitario = 2700.0, subtotal = 5400.0),
+                DetalleVentaResponse(2, 2, 1, precioUnitario = 1800.0, subtotal = 1800.0)
+            )
+        )
+    )
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+        // Espera breve para que se vean los indicadores de carga, como con un servidor real
+        Thread.sleep(600)
+        val request = chain.request()
+        val (codigo, cuerpo) = synchronized(this) { responder(request) }
+        return Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(codigo)
+            .message("Demo")
+            .body((cuerpo?.let(gson::toJson) ?: "").toResponseBody("application/json".toMediaType()))
+            .build()
+    }
+
+    private fun responder(request: Request): Pair<Int, Any?> {
+        val ruta = request.url.encodedPath
+        val id = request.url.pathSegments.last().toLongOrNull()
+        return when ("${request.method} ${if (id == null) ruta else ruta.substringBeforeLast('/')}") {
+            "POST /api/usuarios/registro" -> 201 to registrar(request.leer())
+            "POST /api/usuarios/login" -> 200 to iniciarSesion(request.leer())
+            "GET /api/usuarios" -> 200 to usuarios
+            "GET /api/productos" -> if (id == null) 200 to productos else productoPorId(id)
+            "POST /api/productos" -> 201 to crearProducto(request.leer())
+            "PUT /api/productos" -> actualizarProducto(id, request.leer())
+            "DELETE /api/productos" -> {
+                productos.removeAll { it.id == id }
+                204 to null
+            }
+            "GET /api/ventas" -> 200 to ventas
+            "POST /api/ventas" -> 201 to registrarVenta(request.leer())
+            else -> 404 to null
+        }
+    }
+
+    private fun registrar(datos: RegistroRequest): UsuarioResponse =
+        UsuarioResponse(usuarios.size + 1L, datos.email, datos.nombre).also { usuarios.add(it) }
+
+    /** Acepta cualquier correo y contraseña. */
+    private fun iniciarSesion(datos: LoginRequest): LoginResponse {
+        val usuario = usuarios.find { it.email == datos.email }
+            ?: registrar(RegistroRequest(datos.email, datos.email.substringBefore('@'), datos.password))
+        return LoginResponse("Login exitoso", usuario)
+    }
+
+    private fun productoPorId(id: Long): Pair<Int, Any?> =
+        productos.find { it.id == id }?.let { 200 to it } ?: (404 to null)
+
+    /** Usa la hora como id: la app conserva los productos en el teléfono y así no se pisan al reabrirla. */
+    private fun crearProducto(datos: ProductoRequest): ProductoResponse =
+        datos.conId(System.currentTimeMillis() / 1000).also { productos.add(it) }
+
+    private fun actualizarProducto(id: Long?, datos: ProductoRequest): Pair<Int, Any?> {
+        val posicion = productos.indexOfFirst { it.id == id }
+        if (posicion < 0) return 404 to null
+        productos[posicion] = datos.conId(productos[posicion].id)
+        return 200 to productos[posicion]
+    }
+
+    private fun registrarVenta(datos: VentaRequest): VentaResponse {
+        val detalles = datos.detalles.mapIndexed { i, d ->
+            DetalleVentaResponse(
+                id = i + 1L,
+                idProducto = d.idProducto,
+                cantidad = d.cantidad,
+                precioUnitario = d.precio,
+                subtotal = d.precio * d.cantidad
+            )
+        }
+        val venta = VentaResponse(
+            id = ventas.size + 1L,
+            idUsuario = datos.idUsuario,
+            fechaVenta = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date()),
+            total = detalles.sumOf { it.subtotal ?: 0.0 },
+            estado = "COMPLETADA",
+            detalles = detalles
+        )
+        ventas.add(venta)
+        return venta
+    }
+
+    private fun ProductoRequest.conId(id: Long) =
+        ProductoResponse(id, nombre, descripcion, precio, idCategoria, stock, imagenUri)
+
+    private inline fun <reified T> Request.leer(): T {
+        val buffer = Buffer()
+        body?.writeTo(buffer)
+        return gson.fromJson(buffer.readUtf8(), T::class.java)
+    }
+}

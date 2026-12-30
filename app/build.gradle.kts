@@ -17,6 +17,7 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("boolean", "DEMO", "false")
     }
 
     compileOptions {
@@ -30,6 +31,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     composeOptions {
         kotlinCompilerExtensionVersion = libs.versions.composeCompiler.get()
@@ -65,6 +67,15 @@ android {
         getByName("debug") {
             isMinifyEnabled = false
             isDebuggable = true
+        }
+        // Versión para probar la app sin servidor: los datos son de ejemplo.
+        // Se instala aparte, junto a la versión normal.
+        create("demo") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+            matchingFallbacks += "debug"
+            buildConfigField("boolean", "DEMO", "true")
         }
         getByName("release") {
             isMinifyEnabled = true
