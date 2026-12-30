@@ -16,8 +16,10 @@ import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.mensajeDeError
 import com.example.inventario.network.models.VentaResponse
+import com.example.inventario.ui.components.formatPrecio
+import com.example.inventario.ui.components.coloresTarjeta
+import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.BottomNavigationBar
-import com.example.inventario.ui.components.CoffeeBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -74,28 +76,13 @@ fun VentasScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        "Mis Ventas",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = Color.White
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = Color.White
-                )
-            )
+            BarraSuperior("Mis pedidos", onVolver = { navController.popBackStack() })
         },
         bottomBar = {
             BottomNavigationBar(navController)
         }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            CoffeeBackground()
-            
             Column(
                 modifier = Modifier
                     .padding(innerPadding)
@@ -140,13 +127,13 @@ fun VentasScreen(navController: NavController) {
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             Text(
-                                "No hay ventas registradas",
+                                "Aún no tienes pedidos",
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                "Las ventas aparecerán aquí después de realizar compras",
+                                "Aquí verás tus compras",
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -154,9 +141,8 @@ fun VentasScreen(navController: NavController) {
                     }
                 } else {
                     LazyColumn(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(16.dp),
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(ventas) { venta ->
@@ -173,10 +159,7 @@ fun VentasScreen(navController: NavController) {
 fun VentaCard(venta: VentaResponse) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = coloresTarjeta(),
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(
@@ -190,7 +173,7 @@ fun VentaCard(venta: VentaResponse) {
             ) {
                 Column {
                     Text(
-                        text = "Venta #${venta.id}",
+                        text = "Pedido #${venta.id}",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -202,14 +185,14 @@ fun VentaCard(venta: VentaResponse) {
                     )
                 }
                 Text(
-                    text = "$${venta.total.toInt()}",
+                    text = formatPrecio(venta.total),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
             
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
             
             // Detalles de la venta
             venta.detalles?.forEach { detalle ->
@@ -228,7 +211,7 @@ fun VentaCard(venta: VentaResponse) {
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "$${subtotal.toInt()}",
+                        text = formatPrecio(subtotal),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
@@ -247,7 +230,7 @@ fun VentaCard(venta: VentaResponse) {
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = if (envio > 0) "$${envio.toInt()}" else "Gratis",
+                        text = if (envio > 0) formatPrecio(envio) else "Gratis",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface

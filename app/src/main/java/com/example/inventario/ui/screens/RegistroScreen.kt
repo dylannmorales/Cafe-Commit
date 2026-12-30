@@ -3,10 +3,10 @@ package com.example.inventario.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.models.RegistroRequest
+import com.example.inventario.ui.components.BotonPrincipal
+import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.LogoConNombre
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -43,28 +45,7 @@ fun RegistroScreen(navController: NavController) {
     
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        "Registro", 
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ) 
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = Color.White
-                ),
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Volver",
-                            tint = Color.White
-                        )
-                    }
-                }
-            )
+            BarraSuperior("Crear cuenta", onVolver = { navController.popBackStack() })
         }
     ) { innerPadding ->
         Column(
@@ -127,6 +108,7 @@ fun RegistroScreen(navController: NavController) {
                     errorMessage = null
                 },
                 label = { Text("Nombre completo") },
+                singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
@@ -147,6 +129,8 @@ fun RegistroScreen(navController: NavController) {
                     errorMessage = null
                 },
                 label = { Text("Correo electrónico") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
@@ -169,6 +153,8 @@ fun RegistroScreen(navController: NavController) {
                 },
                 label = { Text("Contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
@@ -190,6 +176,8 @@ fun RegistroScreen(navController: NavController) {
                 },
                 label = { Text("Confirmar contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 24.dp),
@@ -202,7 +190,7 @@ fun RegistroScreen(navController: NavController) {
             )
             
             // Register button
-            Button(
+            BotonPrincipal(
                 onClick = {
                     errorMessage = null
                     successMessage = null
@@ -259,7 +247,7 @@ fun RegistroScreen(navController: NavController) {
                     }
                     
                     if (hasErrors) {
-                        return@Button
+                        return@BotonPrincipal
                     }
                     
                     isLoading = true
@@ -312,28 +300,10 @@ fun RegistroScreen(navController: NavController) {
                         }
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .padding(bottom = 16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(12.dp),
-                enabled = !isLoading
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = Color.White
-                    )
-                } else {
-                    Text(
-                        "Registrarse",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-            }
+                texto = "Registrarse",
+                cargando = isLoading,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
             
             // Link para volver al login
             TextButton(

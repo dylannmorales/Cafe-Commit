@@ -1,299 +1,146 @@
 package com.example.inventario.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
-import com.example.inventario.R
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.example.inventario.ui.nav.Routes
+import com.example.inventario.R
+import com.example.inventario.ui.components.BarraSuperior
+import com.example.inventario.ui.components.BotonPrincipal
+import com.example.inventario.ui.components.BotonSecundario
 import com.example.inventario.ui.components.BottomNavigationBar
-import com.example.inventario.ui.components.CoffeeBackground
 import com.example.inventario.ui.components.LogoAnimado
+import com.example.inventario.ui.nav.Routes
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InicioScreen(navController: NavController) {
+    var busqueda by remember { mutableStateOf("") }
+
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        "Café Commit", 
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = Color.White
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = Color.White
-                )
-            )
-        },
-        bottomBar = {
-            BottomNavigationBar(navController)
-        }
+        topBar = { BarraSuperior("Café Commit") },
+        bottomBar = { BottomNavigationBar(navController) }
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Fondo minimalista
-            CoffeeBackground()
-            
-            // Contenido
-            LazyColumn(
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            OutlinedTextField(
+                value = busqueda,
+                onValueChange = { busqueda = it },
+                placeholder = { Text("Buscar productos...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = { navController.navigate(Routes.productos(buscar = busqueda.trim())) }
+                ),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            )
+
+            // Banner
+            Column(
                 modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .background(colorResource(R.color.marca), RoundedCornerShape(16.dp))
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-            // Barra de búsqueda
-            item {
-                OutlinedTextField(
-                    value = "",
-                    onValueChange = {},
-                    placeholder = { Text("Buscar productos...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar", tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                    )
-                )
-            }
-            
-            // Banner con el logo animado
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        LogoAnimado(size = 110)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            "¡Donde el código se compila con café!",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-                }
-            }
-            
-            // Categorías
-            item {
+                LogoAnimado(size = 110)
                 Text(
-                    "Categorías",
-                    fontSize = 18.sp,
+                    "¡Donde el código se compila con café!",
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(16.dp),
-                    color = Color(0xFF2D1B1A) // DarkBrown para mejor contraste con el fondo beige
+                    textAlign = TextAlign.Center,
+                    color = colorResource(R.color.logo_fondo)
                 )
             }
-            
-            item {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp)
-                ) {
-                    items(listOf(
-                        "Café" to R.drawable.cafe_kotlin,
-                        "Té" to R.drawable.tecompiler,
-                        "Postres" to R.drawable.tortabinary,
-                        "Snacks" to R.drawable.croissantdebug
-                    )) { (categoria, imagen) ->
-                        Card(
-                            modifier = Modifier
-                                .width(120.dp)
-                                .height(100.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                // Imagen de fondo
-                                Image(
-                                    painter = painterResource(id = imagen),
-                                    contentDescription = categoria,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(RoundedCornerShape(12.dp)),
-                                    contentScale = ContentScale.Crop,
-                                    alpha = 0.7f
-                                )
-                                // Overlay oscuro para legibilidad
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                colors = listOf(
-                                                    Color.Transparent,
-                                                    Color.Black.copy(alpha = 0.5f)
-                                                )
-                                            )
-                                        )
-                                )
-                                // Texto
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(8.dp),
-                                    contentAlignment = Alignment.BottomCenter
-                                ) {
-                                    Text(
-                                        categoria,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        fontSize = 14.sp
-                                    )
-                                }
-                            }
-                        }
+
+            Titulo("Categorías")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "Café" to R.drawable.cafe_kotlin,
+                    "Té" to R.drawable.tecompiler,
+                    "Postres" to R.drawable.tortabinary,
+                    "Snacks" to R.drawable.croissantdebug
+                ).forEach { (categoria, imagen) ->
+                    TarjetaFoto(categoria, imagen, Modifier.weight(1f).height(96.dp)) {
+                        navController.navigate(Routes.productos(categoria = categoria))
                     }
                 }
             }
-            
-            // Productos destacados
-            item {
-                Text(
-                    "Destacados",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(16.dp),
-                    color = Color(0xFF2D1B1A) // DarkBrown para mejor contraste con el fondo beige
-                )
-            }
-            
-            item {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp)
-                ) {
-                    items(listOf(
-                        "Café Kotlin" to R.drawable.cafe_kotlin,
-                        "Té Compiler" to R.drawable.tecompiler
-                    )) { (producto, imagen) ->
-                        Card(
-                            modifier = Modifier
-                                .width(160.dp)
-                                .height(120.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                // Imagen del producto
-                                Image(
-                                    painter = painterResource(id = imagen),
-                                    contentDescription = producto,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(RoundedCornerShape(12.dp)),
-                                    contentScale = ContentScale.Crop,
-                                    alpha = 0.8f
-                                )
-                                // Overlay oscuro para legibilidad
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                colors = listOf(
-                                                    Color.Transparent,
-                                                    Color.Black.copy(alpha = 0.6f)
-                                                )
-                                            )
-                                        )
-                                )
-                                // Texto
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(12.dp),
-                                    contentAlignment = Alignment.BottomStart
-                                ) {
-                                    Text(
-                                        producto,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        fontSize = 15.sp
-                                    )
-                                }
-                            }
-                        }
+
+            Titulo("Destacados")
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(
+                    "Café Kotlin" to R.drawable.cafe_kotlin,
+                    "Té Compiler" to R.drawable.tecompiler
+                ).forEach { (producto, imagen) ->
+                    TarjetaFoto(producto, imagen, Modifier.weight(1f).height(128.dp)) {
+                        navController.navigate(Routes.productos(buscar = producto))
                     }
                 }
             }
-            
-            // Botones de navegación
-            item {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Button(
-                        onClick = { navController.navigate(Routes.PRODUCTOS) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Text("Ver Productos", color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                    
-                    Button(
-                        onClick = { navController.navigate(Routes.CARRITO) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Text("Mi Carrito", color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                    
-                    Button(
-                        onClick = { navController.navigate(Routes.VENTAS) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF2D1B1A), // DarkBrown más oscuro para mejor contraste
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Text("Mis Ventas", color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            }
+
+            BotonPrincipal("Ver productos", onClick = { navController.navigate(Routes.PRODUCTOS) })
+            BotonSecundario("Mis pedidos", onClick = { navController.navigate(Routes.VENTAS) })
+        }
+    }
+}
+
+@Composable
+private fun Titulo(texto: String) {
+    Text(texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+}
+
+/** Foto con el nombre centrado abajo, sobre un degradado que lo mantiene legible. */
+@Composable
+private fun TarjetaFoto(nombre: String, @DrawableRes imagen: Int, modifier: Modifier, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = modifier) {
+        Box(contentAlignment = Alignment.BottomCenter) {
+            Image(
+                painter = painterResource(imagen),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            Text(
+                nombre,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
+                    .padding(top = 24.dp, bottom = 8.dp)
+            )
         }
     }
 }

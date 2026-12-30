@@ -3,7 +3,11 @@ package com.example.inventario.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +27,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import com.example.inventario.ui.ProductoViewModel
+import com.example.inventario.ui.components.coloresTarjeta
+import com.example.inventario.ui.components.BotonSecundario
+import com.example.inventario.ui.components.BotonPrincipal
+import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.nav.Routes
 
@@ -60,19 +68,7 @@ fun AgregarProductoScreen(navController: NavController) {
     
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        "Agregar producto", 
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ) 
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = Color.White
-                )
-            )
+            BarraSuperior("Agregar producto", onVolver = { navController.popBackStack() })
         },
         bottomBar = {
             BottomNavigationBar(navController)
@@ -83,8 +79,8 @@ fun AgregarProductoScreen(navController: NavController) {
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 16.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
             OutlinedTextField(
@@ -92,8 +88,7 @@ fun AgregarProductoScreen(navController: NavController) {
                 onValueChange = { nombre = it },
                 label = { Text("Nombre *") },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                isError = nombre.isEmpty()
+                shape = RoundedCornerShape(12.dp)
             )
             
             OutlinedTextField(
@@ -109,15 +104,18 @@ fun AgregarProductoScreen(navController: NavController) {
                 value = precio,
                 onValueChange = { precio = it },
                 label = { Text("Precio *") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                isError = precio.isEmpty()
+                shape = RoundedCornerShape(12.dp)
             )
             
             OutlinedTextField(
                 value = stock,
                 onValueChange = { stock = it },
                 label = { Text("Stock") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             )
@@ -133,7 +131,7 @@ fun AgregarProductoScreen(navController: NavController) {
                     readOnly = true,
                     value = categoria.ifEmpty { "Seleccionar categoría" },
                     onValueChange = {},
-                    label = { Text("Categoría (Dropdown)") },
+                    label = { Text("Categoría") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -167,7 +165,7 @@ fun AgregarProductoScreen(navController: NavController) {
                     .clickable { 
                         pickImageLauncher.launch(arrayOf("image/*"))
                     },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                colors = coloresTarjeta()
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -206,19 +204,9 @@ fun AgregarProductoScreen(navController: NavController) {
                 }
             }
             
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-            
-            // Botones fijos en la parte inferior (fuera del Column scrollable)
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 80.dp), // Espacio para la barra de navegación
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Button(
+                BotonPrincipal(
+                    texto = "Guardar",
+                    enabled = nombre.isNotBlank() && precio.isNotBlank() && categoria.isNotBlank(),
                     onClick = {
                         // Mapear nombre de categoría a ID que espera el servidor (1-4)
                         val idCategoria = when (categoriaNombre) {
@@ -240,41 +228,9 @@ fun AgregarProductoScreen(navController: NavController) {
                             )
                             navController.popBackStack()
                         }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF2D1B1A),
-                        contentColor = Color.White
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    enabled = nombre.isNotBlank() && precio.isNotBlank() && categoria.isNotBlank()
-                ) {
-                    Text(
-                        "Guardar",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    )
-                }
-                
-                OutlinedButton(
-                    onClick = { navController.popBackStack() },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = Color(0xFF2D1B1A)
-                    )
-                ) {
-                    Text(
-                        "Cancelar",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    )
-                }
+                    }
+                )
+                BotonSecundario("Cancelar", onClick = { navController.popBackStack() })
             }
         }
     }

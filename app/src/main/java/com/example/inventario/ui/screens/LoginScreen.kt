@@ -3,8 +3,10 @@ package com.example.inventario.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +18,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.models.LoginRequest
+import com.example.inventario.ui.components.BotonPrincipal
+import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.LogoConNombre
 import com.example.inventario.utils.SessionManager
 import kotlinx.coroutines.Dispatchers
@@ -41,19 +45,7 @@ fun LoginScreen(navController: NavController) {
     
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        "Login", 
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    ) 
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = Color.White
-                )
-            )
+            BarraSuperior("Iniciar sesión")
         }
     ) { innerPadding ->
         Column(
@@ -98,6 +90,8 @@ fun LoginScreen(navController: NavController) {
                     errorMessage = null
                 },
                 label = { Text("Correo") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
@@ -119,6 +113,8 @@ fun LoginScreen(navController: NavController) {
                 },
                 label = { Text("Contraseña") },
                 visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
@@ -147,7 +143,7 @@ fun LoginScreen(navController: NavController) {
             }
             
             // Login button
-            Button(
+            BotonPrincipal(
                 onClick = {
                     errorMessage = null
                     emailError = null
@@ -174,7 +170,7 @@ fun LoginScreen(navController: NavController) {
                     }
                     
                     if (hasErrors) {
-                        return@Button
+                        return@BotonPrincipal
                     }
                     
                     isLoading = true
@@ -242,57 +238,17 @@ fun LoginScreen(navController: NavController) {
                         }
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .padding(bottom = 16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(12.dp),
-                enabled = !isLoading
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = Color.White
-                    )
-                } else {
-                    Text(
-                        "Ingresar",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-            }
+                texto = "Ingresar",
+                cargando = isLoading,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
             
-            // Links row: Olvidaste contraseña y Registrarte
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = { /* TODO: Implementar recuperación de contraseña */ }
-                ) {
-                    Text(
-                        "¿Olvidaste tu contraseña?",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp
-                    )
-                }
-                
-                TextButton(
-                    onClick = { navController.navigate("registro") }
-                ) {
-                    Text(
-                        "Registrarte",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            // Enlaces
+            TextButton(onClick = { navController.navigate("registro") }) {
+                Text("¿No tienes cuenta? Regístrate", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+            TextButton(onClick = { /* TODO: Implementar recuperación de contraseña */ }) {
+                Text("¿Olvidaste tu contraseña?", fontSize = 14.sp)
             }
         }
     }

@@ -1,3 +1,5 @@
 <resources>
     <color name="logo_fondo">#F5E6D3</color>
+    <color name="marca">#4A2C2A</color>
+    <color name="marca_oscura">#2D1B1A</color>
 </resources>
