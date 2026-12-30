@@ -7,6 +7,8 @@ import com.example.inventario.network.models.VentaRequest
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -108,5 +110,19 @@ class ApiServiceTest {
         assertEquals("/api/productos", servidor.takeRequest().path)
         assertEquals("Café Kotlin", producto.nombre)
         assertNull(producto.stock)
+    }
+
+    @Test
+    fun `la foto se envia como JPEG y devuelve su ruta`() = runBlocking {
+        responder(201, """{"imagenUri":"/api/productos/fotos/abc"}""")
+
+        val respuesta = retrofit.create(ProductoApiService::class.java)
+            .subirFoto(byteArrayOf(1, 2, 3).toRequestBody("image/jpeg".toMediaType()))
+
+        val peticion = servidor.takeRequest()
+        assertEquals("POST /api/productos/fotos", "${peticion.method} ${peticion.path}")
+        assertEquals("image/jpeg", peticion.getHeader("Content-Type"))
+        assertEquals(3L, peticion.bodySize)
+        assertEquals("/api/productos/fotos/abc", respuesta.body()?.imagenUri)
     }
 }

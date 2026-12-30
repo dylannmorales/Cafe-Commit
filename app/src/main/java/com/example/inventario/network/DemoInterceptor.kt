@@ -19,6 +19,7 @@ import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 /**
  * Responde como los microservicios, pero con datos de ejemplo guardados en el teléfono.
@@ -61,6 +62,7 @@ class DemoInterceptor : Interceptor {
         // Espera breve para que se vean los indicadores de carga, como con un servidor real
         Thread.sleep(300)
         val request = chain.request()
+        if (request.url.encodedPath.startsWith(RUTA_FOTOS)) return enviarFoto(request)
         val (codigo, cuerpo) = synchronized(this) {
             val actuales = datos ?: leerDatos().also { datos = it }
             responder(request, actuales)
@@ -72,6 +74,33 @@ class DemoInterceptor : Interceptor {
             .message("Demo")
             .body((cuerpo?.let(gson::toJson) ?: "").toResponseBody("application/json".toMediaType()))
             .build()
+    }
+
+    /** Las fotos que sube el administrador quedan en el teléfono, junto a los demás datos. */
+    private fun carpetaFotos(): File? = archivo?.resolveSibling("fotos")
+
+    private fun enviarFoto(request: Request): Response {
+        val foto = carpetaFotos()?.resolve(request.url.pathSegments.last())?.takeIf { it.isFile }
+        return Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(if (foto == null) 404 else 200)
+            .message("Demo")
+            .body((foto?.readBytes() ?: ByteArray(0)).toResponseBody("image/jpeg".toMediaType()))
+            .build()
+    }
+
+    private fun subirFoto(request: Request): Pair<Int, Any?> {
+        val carpeta = carpetaFotos() ?: return 503 to ErrorResponse("La demo no puede guardar fotos")
+        carpeta.mkdirs()
+        val foto = carpeta.resolve("${UUID.randomUUID()}.jpg")
+        foto.outputStream().use { salida -> Buffer().also { request.body?.writeTo(it) }.writeTo(salida) }
+        return 201 to FotoResponse(RUTA_FOTOS + foto.name)
+    }
+
+    private fun borrarFotosSinUso(productos: List<ProductoResponse>) {
+        val enUso = productos.mapNotNull { it.imagenUri?.substringAfterLast('/') }.toSet()
+        carpetaFotos()?.listFiles()?.filter { it.name !in enUso }?.forEach { it.delete() }
     }
 
     private fun leerDatos(): Datos {
@@ -94,6 +123,7 @@ class DemoInterceptor : Interceptor {
     }
 
     private fun guardar(nuevos: Datos) {
+        if (nuevos.productos != datos?.productos) borrarFotosSinUso(nuevos.productos)
         datos = nuevos
         archivo?.writeText(gson.toJson(nuevos))
     }
@@ -125,6 +155,7 @@ class DemoInterceptor : Interceptor {
         return when (accion) {
             "GET /api/ventas/todas" -> 200 to d.ventas.map(::alDia)
             "PUT /api/ventas/{id}/estado" -> cambiarEstado(id, request.leer(), d)
+            "POST /api/productos/fotos" -> subirFoto(request)
             "POST /api/productos" -> {
                 // La hora como id: así no se pisa con los productos del menú
                 val nuevo = request.leer<ProductoRequest>().conId(System.currentTimeMillis() / 1000)

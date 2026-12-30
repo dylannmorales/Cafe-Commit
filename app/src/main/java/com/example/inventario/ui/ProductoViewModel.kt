@@ -1,6 +1,7 @@
 package com.example.inventario.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.inventario.data.AppDatabase
@@ -11,10 +12,13 @@ import com.example.inventario.network.mensajeDeConexion
 import com.example.inventario.network.mensajeDeError
 import com.example.inventario.network.models.ProductoRequest
 import com.example.inventario.network.models.ProductoResponse
+import com.example.inventario.network.prepararFoto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.text.Normalizer
 
 fun nombreDeCategoria(idCategoria: Int): String = CATEGORIAS.getOrElse(idCategoria - 1) { "Otros" }
@@ -57,9 +61,19 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
         }
     }
 
-    /** Crea el producto o, si [id] ya existe en el servidor, lo cambia. [alTerminar] recibe el error, si hubo. */
-    fun guardar(id: Int?, producto: ProductoRequest, alTerminar: (error: String?) -> Unit) = cambiar(alTerminar) {
+    /**
+     * Crea el producto o, si [id] ya existe en el servidor, lo cambia. Si se eligió una [foto] del teléfono,
+     * la sube antes. [alTerminar] recibe el error, si hubo.
+     */
+    fun guardar(id: Int?, datos: ProductoRequest, foto: Uri?, alTerminar: (error: String?) -> Unit) = cambiar(alTerminar) {
         val api = RetrofitClient.productoApiService
+        var producto = datos
+        if (foto != null) {
+            val jpeg = prepararFoto(getApplication(), foto) ?: return@cambiar "No se pudo leer la foto. Elige otra."
+            val subida = api.subirFoto(jpeg.toRequestBody("image/jpeg".toMediaType()))
+            val imagenUri = subida.body()?.imagenUri ?: return@cambiar subida.mensajeDeError("No se pudo subir la foto")
+            producto = datos.copy(imagenUri = imagenUri)
+        }
         val respuesta = if (id != null && id > 0) api.actualizarProducto(id.toLong(), producto) else api.crearProducto(producto)
         val guardado = respuesta.body()
         if (!respuesta.isSuccessful || guardado == null) {

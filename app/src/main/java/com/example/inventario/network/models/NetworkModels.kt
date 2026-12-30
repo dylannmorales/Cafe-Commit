@@ -33,6 +33,8 @@ data class ProductoRequest(
     val imagenUri: String? = null
 )
 
+data class FotoResponse(val imagenUri: String)
+
 data class ProductoResponse(
     val id: Long,
     val nombre: String,

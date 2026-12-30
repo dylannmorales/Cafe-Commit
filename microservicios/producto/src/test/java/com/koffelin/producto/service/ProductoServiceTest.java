@@ -27,6 +27,9 @@ class ProductoServiceTest {
     @Mock
     private ProductoRepository repository;
 
+    @Mock
+    private FotoService fotos;
+
     @InjectMocks
     private ProductoService service;
 

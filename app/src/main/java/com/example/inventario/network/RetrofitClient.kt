@@ -12,7 +12,8 @@ object RetrofitClient {
     @Volatile
     var token: String? = null
 
-    private val okHttpClient = OkHttpClient.Builder()
+    /** También descarga las fotos: así la demo responde por ellas igual que por los datos. */
+    val okHttpClient = OkHttpClient.Builder()
         .addInterceptor { chain ->
             val peticion = chain.request().newBuilder().apply {
                 token?.let { header("Authorization", "Bearer $it") }
