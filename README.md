@@ -6,6 +6,21 @@ Es un proyecto de portafolio: el local, los contactos y los productos son de eje
 
 **Para probarla en un teléfono Android**, descarga `cafe-commit-demo.apk` desde [Releases](https://github.com/dylannmorales/Cafe-Commit/releases/tag/pruebas). Funciona sin servidor: en el inicio de sesión, **Probar como cliente** y **Probar como administrador** entran sin escribir nada.
 
+<p align="center">
+  <img src="docs/imagenes/pedido.gif" width="300" alt="Un pedido completo: elegir un cappuccino, personalizarlo, confirmar y seguir su estado">
+</p>
+<p align="center">Un pedido completo en la demo. La espera entre un estado y otro está recortada.</p>
+
+## Pantallas
+
+| Inicio | Personalizar | Carrito |
+|:---:|:---:|:---:|
+| <img src="docs/imagenes/inicio.png" width="240" alt="Inicio con puntos, categorías y favoritos de la casa"> | <img src="docs/imagenes/personalizar.png" width="240" alt="Cappuccino con tamaño, leche y extras a elección"> | <img src="docs/imagenes/carrito.png" width="240" alt="Carrito con dos productos y la hora de retiro"> |
+| **Seguimiento** | **Administrador** | **Modo oscuro** |
+| <img src="docs/imagenes/pedidos.png" width="240" alt="Pedido en preparación visto por el cliente"> | <img src="docs/imagenes/admin-pedidos.png" width="240" alt="El mismo pedido visto por el administrador, con el botón para avanzarlo"> | <img src="docs/imagenes/menu-oscuro.png" width="240" alt="Menú en modo oscuro"> |
+
+Las fotos de los productos son de uso libre; sus autores están en [docs/fotos.md](docs/fotos.md).
+
 ## Funciones
 
 **Cliente**
@@ -53,8 +68,19 @@ microservicios/
 ├── usuarios/    Cuentas, sesiones y roles
 ├── producto/    Menú y stock
 └── venta/       Pedidos, estados y puntos
-docs/            Pruebas y origen de las fotos
+docs/            Decisiones, pruebas, imágenes y origen de las fotos
 ```
+
+## Decisiones
+
+- **El servidor calcula el cobro.** Una app se puede modificar, así que el teléfono solo dice qué se pide, no cuánto cuesta.
+- **El stock se descuenta en una sola instrucción.** Así dos personas no pueden comprar la última unidad a la vez.
+- **El menú se ve sin cuenta.** La sesión se pide al confirmar, para no perder a quien solo quiere mirar.
+- **Las sesiones se guardan en la base, no en un JWT.** Permite cerrarlas todas al cambiar la contraseña, a cambio de una consulta más.
+- **Los puntos se ganan al empezar la preparación.** Si no, se podrían gastar y después cancelar la compra que los dio.
+- **La demo funciona sin servidor.** Cualquiera puede probarla en un minuto.
+
+Los motivos completos, lo que se perdió con cada elección y lo que falta están en [docs/decisiones.md](docs/decisiones.md).
 
 ## Pruebas
 
