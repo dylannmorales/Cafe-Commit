@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.example.inventario.ui.CarritoManager
@@ -35,12 +36,13 @@ class CarritoScreenTest {
 
     @Test
     fun `aumentar la cantidad actualiza el resumen y el envio pasa a gratis`() {
-        compose.onNodeWithText("\$2.000").assertIsDisplayed()
-        compose.onNodeWithText("\$8.000").assertIsDisplayed()
+        compose.onNodeWithText("Envío").performClick()
+        compose.onNodeWithText("\$2.000").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("\$8.000").performScrollTo().assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Aumentar").performClick()
 
-        compose.onNodeWithText("Gratis").assertIsDisplayed()
+        compose.onNodeWithText("Gratis").performScrollTo().assertIsDisplayed()
         assertEquals(2, items.single().cantidad)
     }
 
@@ -56,12 +58,12 @@ class CarritoScreenTest {
         compose.onNodeWithContentDescription("Eliminar").performClick()
 
         assertTrue(items.isEmpty())
-        compose.onNodeWithText("Pagar").assertDoesNotExist()
+        compose.onNodeWithText("Confirmar pedido", substring = true).assertDoesNotExist()
     }
 
     @Test
     fun `sin iniciar sesion no se puede pagar y el carrito se conserva`() {
-        compose.onNodeWithText("Pagar").performClick()
+        compose.onNodeWithText("Confirmar pedido", substring = true).performClick()
 
         compose.onNodeWithText("Debes iniciar sesión para realizar una compra").assertIsDisplayed()
         assertEquals(1, items.size)

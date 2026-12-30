@@ -1,0 +1,84 @@
+package com.example.inventario.network
+
+import com.example.inventario.network.models.*
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+
+/** Recorre la demo como lo haría un cliente, incluido cerrar y volver a abrir la app. */
+class DemoInterceptorTest {
+
+    @get:Rule
+    val carpeta = TemporaryFolder()
+    private var token: String? = null
+    private lateinit var retrofit: Retrofit
+
+    @Before
+    fun abrirApp() {
+        DemoInterceptor.archivo = carpeta.root.resolve("demo.json")
+        val http = OkHttpClient.Builder()
+            .addInterceptor { it.proceed(it.request().newBuilder().apply { token?.let { t -> header("Authorization", "Bearer $t") } }.build()) }
+            .addInterceptor(DemoInterceptor()).build()
+        retrofit = Retrofit.Builder().baseUrl("http://demo/").client(http).addConverterFactory(GsonConverterFactory.create()).build()
+    }
+
+    @After
+    fun olvidarArchivo() { DemoInterceptor.archivo = null }
+
+    private val usuarios get() = retrofit.create(UsuarioApiService::class.java)
+    private val productos get() = retrofit.create(ProductoApiService::class.java)
+    private val ventas get() = retrofit.create(VentaApiService::class.java)
+
+    private suspend fun entrar(datos: LoginRequest) { token = usuarios.login(datos).body()!!.token }
+
+    private suspend fun comprar(cantidad: Int, opciones: List<String>? = null, puntos: Boolean = false) =
+        ventas.registrarVenta(VentaRequest(listOf(DetalleVentaRequest(4, cantidad, opciones)), EntregaRequest("RETIRO", 20), puntos))
+
+    @Test
+    fun `el pedido, el stock y los puntos se conservan al reabrir la app`() = runBlocking {
+        entrar(DemoInterceptor.CLIENTE)
+        val stock = productos.getProductoById(4).body()!!.stock!!
+        val venta = comprar(3, listOf("GRANDE", "AVENA")).body()!!
+        assertEquals(13800.0, venta.total, 0.0)
+
+        abrirApp()
+
+        assertEquals(stock - 3, productos.getProductoById(4).body()!!.stock)
+        assertEquals(listOf(venta.id), ventas.getVentas().body()!!.map { it.id })
+        assertEquals(138, ventas.getPuntos().body()!!.disponibles)
+    }
+
+    @Test
+    fun `canjear puntos descuenta y sin puntos se rechaza`() = runBlocking {
+        entrar(DemoInterceptor.CLIENTE)
+        assertEquals("No tienes puntos suficientes", comprar(1, puntos = true).mensajeDeError(""))
+
+        comprar(4)
+        assertEquals(2100.0, comprar(1, puntos = true).body()!!.total, 0.0)
+        assertEquals(124 - 100 + 21, ventas.getPuntos().body()!!.disponibles)
+    }
+
+    @Test
+    fun `una clave equivocada no entra y cada persona ve solo sus pedidos`() = runBlocking {
+        assertEquals(401, usuarios.login(LoginRequest(DemoInterceptor.CLIENTE.email, "otra")).code())
+        entrar(DemoInterceptor.CLIENTE)
+        val pedido = comprar(1).body()!!
+        assertEquals(403, ventas.getTodas().code())
+
+        usuarios.registrarUsuario(RegistroRequest("ana@example.com", "Ana", "secreta"))
+        entrar(LoginRequest("ana@example.com", "secreta"))
+        assertTrue(ventas.getVentas().body()!!.isEmpty())
+
+        entrar(DemoInterceptor.ADMIN)
+        ventas.cambiarEstado(pedido.id, CambioEstadoRequest("ENTREGADO"))
+        assertEquals("ENTREGADO", ventas.getTodas().body()!!.single().estado)
+    }
+}

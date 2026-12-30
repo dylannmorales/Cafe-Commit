@@ -1,0 +1,74 @@
+package com.example.inventario.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import com.example.inventario.ui.CarritoManager
+import com.example.inventario.ui.Cobro
+import com.example.inventario.ui.PedidosViewModel
+import com.example.inventario.ui.components.*
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.utils.SessionManager
+
+@Composable
+fun CuentaScreen(navController: NavController) {
+    val vm: PedidosViewModel = viewModel()
+    val context = LocalContext.current
+    val sesion = remember { SessionManager.getInstance(context) }
+    LaunchedEffect(Unit) { vm.cargarPuntos() }
+
+    Scaffold(
+        topBar = { BarraSuperior("Mi cuenta") },
+        bottomBar = { BottomNavigationBar(navController) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier.padding(innerPadding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column {
+                Text(sesion.getUserName().orEmpty(), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(sesion.getUserEmail().orEmpty(), fontSize = 14.sp)
+                if (vm.esAdmin) Text("Administrador", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+            }
+            vm.puntos?.let { TarjetaPuntos(it) }
+            BotonSecundario("Mis favoritos", onClick = {
+                navController.navigate(Routes.productos(categoria = CATEGORIA_FAVORITOS))
+            })
+            BotonSecundario("Nosotros y nuestro local", onClick = { navController.navigate(Routes.QUIENES_SOMOS) })
+            BotonSecundario("Cerrar sesión", onClick = {
+                sesion.logout()
+                CarritoManager.limpiarCarrito()
+                navController.navigate(Routes.LOGIN) { popUpTo(Routes.INICIO) { inclusive = true } }
+            })
+        }
+    }
+}
+
+/** Puntos acumulados y cuánto falta para el próximo descuento. */
+@Composable
+fun TarjetaPuntos(puntos: Int) {
+    val meta = Cobro.PUNTOS_POR_CANJE
+    Seccion("$puntos puntos") {
+        LinearProgressIndicator(
+            progress = { (puntos.toFloat() / meta).coerceIn(0f, 1f) },
+            trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            if (puntos >= meta) "Ya puedes descontar ${formatPrecio(Cobro.DESCUENTO_POR_CANJE)} en el carrito."
+            else "Te faltan ${meta - puntos} para un descuento de ${formatPrecio(Cobro.DESCUENTO_POR_CANJE)}. Ganas 1 punto por cada \$100.",
+            fontSize = 14.sp
+        )
+    }
+}

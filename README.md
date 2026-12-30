@@ -3,23 +3,21 @@
 ## 📱 Descripción
 Aplicación móvil desarrollada en Android Studio utilizando Jetpack Compose para Café Commit, una cafetería digital que une el mundo del café con el espíritu innovador de la programación. Inspirada en Kotlin, esta app combina la tradición cafetera con la tecnología moderna.
 
-## 🎯 Características Implementadas
+## 🎯 Qué se puede hacer
+**Como cliente**
+- Buscar y filtrar un menú de 20 productos, y guardar favoritos.
+- Personalizar las bebidas: tamaño, tipo de leche y extras, con el precio actualizado al momento.
+- Elegir retiro en el local, con la hora, o envío a domicilio.
+- Seguir el estado del pedido: recibido, en preparación, listo y entregado.
+- Repetir un pedido anterior con un toque.
+- Juntar puntos (1 por cada $100) y canjear 100 por un descuento de $1.000.
+- Ver el horario del local, si está abierto y cómo llegar.
 
-### ✅ Pantallas Implementadas
-1. **Inicio** - Pantalla principal con navegación y productos destacados
-2. **Login** - Formulario de inicio de sesión con branding Café Commit
-3. **Productos** - Lista de productos temáticos de programación (Café Kotlin, Té Compiler, etc.)
-4. **Agregar Producto** - Formulario para agregar nuevos productos con categorías actualizadas
-5. **Carrito** - Gestión del carrito con productos temáticos
-6. **Quiénes somos** - Historia de Café Commit y su filosofía código + café
+**Como administrador**
+- Agregar y eliminar productos.
+- Ver los pedidos de todos los clientes y avanzar su estado.
 
-### ✅ Funcionalidades
-- **Navegación**: Implementada con Navigation Compose
-- **Barra de navegación inferior**: Acceso rápido a las pantallas principales
-- **Diseño responsivo**: Interfaz adaptada para dispositivos móviles con tema Café Commit
-- **Formularios funcionales**: Validación básica en campos requeridos
-- **Carrito interactivo**: Gestión completa de productos temáticos de programación
-- **Branding único**: Identidad visual que combina café y programación
+El servidor calcula los precios, los puntos y el stock; la app nunca decide cuánto se cobra. No hay pagos reales.
 
 ## 🛠️ Tecnologías Utilizadas
 - **Kotlin** - Lenguaje de programación
@@ -28,34 +26,25 @@ Aplicación móvil desarrollada en Android Studio utilizando Jetpack Compose par
 - **Material Design 3** - Sistema de diseño
 - **Android Studio** - IDE de desarrollo
 
-## 📋 Estructura del Proyecto
+## 📋 Estructura del proyecto
 ```
 app/src/main/java/com/example/inventario/
-├── MainActivity.kt
-├── ui/
-│   ├── components/
-│   │   └── BottomNavigationBar.kt
-│   ├── nav/
-│   │   └── Nav.kt
-│   ├── screens/
-│   │   ├── InicioScreen.kt (HomeScreen.kt)
-│   │   ├── LoginScreen.kt
-│   │   ├── ProductosScreen.kt
-│   │   ├── AgregarProductoScreen.kt (ProductoForm.kt)
-│   │   ├── CarritoScreen.kt
-│   │   └── QuienesSomosScreen.kt
-│   └── Theme.kt
-└── data/
-    ├── entities/
-    ├── dao/
-    └── AppDatabase.kt
+├── data/        Base de datos local (Room)
+├── network/     Conexión con los servicios y servidor simulado de la demo
+├── ui/          Reglas de la app, navegación, componentes y pantallas
+└── utils/       Sesión y favoritos
+microservicios/
+├── usuarios/    Cuentas, sesiones y roles
+├── producto/    Menú y stock
+└── venta/       Pedidos, estados y puntos
+docs/            Pruebas y origen de las fotos
 ```
 
 ## 🚀 Cómo Ejecutar
 
 ### Probar la app en un teléfono, sin Android Studio
 GitHub Actions compila dos APK en cada push (pestaña **Actions**; los de `master` quedan también en **Releases**):
-- `cafe-commit-demo.apk`: funciona sin servidor, con datos de ejemplo. Acepta cualquier correo y una contraseña de 6 o más caracteres.
+- `cafe-commit-demo.apk`: funciona sin servidor. En la pantalla de inicio de sesión, **Probar como cliente** y **Probar como administrador** entran sin escribir nada. Los pedidos se guardan en el teléfono y avanzan solos hasta quedar listos, en menos de un minuto.
 - `cafe-commit-prueba.apk`: se conecta a los microservicios, como se explica abajo.
 
 ### Requisitos Previos
@@ -134,7 +123,7 @@ verificar-conexion.bat
 1. Abrir el proyecto en Android Studio
 2. Sincronizar las dependencias de Gradle
 3. Ejecutar en un emulador o dispositivo físico conectado a la misma red WiFi
-4. La aplicación iniciará en la pantalla de Inicio
+4. La aplicación pide iniciar sesión la primera vez
 
 ### 🔧 Solución de Problemas
 
@@ -148,14 +137,6 @@ verificar-conexion.bat
 - Ya está solucionado con `network_security_config.xml`
 - Si persiste, verifica que el archivo esté en `app/src/main/res/xml/`
 
-## 📱 Navegación
-- **Inicio**: Pantalla principal con productos destacados y categorías temáticas
-- **Login**: Acceso con branding Café Commit
-- **Productos**: Lista de productos con nombres de programación (Café Kotlin, Té Compiler, etc.)
-- **Agregar Producto**: Formulario para nuevos productos con categorías actualizadas
-- **Carrito**: Gestión del carrito con productos temáticos
-- **Quiénes somos**: Historia de Café Commit y filosofía código + café
-
 ## 🎨 Diseño
 La aplicación sigue los principios de Material Design 3 con:
 - Colores consistentes del tema
@@ -164,13 +145,8 @@ La aplicación sigue los principios de Material Design 3 con:
 - Navegación intuitiva
 - Feedback visual apropiado
 
-## 📝 Notas de Desarrollo
-- Los datos son simulados (no hay persistencia real)
-- La funcionalidad de login es simulada
-- El carrito mantiene estado durante la sesión
-- Todas las pantallas son completamente funcionales
-- Productos con nombres temáticos de programación
-- Branding único que combina café y tecnología
+## 📝 Alcance
+Es un proyecto de portafolio. El local, los datos de contacto y los productos son de ejemplo.
 
 ## ☕️ Filosofía Café Commit
 "Café Commit nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación. Más que una cafetería digital, Café Commit es un lugar donde las ideas se compilan con aroma y sabor. Porque cada línea de código merece una buena taza."

@@ -90,16 +90,16 @@ class VentaServiceTest {
         Long id = registrar(1L, new DetalleVenta(10L, 1, 1000.0)).getId();
         registrar(1L, new DetalleVenta(10L, 1, 1000.0));
 
-        service.actualizarEstadoVenta(id, "COMPLETADA");
+        service.actualizarEstadoVenta(id, "LISTO");
 
-        assertThat(service.obtenerVentasPorEstado("COMPLETADA")).extracting(Venta::getId).containsExactly(id);
+        assertThat(service.obtenerVentasPorEstado("LISTO")).extracting(Venta::getId).containsExactly(id);
         assertThat(service.obtenerVentasPorEstado("PENDIENTE")).hasSize(1);
     }
 
     @Test
     @DisplayName("Cambiar el estado de una venta que no existe falla")
     void estadoDeVentaInexistente() {
-        assertThatThrownBy(() -> service.actualizarEstadoVenta(999L, "COMPLETADA"))
+        assertThatThrownBy(() -> service.actualizarEstadoVenta(999L, "LISTO"))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessage("Venta no encontrada");
     }
@@ -130,5 +130,20 @@ class VentaServiceTest {
 
         detalle.setCantidad(3);
         assertThat(detalle.getSubtotal()).isEqualTo(4500.0);
+    }
+
+    @Test
+    @DisplayName("Los puntos disponibles son los ganados menos los usados, por persona")
+    void puntosDisponibles() {
+        assertThat(service.puntosDisponibles(1L)).isZero();
+        registrar(1L, new DetalleVenta(10L, 1, 12000.0));
+        registrar(2L, new DetalleVenta(10L, 1, 5000.0));
+        Venta canje = new Venta(1L, 0.0);
+        canje.setDetalles(List.of(new DetalleVenta(10L, 1, 3000.0)));
+        canje.setDescuento(1000.0);
+        canje.setPuntosUsados(100);
+        service.registrarVenta(canje);
+
+        assertThat(service.puntosDisponibles(1L)).isEqualTo(120 - 100 + 20);
     }
 }

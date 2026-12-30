@@ -15,6 +15,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** Categorías que crea la app, en el orden del menú. Sus ids son los mismos en el servidor. */
+val CATEGORIAS = listOf("Café", "Té", "Postres", "Snacks")
+
+fun nombreDeCategoria(idCategoria: Int): String = CATEGORIAS.getOrElse(idCategoria - 1) { "Otros" }
+
 class ProductoViewModel(app: Application): AndroidViewModel(app) {
     private val db = AppDatabase.getInstance(app)
     private val dao = db.productoDao()
@@ -31,7 +36,7 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
     // Los productos dependen de su categoría en la BD local, así que deben existir antes de sincronizar
     private suspend fun asegurarCategorias() = categoriasMutex.withLock {
         if (categoriaDao.getAll().first().isEmpty()) {
-            listOf("Café", "Té", "Postres", "Snacks").forEach {
+            CATEGORIAS.forEach {
                 categoriaDao.insert(Categoria(nombre = it))
             }
         }
@@ -46,6 +51,7 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
                     if (response.isSuccessful && response.body() != null) {
                         val productosServidor = response.body()!!
                         // Sincronizar con BD local
+                        dao.quitarAusentes(productosServidor.map { it.id.toInt() })
                         productosServidor.forEach { productoResponse ->
                             dao.upsert(
                                 Producto(

@@ -4,6 +4,8 @@ import com.koffelin.venta.entity.Venta;
 import com.koffelin.venta.producto.LineaCompra;
 import com.koffelin.venta.producto.SinStockException;
 import com.koffelin.venta.service.CompraService;
+import com.koffelin.venta.service.Entrega;
+import com.koffelin.venta.service.Estado;
 import com.koffelin.venta.service.VentaService;
 import com.koffelin.venta.sesion.SesionInterceptor;
 import org.slf4j.Logger;
@@ -16,8 +18,9 @@ import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
-/** Todas las rutas exigen sesión y trabajan solo con las ventas de quien la inició. */
+/** Todas las rutas exigen sesión. Cada persona ve solo sus ventas, salvo los administradores. */
 @RestController
 @RequestMapping("/api/ventas")
 @CrossOrigin(origins = "*")
@@ -36,7 +39,11 @@ public class VentaController {
             @RequestAttribute(SesionInterceptor.ID_USUARIO) Long idUsuario,
             @RequestBody VentaRequest request) {
         try {
-            Venta venta = compraService.comprar(idUsuario, request.detalles());
+            Venta venta = compraService.comprar(
+                    idUsuario,
+                    request.detalles(),
+                    request.entrega() == null ? Entrega.porDefecto() : request.entrega(),
+                    Boolean.TRUE.equals(request.usarPuntos()));
             return ResponseEntity.status(HttpStatus.CREATED).body(venta);
         } catch (IllegalArgumentException e) {
             return error(HttpStatus.BAD_REQUEST, e.getMessage());
@@ -63,10 +70,44 @@ public class VentaController {
                 .orElse(ResponseEntity.notFound().build());
     }
     
+    @GetMapping("/puntos")
+    public ResponseEntity<?> obtenerMisPuntos(@RequestAttribute(SesionInterceptor.ID_USUARIO) Long idUsuario) {
+        return ResponseEntity.ok(Map.of("disponibles", ventaService.puntosDisponibles(idUsuario)));
+    }
+    
+    /** Pedidos de todos los clientes, para quien atiende el local. */
+    @GetMapping("/todas")
+    public ResponseEntity<?> obtenerTodas(@RequestAttribute(SesionInterceptor.ES_ADMIN) boolean esAdmin) {
+        if (!esAdmin) {
+            return error(HttpStatus.FORBIDDEN, "Solo un administrador puede ver todos los pedidos");
+        }
+        return ResponseEntity.ok(ventaService.obtenerTodasVentas());
+    }
+    
+    @PutMapping("/{id}/estado")
+    public ResponseEntity<?> cambiarEstado(
+            @RequestAttribute(SesionInterceptor.ES_ADMIN) boolean esAdmin,
+            @PathVariable Long id, @RequestBody CambioEstado cambio) {
+        if (!esAdmin) {
+            return error(HttpStatus.FORBIDDEN, "Solo un administrador puede cambiar un pedido");
+        }
+        if (cambio.estado() == null) {
+            return error(HttpStatus.BAD_REQUEST, "Falta el estado");
+        }
+        try {
+            return ResponseEntity.ok(ventaService.actualizarEstadoVenta(id, cambio.estado().name()));
+        } catch (NoSuchElementException e) {
+            return error(HttpStatus.NOT_FOUND, e.getMessage());
+        }
+    }
+    
+    public record CambioEstado(Estado estado) {
+    }
+    
     private ResponseEntity<?> error(HttpStatus estado, String mensaje) {
         return ResponseEntity.status(estado).body(Map.of("mensaje", mensaje));
     }
     
-    public record VentaRequest(List<LineaCompra> detalles) {
+    public record VentaRequest(List<LineaCompra> detalles, Entrega entrega, Boolean usarPuntos) {
     }
 }

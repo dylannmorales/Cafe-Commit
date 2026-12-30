@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
+import com.example.inventario.network.mensajeDeAcceso
+import com.example.inventario.network.mensajeDeConexion
 import com.example.inventario.network.models.RegistroRequest
 import com.example.inventario.ui.components.BotonPrincipal
 import com.example.inventario.ui.components.BarraSuperior
@@ -270,31 +272,14 @@ fun RegistroScreen(navController: NavController) {
                                     delay(1500)
                                     navController.popBackStack()
                                 } else {
-                                    val errorBody = response.errorBody()?.string()
-                                    errorMessage = errorBody ?: "Error al registrar usuario"
+                                    errorMessage = response.mensajeDeAcceso("No se pudo crear la cuenta")
                                 }
                                 isLoading = false
                             }
                         } catch (e: Exception) {
                             // Cambiar al hilo principal para actualizar la UI
                             withContext(Dispatchers.Main) {
-                                val errorMsg = when {
-                                    e.message?.contains("Failed to connect") == true || 
-                                    e.message?.contains("Unable to resolve host") == true ||
-                                    e.message?.contains("Connection refused") == true -> {
-                                        "No se puede conectar al servidor. Verifica que:\n" +
-                                        "• El servidor esté corriendo\n" +
-                                        "• Tu teléfono esté en la misma red WiFi\n" +
-                                        "• La IP del servidor sea correcta (192.168.1.6)"
-                                    }
-                                    e.message?.contains("timeout") == true -> {
-                                        "Tiempo de espera agotado. El servidor no responde."
-                                    }
-                                    else -> {
-                                        "Error de conexión: ${e.message ?: "Error desconocido"}"
-                                    }
-                                }
-                                errorMessage = errorMsg
+                                errorMessage = e.mensajeDeConexion()
                                 isLoading = false
                             }
                         }

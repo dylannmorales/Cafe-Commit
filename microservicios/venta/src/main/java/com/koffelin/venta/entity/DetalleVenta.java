@@ -1,7 +1,10 @@
 package com.koffelin.venta.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+
+import java.util.List;
 
 @Entity
 @Table(name = "detalle_venta")
@@ -22,6 +25,11 @@ public class DetalleVenta {
     // Nombre al momento de la compra: el producto puede cambiar o borrarse después
     @Column(name = "nombre_producto", length = 100)
     private String nombreProducto;
+    
+    // Códigos de las opciones de la bebida, separados por comas. Vacío si no se personalizó
+    @JsonIgnore
+    @Column(name = "opciones", length = 200)
+    private String opciones;
     
     @Column(nullable = false)
     private Integer cantidad;
@@ -74,6 +82,15 @@ public class DetalleVenta {
     
     public void setNombreProducto(String nombreProducto) {
         this.nombreProducto = nombreProducto;
+    }
+    
+    @JsonProperty("opciones")
+    public List<String> getListaOpciones() {
+        return opciones == null || opciones.isEmpty() ? List.of() : List.of(opciones.split(","));
+    }
+    
+    public void setListaOpciones(List<String> opciones) {
+        this.opciones = String.join(",", opciones);
     }
     
     public Integer getCantidad() {

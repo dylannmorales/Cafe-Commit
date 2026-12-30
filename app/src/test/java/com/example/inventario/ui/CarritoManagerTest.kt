@@ -27,7 +27,7 @@ class CarritoManagerTest {
         CarritoManager.agregarProducto(1, "Café Kotlin", 2500.0)
         CarritoManager.agregarProducto(2, "Té Compiler", 1800.0)
 
-        CarritoManager.actualizarCantidad(1, 4)
+        CarritoManager.actualizarCantidad("1:", 4)
 
         assertEquals(listOf(4, 1), items.map { it.cantidad })
     }
@@ -37,10 +37,10 @@ class CarritoManagerTest {
         CarritoManager.agregarProducto(1, "Café Kotlin", 2500.0)
         CarritoManager.agregarProducto(2, "Té Compiler", 1800.0)
 
-        CarritoManager.actualizarCantidad(1, 0)
+        CarritoManager.actualizarCantidad("1:", 0)
         assertEquals(listOf(2), items.map { it.id })
 
-        CarritoManager.actualizarCantidad(2, -1)
+        CarritoManager.actualizarCantidad("2:", -1)
         assertTrue(items.isEmpty())
     }
 
@@ -50,7 +50,7 @@ class CarritoManagerTest {
         CarritoManager.agregarProducto(2, "Té Compiler", 1800.0)
         CarritoManager.agregarProducto(3, "Croissant Debug", 1500.0)
 
-        CarritoManager.eliminarProducto(2)
+        CarritoManager.eliminarProducto("2:")
         assertEquals(listOf(1, 3), items.map { it.id })
 
         CarritoManager.limpiarCarrito()
@@ -60,19 +60,33 @@ class CarritoManagerTest {
     @Test
     fun `el subtotal multiplica precio por cantidad`() {
         CarritoManager.agregarProducto(1, "Café Kotlin", 2500.0)
-        CarritoManager.actualizarCantidad(1, 2)
+        CarritoManager.actualizarCantidad("1:", 2)
         CarritoManager.agregarProducto(2, "Té Compiler", 1800.0)
 
         assertEquals(6800.0, CarritoManager.calcularSubtotal(), 0.0)
     }
 
     @Test
-    fun `hasta 10000 se cobra envio y sobre 10000 es gratis`() {
-        CarritoManager.agregarProducto(1, "Torta", 10000.0)
-        assertEquals(12000.0, CarritoManager.calcularTotal(), 0.0)
+    fun `cada combinacion de opciones es una linea con su precio`() {
+        CarritoManager.agregarProducto(1, "Latte", 3100.0)
+        CarritoManager.agregarProducto(1, "Latte", 3100.0, opciones = listOf(Opcion.GRANDE, Opcion.AVENA))
+        CarritoManager.agregarProducto(1, "Latte", 3100.0, opciones = listOf(Opcion.AVENA, Opcion.GRANDE), cantidad = 2)
 
-        CarritoManager.limpiarCarrito()
-        CarritoManager.agregarProducto(1, "Torta", 10001.0)
-        assertEquals(10001.0, CarritoManager.calcularTotal(), 0.0)
+        assertEquals(listOf(3100.0 to 1, 4600.0 to 3), items.map { it.precio to it.cantidad })
+    }
+
+    @Test
+    fun `hasta 10000 se cobra envio, sobre 10000 es gratis y el retiro nunca se cobra`() {
+        assertEquals(12000.0, Cobro.calcular(10000.0, retiro = false).total, 0.0)
+        assertEquals(10001.0, Cobro.calcular(10001.0, retiro = false).total, 0.0)
+        assertEquals(5000.0, Cobro.calcular(5000.0, retiro = true).total, 0.0)
+    }
+
+    @Test
+    fun `los puntos descuentan mil sin dejar el total bajo cero`() {
+        val cobro = Cobro.calcular(3000.0, retiro = true, usarPuntos = true)
+        assertEquals(2000.0, cobro.total, 0.0)
+        assertEquals(20, cobro.puntosGanados)
+        assertEquals(0.0, Cobro.calcular(500.0, retiro = true, usarPuntos = true).total, 0.0)
     }
 }

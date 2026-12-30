@@ -2,8 +2,11 @@ package com.koffelin.venta.controller;
 
 import com.koffelin.venta.entity.DetalleVenta;
 import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.producto.LineaCompra;
 import com.koffelin.venta.producto.SinStockException;
 import com.koffelin.venta.service.CompraService;
+import com.koffelin.venta.service.Entrega;
+import com.koffelin.venta.service.Opcion;
 import com.koffelin.venta.service.VentaService;
 import com.koffelin.venta.sesion.SesionClient;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,12 +21,14 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class VentaSesionTest {
     
     private static final String ANA = "Bearer ana";
+    private static final String JEFA = "Bearer jefa";
     private static final String COMPRA = "{\"detalles\":[{\"idProducto\":1,\"cantidad\":2}]}";
     
     @Autowired
@@ -47,7 +53,8 @@ class VentaSesionTest {
     
     @BeforeEach
     void iniciarSesion() {
-        when(sesiones.idUsuario(ANA)).thenReturn(Optional.of(7L));
+        when(sesiones.usuario(ANA)).thenReturn(Optional.of(new SesionClient.UsuarioSesion(7L, "CLIENTE")));
+        when(sesiones.usuario(JEFA)).thenReturn(Optional.of(new SesionClient.UsuarioSesion(1L, "ADMIN")));
     }
     
     @Test
@@ -77,12 +84,12 @@ class VentaSesionTest {
     
     @Test
     void compraANombreDeQuienInicioSesion() throws Exception {
-        when(compras.comprar(any(), any())).thenReturn(new Venta(7L, 7000.0));
+        when(compras.comprar(any(), any(), any(), anyBoolean())).thenReturn(new Venta(7L, 7000.0));
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
                 .andExpect(status().isCreated());
-        verify(compras).comprar(eq(7L), any());
+        verify(compras).comprar(eq(7L), any(), eq(Entrega.porDefecto()), eq(false));
     }
     
     @Test
@@ -109,11 +116,47 @@ class VentaSesionTest {
     
     @Test
     void sinStockResponde409ConElMotivo() throws Exception {
-        when(compras.comprar(any(), any())).thenThrow(new SinStockException("No hay stock"));
+        when(compras.comprar(any(), any(), any(), anyBoolean())).thenThrow(new SinStockException("No hay stock"));
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.mensaje").value("No hay stock"));
+    }
+    
+    @Test
+    void soloUnAdministradorCambiaElEstado() throws Exception {
+        String listo = "{\"estado\":\"LISTO\"}";
+        
+        mvc.perform(put("/api/ventas/1/estado").header("Authorization", ANA)
+                        .contentType(MediaType.APPLICATION_JSON).content(listo))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/ventas/todas").header("Authorization", ANA)).andExpect(status().isForbidden());
+        verifyNoInteractions(ventas);
+        
+        when(ventas.actualizarEstadoVenta(1L, "LISTO")).thenReturn(new Venta(7L, 5000.0));
+        mvc.perform(put("/api/ventas/1/estado").header("Authorization", JEFA)
+                        .contentType(MediaType.APPLICATION_JSON).content(listo))
+                .andExpect(status().isOk());
+    }
+    
+    @Test
+    void rechazaUnEstadoQueNoExiste() throws Exception {
+        mvc.perform(put("/api/ventas/1/estado").header("Authorization", JEFA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"PERDIDO\"}"))
+                .andExpect(status().isBadRequest());
+    }
+    
+    @Test
+    void leeLasOpcionesYLaEntrega() throws Exception {
+        when(ventas.puntosDisponibles(7L)).thenReturn(40);
+        mvc.perform(get("/api/ventas/puntos").header("Authorization", ANA))
+                .andExpect(jsonPath("$.disponibles").value(40));
+        
+        mvc.perform(post("/api/ventas").header("Authorization", ANA).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"detalles\":[{\"idProducto\":1,\"cantidad\":1,\"opciones\":[\"AVENA\"]}],"
+                        + "\"entrega\":{\"tipo\":\"RETIRO\",\"minutos\":15},\"usarPuntos\":true}"));
+        verify(compras).comprar(7L, List.of(new LineaCompra(1L, 1, List.of(Opcion.AVENA))),
+                new Entrega(Entrega.Tipo.RETIRO, 15, null), true);
     }
 }

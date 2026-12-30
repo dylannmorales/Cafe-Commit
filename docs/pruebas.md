@@ -3,9 +3,9 @@
 | Parte | Pruebas | Líneas cubiertas | Ramas cubiertas |
 |---|---|---|---|
 | Servicio de usuarios | 17 | 79,7 % | 70,6 % |
-| Servicio de productos | 21 | 66,0 % | 52,2 % |
-| Servicio de ventas | 20 | 71,5 % | 72,2 % |
-| App Android | 32 | 36,7 % | 19,8 % |
+| Servicio de productos | 21 | 62,0 % | 52,2 % |
+| Servicio de ventas | 30 | 78,7 % | 75,0 % |
+| App Android | 39 | 45,6 % | 27,6 % |
 
 Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las pruebas; las ramas, qué caminos de cada decisión se recorrieron.
 
@@ -13,10 +13,10 @@ Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las 
 
 - **Usuarios:** registro, inicio de sesión, contraseñas cifradas, sesiones vencidas y roles.
 - **Productos:** sumar y descontar stock, permisos de administrador, búsquedas y filtros, y las respuestas de la API, incluidos los errores.
-- **Ventas:** el total calculado, el envío, los detalles guardados, que cada persona vea solo sus ventas, y el rechazo de compras incompletas o sin stock.
-- **App:** el carrito y el costo de envío, la sesión, la base de datos local, los formularios de login y registro, y el JSON que se intercambia con los servicios.
+- **Ventas:** el total calculado con opciones, envío y puntos; que cada persona vea solo sus pedidos; que solo un administrador cambie el estado, y el rechazo de compras incompletas o sin stock.
+- **App:** el carrito con sus opciones, el costo de envío y los puntos, el horario del local, las tarjetas de pedido, la sesión, la base de datos local, los formularios de login y registro, el JSON que se intercambia con los servicios, y la demo completa, incluido que los datos se conserven al cerrarla.
 
-En la app todavía no tienen pruebas Inicio, Productos, Agregar producto, Quiénes somos ni la carga de productos desde el servidor.
+En la app todavía no tienen pruebas las pantallas de Inicio, Menú, detalle de producto, Agregar producto, Cuenta y Nosotros.
 
 ## Cómo ejecutarlas
 

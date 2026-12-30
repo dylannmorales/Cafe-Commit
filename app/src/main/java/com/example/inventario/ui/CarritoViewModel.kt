@@ -1,76 +1,87 @@
 package com.example.inventario.ui
 
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import com.google.gson.Gson
 
 data class CarritoItem(
     val id: Int,
     val nombre: String,
+    /** Precio de una unidad, con sus opciones incluidas. */
     val precio: Double,
-    var cantidad: Int,
+    val cantidad: Int,
     val categoria: String? = null,
-    val imagenUri: String? = null
-)
+    val imagenUri: String? = null,
+    val opciones: List<Opcion> = emptyList()
+) {
+    /** Un latte grande y uno chico son líneas distintas del carrito. */
+    val clave: String get() = "$id:" + opciones.sorted().joinToString(",")
+}
 
-// Objeto singleton para compartir el carrito entre pantallas
+/** Carrito compartido entre pantallas. Se conserva al cerrar la app. */
 object CarritoManager {
+    private const val CLAVE_ITEMS = "items"
+    private var prefs: SharedPreferences? = null
+
     private val _carritoItems = mutableStateOf<List<CarritoItem>>(emptyList())
     val carritoItems: MutableState<List<CarritoItem>> = _carritoItems
-    
-    private var carritoItemsValue: List<CarritoItem>
+
+    private var items: List<CarritoItem>
         get() = _carritoItems.value
-        set(value) { _carritoItems.value = value }
-    
+        set(value) {
+            _carritoItems.value = value
+            prefs?.edit()?.putString(CLAVE_ITEMS, Gson().toJson(value))?.apply()
+        }
+
+    fun iniciar(context: Context) {
+        val guardado = context.getSharedPreferences("carrito", Context.MODE_PRIVATE).also { prefs = it }
+            .getString(CLAVE_ITEMS, null)
+        _carritoItems.value = try {
+            Gson().fromJson(guardado, Array<CarritoItem>::class.java)?.toList().orEmpty()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /** [precio] es el del menú, sin las opciones. */
     fun agregarProducto(
         id: Int,
         nombre: String,
         precio: Double,
         categoria: String? = null,
-        imagenUri: String? = null
+        imagenUri: String? = null,
+        opciones: List<Opcion> = emptyList(),
+        cantidad: Int = 1
     ) {
-        val itemExistente = carritoItemsValue.find { it.id == id }
-        
-        if (itemExistente != null) {
-            // Si ya existe, aumentar cantidad
-            carritoItemsValue = carritoItemsValue.map {
-                if (it.id == id) it.copy(cantidad = it.cantidad + 1)
-                else it
-            }
+        val nuevo = CarritoItem(id, nombre, precio + opciones.precio(), cantidad, categoria, imagenUri, opciones)
+        val existente = items.find { it.clave == nuevo.clave }
+        items = if (existente == null) {
+            items + nuevo
         } else {
-            // Si no existe, agregar nuevo
-            carritoItemsValue = carritoItemsValue + CarritoItem(id, nombre, precio, 1, categoria, imagenUri)
+            // Se queda el precio más reciente del menú
+            items.map { if (it.clave == nuevo.clave) nuevo.copy(cantidad = it.cantidad + cantidad) else it }
         }
     }
-    
-    fun actualizarCantidad(id: Int, nuevaCantidad: Int) {
-        if (nuevaCantidad <= 0) {
-            eliminarProducto(id)
-        } else {
-            carritoItemsValue = carritoItemsValue.map {
-                if (it.id == id) it.copy(cantidad = nuevaCantidad)
-                else it
-            }
-        }
-    }
-    
-    fun eliminarProducto(id: Int) {
-        carritoItemsValue = carritoItemsValue.filter { it.id != id }
-    }
-    
-    fun limpiarCarrito() {
-        carritoItemsValue = emptyList()
-    }
-    
-    fun calcularSubtotal(): Double {
-        return carritoItemsValue.sumOf { it.precio * it.cantidad }
-    }
-    
-    fun calcularTotal(): Double {
-        val subtotal = calcularSubtotal()
-        val envio = if (subtotal > 10000) 0.0 else 2000.0
-        return subtotal + envio
-    }
-}
 
+    fun actualizarCantidad(clave: String, nuevaCantidad: Int) {
+        if (nuevaCantidad <= 0) {
+            eliminarProducto(clave)
+        } else {
+            items = items.map { if (it.clave == clave) it.copy(cantidad = nuevaCantidad) else it }
+        }
+    }
+
+    fun eliminarProducto(clave: String) {
+        items = items.filter { it.clave != clave }
+    }
+
+    fun limpiarCarrito() {
+        items = emptyList()
+    }
+
+    fun calcularSubtotal(): Double = items.sumOf { it.precio * it.cantidad }
+
+    fun cantidadTotal(): Int = items.sumOf { it.cantidad }
+}

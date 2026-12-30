@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class VentaCardTest {
+class PedidoCardTest {
 
     @get:Rule
     val compose = createComposeRule()
@@ -20,7 +20,7 @@ class VentaCardTest {
     @Test
     fun `muestra fecha, total y detalle de la venta`() {
         compose.setContent {
-            VentaCard(
+            PedidoCard(
                 VentaResponse(
                     id = 20, idUsuario = 7, fechaVenta = "2026-01-15T10:30:00", envio = 2000.0, total = 10000.0,
                     detalles = listOf(
@@ -42,5 +42,23 @@ class VentaCardTest {
     fun `una fecha que no se puede leer se muestra tal cual`() {
         assertEquals("ayer", formatFecha("ayer"))
         assertEquals("", formatFecha(""))
+    }
+
+    @Test
+    fun `un retiro listo lo dice y muestra la hora y las opciones`() {
+        compose.setContent {
+            PedidoCard(
+                VentaResponse(
+                    id = 3, idUsuario = 7, fechaVenta = "2026-01-15T10:30:00", horaEntrega = "2026-01-15T10:50:00",
+                    total = 4600.0, estado = "LISTO", tipoEntrega = "RETIRO",
+                    detalles = listOf(
+                        DetalleVentaResponse(idProducto = 1, nombreProducto = "Latte", cantidad = 1, subtotal = 4600.0, opciones = listOf("GRANDE", "AVENA"))
+                    )
+                )
+            )
+        }
+
+        listOf("Listo para retirar", "Retiro a las 10:50", "Grande, Avena").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("Envío").assertDoesNotExist()
     }
 }

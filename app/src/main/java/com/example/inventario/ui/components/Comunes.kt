@@ -1,16 +1,18 @@
 package com.example.inventario.ui.components
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.inventario.R
@@ -82,3 +84,67 @@ fun coloresTarjeta() = CardDefaults.cardColors(
 
 /** Precio en pesos chilenos: $2.500 */
 fun formatPrecio(precio: Double): String = "$" + String.format(Locale("es", "CL"), "%,d", precio.toLong())
+
+@Composable
+fun MensajeError(texto: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+    ) {
+        Text(texto, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(16.dp))
+    }
+}
+
+/** Fila con un texto a cada lado, para precios y totales. */
+@Composable
+fun FilaPrecio(texto: String, valor: String, destacada: Boolean = false) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        val peso = if (destacada) FontWeight.Bold else FontWeight.Normal
+        val tamano = if (destacada) 18.sp else 14.sp
+        Text(texto, fontSize = tamano, fontWeight = peso, modifier = Modifier.weight(1f).padding(end = 8.dp))
+        Text(valor, fontSize = tamano, fontWeight = if (destacada) FontWeight.Bold else FontWeight.Medium)
+    }
+}
+
+@Composable
+fun CantidadSelector(cantidad: Int, onCambiar: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { if (cantidad > 1) onCambiar(cantidad - 1) }, modifier = Modifier.size(40.dp)) {
+            Icon(painterResource(R.drawable.ic_menos), contentDescription = "Disminuir")
+        }
+        Text(
+            "$cantidad",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 24.dp)
+        )
+        IconButton(onClick = { onCambiar(cantidad + 1) }, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Default.Add, contentDescription = "Aumentar")
+        }
+    }
+}
+
+@Composable
+fun ChipOpcion(texto: String, elegido: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = elegido,
+        onClick = onClick,
+        label = { Text(texto) },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+        )
+    )
+}
+
+/** Tarjeta con título que agrupa el contenido de una sección. */
+@Composable
+fun Seccion(titulo: String, modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
+    Card(modifier = modifier.fillMaxWidth(), colors = coloresTarjeta()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(titulo, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            contenido()
+        }
+    }
+}
