@@ -1,5 +1,6 @@
 package com.koffelin.usuarios.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -17,6 +18,8 @@ public class Usuario {
     @Column(nullable = false, length = 100)
     private String nombre;
     
+    // Guarda el hash BCrypt. Se puede recibir en el JSON, pero nunca se devuelve.
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(nullable = false, length = 255)
     private String password;
     

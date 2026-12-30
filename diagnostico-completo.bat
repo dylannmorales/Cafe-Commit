@@ -43,7 +43,7 @@ echo.
 
 echo [PASO 3] Verificando conexión local a los microservicios...
 echo.
-curl -s -o nul -w "Puerto 8081: %%{http_code}\n" http://localhost:8081/api/usuarios 2>nul
+curl -s -o nul -w "Puerto 8081: %%{http_code}\n" http://localhost:8081/api/usuarios/estado 2>nul
 curl -s -o nul -w "Puerto 8082: %%{http_code}\n" http://localhost:8082/api/productos 2>nul
 curl -s -o nul -w "Puerto 8083: %%{http_code}\n" http://localhost:8083/api/ventas 2>nul
 echo.
@@ -71,7 +71,7 @@ echo.
 echo Si los puertos SÍ están en uso pero no conecta:
 echo   1. Verifica que tu teléfono esté en la misma red WiFi
 echo   2. Verifica la IP en RetrofitClient.kt (debe ser tu IP actual)
-echo   3. Prueba desde el navegador del teléfono: http://TU_IP:8081/api/usuarios
+echo   3. Prueba desde el navegador del teléfono: http://TU_IP:8081/api/usuarios/estado
 echo   4. Configura el firewall de Windows para permitir los puertos
 echo.
 echo Para configurar el firewall, ejecuta como Administrador:
