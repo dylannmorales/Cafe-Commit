@@ -1,6 +1,5 @@
 package com.example.inventario.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,16 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.CoffeeBackground
+import com.example.inventario.ui.components.ProductoImagen
 import com.example.inventario.ui.CarritoItem
-import com.example.inventario.R
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.mensajeDeError
 import com.example.inventario.network.models.DetalleVentaRequest
@@ -370,25 +367,13 @@ fun CarritoItemCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Imagen del producto
-            Image(
-                painter = painterResource(
-                    id = when(item.id) {
-                        1 -> R.drawable.logo_koffelin  // cafe_kotlin temporalmente reemplazado
-                        2 -> R.drawable.logo_koffelin  // tecompiler temporalmente reemplazado
-                        3 -> R.drawable.logo_koffelin  // croissantdebug temporalmente reemplazado
-                        4 -> R.drawable.logo_koffelin  // sandwichfunction temporalmente reemplazado
-                        5 -> R.drawable.logo_koffelin  // tortabinary temporalmente reemplazado
-                        6 -> R.drawable.capuccinocode
-                        7 -> R.drawable.logo_koffelin  // lattejava temporalmente reemplazado
-                        8 -> R.drawable.logo_koffelin  // muffinpython temporalmente reemplazado
-                        else -> R.drawable.logo_koffelin // Placeholder
-                    }
-                ),
-                contentDescription = item.nombre,
+            ProductoImagen(
+                nombre = item.nombre,
+                categoria = item.categoria,
+                imagenUri = item.imagenUri,
                 modifier = Modifier
                     .size(60.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop
+                    .clip(RoundedCornerShape(8.dp))
             )
             
             Spacer(modifier = Modifier.width(12.dp))
