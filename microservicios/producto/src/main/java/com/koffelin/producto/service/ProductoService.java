@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -21,10 +22,14 @@ public class ProductoService {
     @Autowired
     private ProductoRepository productoRepository;
     
+    @Autowired
+    private FotoService fotoService;
+    
     public Producto registrarProducto(Producto producto) {
         validar(producto);
         // Con un id recibido, save() reemplazaría un producto que ya existe
         producto.setId(null);
+        producto.setImagenUri(fotoService.revisar(producto.getImagenUri()));
         return productoRepository.save(producto);
     }
     
@@ -57,14 +62,20 @@ public class ProductoService {
         producto.setDescripcion(datos.getDescripcion());
         producto.setPrecio(datos.getPrecio());
         producto.setIdCategoria(datos.getIdCategoria());
-        producto.setImagenUri(datos.getImagenUri());
+        String fotoAnterior = producto.getImagenUri();
+        producto.setImagenUri(fotoService.revisar(datos.getImagenUri()));
+        if (!Objects.equals(fotoAnterior, producto.getImagenUri())) {
+            fotoService.borrar(fotoAnterior);
+        }
         producto.setStock(datos.getStock());
         return productoRepository.save(producto);
     }
     
+    @Transactional
     public void eliminarProducto(Long id) {
-        existente(id);
+        Producto producto = existente(id);
         productoRepository.deleteById(id);
+        fotoService.borrar(producto.getImagenUri());
     }
     
     /**

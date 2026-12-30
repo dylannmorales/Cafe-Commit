@@ -2,7 +2,10 @@ package com.example.inventario.network
 
 import com.example.inventario.network.models.*
 import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -126,6 +129,26 @@ class DemoInterceptorTest {
         assertEquals(401, usuarios.login(LoginRequest("ana@example.com", "antigua")).code())
         assertEquals(200, usuarios.login(LoginRequest("ana@example.com", "nueva123")).code())
     }
+
+    @Test
+    fun `la foto que sube el administrador se ve al reabrir la app y se borra con el producto`() = runBlocking {
+        val foto = byteArrayOf(1, 2, 3).toRequestBody("image/jpeg".toMediaType())
+        entrar(DemoInterceptor.CLIENTE)
+        assertEquals(403, productos.subirFoto(foto).code())
+
+        entrar(DemoInterceptor.ADMIN)
+        val ruta = productos.subirFoto(foto).body()!!.imagenUri
+        val nuevo = productos.crearProducto(ProductoRequest("Mokaccino", "", 3200.0, 1, 5, ruta)).body()!!
+        abrirApp()
+        assertEquals(ruta, productos.getProductoById(nuevo.id).body()!!.imagenUri)
+        assertEquals(listOf<Byte>(1, 2, 3), descargar(ruta).body!!.bytes().toList())
+
+        productos.eliminarProducto(nuevo.id)
+        assertEquals(404, descargar(ruta).code)
+    }
+
+    private fun descargar(ruta: String) =
+        retrofit.callFactory().newCall(Request.Builder().url("http://demo$ruta").build()).execute()
 
     @Test
     fun `eliminar la cuenta pide la contrasena, espera los pedidos en curso y borra los datos`() = runBlocking {

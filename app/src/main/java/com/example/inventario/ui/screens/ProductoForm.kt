@@ -11,7 +11,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -19,17 +18,17 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
-import androidx.compose.foundation.Image
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.asImageBitmap
-import android.graphics.BitmapFactory
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.layout.ContentScale
 import android.net.Uri
+import coil.compose.AsyncImage
 import com.example.inventario.ui.ProductoViewModel
 import com.example.inventario.ui.components.*
 import com.example.inventario.data.CATEGORIAS
 import com.example.inventario.ui.nombreDeCategoria
+import com.example.inventario.network.direccionDeFoto
 import com.example.inventario.network.models.ProductoRequest
 import com.example.inventario.ui.nav.Routes
 
@@ -49,6 +48,8 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
     val original = productos.find { it.id == id }
     var expanded by remember { mutableStateOf(false) }
     var imagenUri by remember { mutableStateOf<String?>(null) }
+    // Elegida en este teléfono; se sube al guardar
+    var fotoNueva by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     // Solo al abrir: después no se pisa lo que se esté escribiendo
     LaunchedEffect(original != null) {
@@ -78,22 +79,10 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
         )
     }
 
-    val context = LocalContext.current
-    val pickImageLauncher = rememberLauncherForActivityResult(OpenDocument()) { uri: Uri? ->
-        uri?.let {
-            // Tomar permisos persistentes para la URI
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    it,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (e: Exception) {
-                // Si falla, continuar de todas formas
-            }
-            imagenUri = it.toString()
-        }
+    val elegirFoto = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+        if (uri != null) fotoNueva = uri
     }
-    
+
     Scaffold(
         topBar = {
             BarraSuperior(if (id == null) "Agregar producto" else "Editar producto", onVolver = { navController.popBackStack() })
@@ -182,9 +171,9 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp)
+                    .height(180.dp)
                     .clickable { 
-                        pickImageLauncher.launch(arrayOf("image/*"))
+                        elegirFoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                     },
                 colors = coloresTarjeta()
             ) {
@@ -192,35 +181,21 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        if (imagenUri != null) {
-                            val context = LocalContext.current
-                            val bmp = remember(imagenUri) {
-                                try {
-                                    context.contentResolver.openInputStream(Uri.parse(imagenUri)).use { input ->
-                                        if (input != null) BitmapFactory.decodeStream(input) else null
-                                    }
-                                } catch (_: Exception) { null }
-                            }
-                            if (bmp != null) {
-                                Image(
-                                    bitmap = bmp.asImageBitmap(), 
-                                    contentDescription = "Imagen seleccionada",
-                                    modifier = Modifier
-                                        .size(100.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                )
-                            }
-                        } else {
-                            Text(
-                                "Toca para seleccionar imagen",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    val foto = fotoNueva ?: direccionDeFoto(imagenUri)
+                    if (foto != null) {
+                        AsyncImage(
+                            model = foto,
+                            contentDescription = "Foto del producto. Toca para cambiarla",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Text(
+                            "Toca para elegir una foto",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -244,6 +219,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                                 stock = stock.toInt(),
                                 imagenUri = imagenUri
                             ),
+                            fotoNueva,
                             ::terminar
                         )
                     }

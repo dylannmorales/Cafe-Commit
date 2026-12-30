@@ -1,6 +1,7 @@
 package com.example.inventario.network
 
 import com.example.inventario.network.models.*
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -22,6 +23,10 @@ interface UsuarioApiService {
 }
 
 interface ProductoApiService {
+    /** Sube una foto en JPEG. La ruta que devuelve va en [ProductoRequest.imagenUri]. */
+    @POST("api/productos/fotos")
+    suspend fun subirFoto(@Body foto: RequestBody): Response<FotoResponse>
+
     @POST("api/productos")
     suspend fun crearProducto(@Body request: ProductoRequest): Response<ProductoResponse>
 

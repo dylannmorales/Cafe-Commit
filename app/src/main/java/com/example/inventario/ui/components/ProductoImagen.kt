@@ -1,17 +1,13 @@
 package com.example.inventario.ui.components
 
-import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import coil.compose.AsyncImage
 import com.example.inventario.R
+import com.example.inventario.network.direccionDeFoto
 
 /** Foto representativa de cada categoría. */
 @DrawableRes
@@ -53,7 +49,7 @@ fun imagenDeProducto(nombre: String, categoria: String? = null): Int =
         else -> imagenDeCategoria(categoria)
     }
 
-/** Muestra la foto elegida por el usuario y, si no hay o no se puede leer, la predeterminada. */
+/** Muestra la foto que subió el administrador. Si no hay, o mientras carga, usa la predeterminada. */
 @Composable
 fun ProductoImagen(
     nombre: String,
@@ -61,34 +57,14 @@ fun ProductoImagen(
     imagenUri: String?,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val bitmap = remember(imagenUri) {
-        if (imagenUri.isNullOrBlank()) {
-            null
-        } else {
-            try {
-                context.contentResolver.openInputStream(Uri.parse(imagenUri))?.use { input ->
-                    BitmapFactory.decodeStream(input)
-                }
-            } catch (e: Exception) {
-                null
-            }
-        }
-    }
-
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap.asImageBitmap(),
-            contentDescription = nombre,
-            modifier = modifier,
-            contentScale = ContentScale.Crop
-        )
-    } else {
-        Image(
-            painter = painterResource(id = imagenDeProducto(nombre, categoria)),
-            contentDescription = nombre,
-            modifier = modifier,
-            contentScale = ContentScale.Crop
-        )
-    }
+    val predeterminada = painterResource(id = imagenDeProducto(nombre, categoria))
+    AsyncImage(
+        model = direccionDeFoto(imagenUri),
+        contentDescription = nombre,
+        modifier = modifier,
+        placeholder = predeterminada,
+        error = predeterminada,
+        fallback = predeterminada,
+        contentScale = ContentScale.Crop
+    )
 }

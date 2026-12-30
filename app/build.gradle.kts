@@ -142,6 +142,9 @@ dependencies {
     implementation(libs.converter.gson)
     implementation(libs.okhttp.logging.interceptor)
 
+    // Fotos de los productos
+    implementation(libs.coil.compose)
+
     // Tests / tooling
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
