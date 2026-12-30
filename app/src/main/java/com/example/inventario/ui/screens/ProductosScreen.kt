@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,6 +27,8 @@ import com.example.inventario.ui.nav.Routes
 import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.inventario.ui.ProductoViewModel
+import com.example.inventario.utils.SessionManager
+
 // Modelo de datos para la UI (diferente al de BD)
 data class Producto(
     val id: Int,
@@ -52,6 +55,8 @@ fun ProductosScreen(navController: NavController) {
     var searchQuery by remember { mutableStateOf("") }
     var sortBy by remember { mutableStateOf("Nombre") }
     val productoVm: ProductoViewModel = viewModel()
+    val context = LocalContext.current
+    val esAdmin = remember { SessionManager.getInstance(context).esAdmin() }
     val productosDb by productoVm.productos.collectAsState(initial = emptyList())
     
     // Cargar productos del servidor al entrar a la pantalla
@@ -89,27 +94,29 @@ fun ProductosScreen(navController: NavController) {
                     titleContentColor = Color.White
                 ),
                 actions = {
-                    Button(
-                        onClick = { navController.navigate(Routes.AGREGAR_PRODUCTO) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.White,
-                            contentColor = Color(0xFF2D1B1A)
-                        ),
-                        modifier = Modifier.padding(end = 8.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "Agregar Producto",
-                            modifier = Modifier.size(18.dp),
-                            tint = Color(0xFF2D1B1A)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            "Agregar",
-                            color = Color(0xFF2D1B1A),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
-                        )
+                    if (esAdmin) {
+                        Button(
+                            onClick = { navController.navigate(Routes.AGREGAR_PRODUCTO) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.White,
+                                contentColor = Color(0xFF2D1B1A)
+                            ),
+                            modifier = Modifier.padding(end = 8.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = "Agregar Producto",
+                                modifier = Modifier.size(18.dp),
+                                tint = Color(0xFF2D1B1A)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                "Agregar",
+                                color = Color(0xFF2D1B1A),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
             )
@@ -198,6 +205,7 @@ fun ProductosScreen(navController: NavController) {
                         producto = producto,
                         mostrarAgregado = mostrarMensaje,
                         productoVm = productoVm,
+                        esAdmin = esAdmin,
                         onAddToCart = { 
                             com.example.inventario.ui.CarritoManager.agregarProducto(
                                 producto.id,
@@ -221,6 +229,7 @@ fun ProductoItem(
     producto: Producto,
     mostrarAgregado: Boolean = false,
     productoVm: ProductoViewModel,
+    esAdmin: Boolean = false,
     onAddToCart: () -> Unit
 ) {
     // Un producto creado sin conexión no existe en el servidor, así que no se puede vender
@@ -308,26 +317,28 @@ fun ProductoItem(
                     )
                 }
                 
-                Button(
-                    onClick = { productoVm.eliminar(producto.id) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = "Eliminar",
-                        modifier = Modifier.size(16.dp),
-                        tint = Color.White
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        "Eliminar",
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                if (esAdmin) {
+                    Button(
+                        onClick = { productoVm.eliminar(producto.id) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Eliminar",
+                            modifier = Modifier.size(16.dp),
+                            tint = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "Eliminar",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }

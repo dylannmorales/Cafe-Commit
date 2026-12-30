@@ -1,30 +1,31 @@
 package com.koffelin.venta.producto;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
-import java.util.Map;
 
-/** Descuenta y devuelve stock en el servicio de productos, con la sesión de quien compra. */
+/** Descuenta y devuelve stock en el servicio de productos. */
 @Component
 public class ProductoClient {
     
     private final RestClient productos;
     
-    public ProductoClient(@Value("${servicios.producto.url}") String url) {
-        this.productos = RestClient.create(url);
+    public ProductoClient(
+            @Value("${servicios.producto.url}") String url, @Value("${servicios.clave}") String clave) {
+        this.productos = RestClient.builder()
+                .baseUrl(url)
+                .defaultHeader("X-Clave-Interna", clave)
+                .build();
     }
     
-    public List<ProductoVendido> descontarStock(List<LineaCompra> lineas, String autorizacion) {
+    public List<ProductoVendido> descontarStock(List<LineaCompra> lineas) {
         try {
             return List.of(productos.post()
                     .uri("/api/productos/stock/descontar")
-                    .header(HttpHeaders.AUTHORIZATION, autorizacion)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(lineas)
                     .retrieve()
@@ -34,12 +35,11 @@ public class ProductoClient {
         }
     }
     
-    public void devolverStock(LineaCompra linea, String autorizacion) {
-        productos.put()
-                .uri("/api/productos/{id}/stock", linea.idProducto())
-                .header(HttpHeaders.AUTHORIZATION, autorizacion)
+    public void devolverStock(List<LineaCompra> lineas) {
+        productos.post()
+                .uri("/api/productos/stock/devolver")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("cantidad", linea.cantidad()))
+                .body(lineas)
                 .retrieve()
                 .toBodilessEntity();
     }

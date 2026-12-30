@@ -87,9 +87,12 @@ class DemoInterceptor : Interceptor {
     }
 
     private fun registrar(datos: RegistroRequest): UsuarioResponse =
-        UsuarioResponse(usuarios.size + 1L, datos.email, datos.nombre).also { usuarios.add(it) }
+        UsuarioResponse(
+            usuarios.size + 1L, datos.email, datos.nombre,
+            rol = if (datos.email.startsWith("admin")) "ADMIN" else "CLIENTE"
+        ).also { usuarios.add(it) }
 
-    /** Acepta cualquier correo y contraseña. */
+    /** Acepta cualquier correo y contraseña. Si el correo empieza con "admin", entra como administrador. */
     private fun iniciarSesion(datos: LoginRequest): LoginResponse {
         val usuario = usuarios.find { it.email == datos.email }
             ?: registrar(RegistroRequest(datos.email, datos.email.substringBefore('@'), datos.password))

@@ -77,12 +77,12 @@ class VentaSesionTest {
     
     @Test
     void compraANombreDeQuienInicioSesion() throws Exception {
-        when(compras.comprar(any(), any(), any())).thenReturn(new Venta(7L, 7000.0));
+        when(compras.comprar(any(), any())).thenReturn(new Venta(7L, 7000.0));
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
                 .andExpect(status().isCreated());
-        verify(compras).comprar(eq(7L), any(), eq(ANA));
+        verify(compras).comprar(eq(7L), any());
     }
     
     @Test
@@ -109,7 +109,7 @@ class VentaSesionTest {
     
     @Test
     void sinStockResponde409ConElMotivo() throws Exception {
-        when(compras.comprar(any(), any(), any())).thenThrow(new SinStockException("No hay stock"));
+        when(compras.comprar(any(), any())).thenThrow(new SinStockException("No hay stock"));
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))

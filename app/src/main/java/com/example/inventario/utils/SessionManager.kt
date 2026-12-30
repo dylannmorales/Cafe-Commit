@@ -18,6 +18,7 @@ class SessionManager private constructor(context: Context) {
         private const val KEY_USER_NAME = "user_name"
         private const val KEY_IS_LOGGED_IN = "is_logged_in"
         private const val KEY_TOKEN = "token"
+        private const val KEY_ROL = "rol"
 
         @Volatile
         private var INSTANCE: SessionManager? = null
@@ -29,13 +30,14 @@ class SessionManager private constructor(context: Context) {
         }
     }
 
-    fun saveUserSession(userId: Long, email: String, nombre: String, token: String?) {
+    fun saveUserSession(userId: Long, email: String, nombre: String, token: String?, rol: String?) {
         prefs.edit().apply {
             putLong(KEY_USER_ID, userId)
             putString(KEY_USER_EMAIL, email)
             putString(KEY_USER_NAME, nombre)
             putBoolean(KEY_IS_LOGGED_IN, true)
             putString(KEY_TOKEN, token)
+            putString(KEY_ROL, rol)
             apply()
         }
         RetrofitClient.token = token
@@ -64,6 +66,11 @@ class SessionManager private constructor(context: Context) {
         } else {
             null
         }
+    }
+
+    // Solo decide qué botones se muestran: el servidor comprueba el rol en cada cambio
+    fun esAdmin(): Boolean {
+        return isLoggedIn() && prefs.getString(KEY_ROL, null) == "ADMIN"
     }
 
     fun isLoggedIn(): Boolean {

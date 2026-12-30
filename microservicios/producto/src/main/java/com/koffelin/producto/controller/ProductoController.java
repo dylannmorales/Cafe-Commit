@@ -84,6 +84,12 @@ public class ProductoController {
         }
     }
     
+    @PostMapping("/stock/devolver")
+    public ResponseEntity<Void> devolverStock(@RequestBody List<LineaCompra> lineas) {
+        productoService.devolverStock(lineas);
+        return ResponseEntity.noContent().build();
+    }
+    
     @PutMapping("/{id}/stock")
     public ResponseEntity<?> actualizarStock(@PathVariable Long id, @RequestBody Map<String, Integer> request) {
         try {

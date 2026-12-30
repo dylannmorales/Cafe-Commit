@@ -29,7 +29,7 @@ class SessionManagerTest {
 
     @Test
     fun `al iniciar sesion se recuerdan los datos del usuario`() {
-        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana", "abc")
+        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana", "abc", "CLIENTE")
 
         assertTrue(sesion.isLoggedIn())
         assertEquals(7L, sesion.getUserId())
@@ -40,11 +40,23 @@ class SessionManagerTest {
 
     @Test
     fun `al cerrar sesion se borran los datos`() {
-        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana", "abc")
+        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana", "abc", "CLIENTE")
         sesion.logout()
 
         assertFalse(sesion.isLoggedIn())
         assertNull(sesion.getUserId())
         assertNull(RetrofitClient.token)
+    }
+
+    @Test
+    fun `solo una cuenta ADMIN es administradora`() {
+        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana", "abc", "CLIENTE")
+        assertFalse(sesion.esAdmin())
+
+        sesion.saveUserSession(1L, "jefa@koffelin.cl", "Jefa", "abc", "ADMIN")
+        assertTrue(sesion.esAdmin())
+
+        sesion.logout()
+        assertFalse(sesion.esAdmin())
     }
 }

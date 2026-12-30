@@ -92,6 +92,19 @@ cd microservicios/venta
 mvn spring-boot:run
 ```
 
+**Crear un administrador.** Solo un administrador puede agregar o eliminar productos. Registra la cuenta en la app, cierra el microservicio de Usuarios y vuelve a iniciarlo con su correo:
+```bash
+# Windows
+set ADMIN_EMAIL=tu@correo.cl
+# Linux y macOS
+export ADMIN_EMAIL=tu@correo.cl
+
+mvn spring-boot:run
+```
+Luego vuelve a iniciar sesión en la app.
+
+**Si publicas los servicios** o los ejecutas en computadores distintos, define la misma `CLAVE_INTERNA` en Productos y Ventas: una clave larga y aleatoria que no se guarda en el repositorio.
+
 #### 3. Verificar tu IP Local
 ```bash
 # En Windows

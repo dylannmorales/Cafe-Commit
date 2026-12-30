@@ -26,9 +26,9 @@ public class CompraService {
         this.ventaService = ventaService;
     }
     
-    public Venta comprar(Long idUsuario, List<LineaCompra> lineas, String autorizacion) {
+    public Venta comprar(Long idUsuario, List<LineaCompra> lineas) {
         validar(lineas);
-        List<ProductoVendido> productos = productoClient.descontarStock(lineas, autorizacion);
+        List<ProductoVendido> productos = productoClient.descontarStock(lineas);
         try {
             List<DetalleVenta> detalles = new ArrayList<>();
             for (int i = 0; i < lineas.size(); i++) {
@@ -43,7 +43,7 @@ public class CompraService {
             venta.setDetalles(detalles);
             return ventaService.registrarVenta(venta);
         } catch (RuntimeException e) {
-            devolverStock(lineas, autorizacion);
+            devolverStock(lineas);
             throw e;
         }
     }
@@ -60,14 +60,11 @@ public class CompraService {
     }
     
     // El stock vive en otro servicio, así que no se deshace solo si falla el guardado de la venta
-    private void devolverStock(List<LineaCompra> lineas, String autorizacion) {
-        for (LineaCompra linea : lineas) {
-            try {
-                productoClient.devolverStock(linea, autorizacion);
-            } catch (RuntimeException e) {
-                log.error("No se pudo devolver el stock: producto {}, cantidad {}",
-                        linea.idProducto(), linea.cantidad(), e);
-            }
+    private void devolverStock(List<LineaCompra> lineas) {
+        try {
+            productoClient.devolverStock(lineas);
+        } catch (RuntimeException e) {
+            log.error("No se pudo devolver el stock de {}", lineas, e);
         }
     }
 }

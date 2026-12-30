@@ -1,5 +1,6 @@
 package com.koffelin.usuarios.service;
 
+import com.koffelin.usuarios.entity.Rol;
 import com.koffelin.usuarios.entity.Usuario;
 import com.koffelin.usuarios.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -55,6 +56,17 @@ public class UsuarioService {
                 usuarioRepository.save(usuario);
             }
         }
+    }
+    
+    /** Convierte en administrador a una cuenta que ya existe. Devuelve false si no está registrada. */
+    @Transactional
+    public boolean hacerAdministrador(String email) {
+        Optional<Usuario> usuario = usuarioRepository.findByEmail(email);
+        usuario.ifPresent(u -> {
+            u.setRol(Rol.ADMIN);
+            usuarioRepository.save(u);
+        });
+        return usuario.isPresent();
     }
     
     private boolean estaVacio(String valor) {
