@@ -21,11 +21,15 @@ import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.ui.CarritoItem
 import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.Cobro
+import com.example.inventario.ui.Horario
+import com.example.inventario.ui.ProductoViewModel
 import com.example.inventario.ui.PedidosViewModel
 import com.example.inventario.ui.components.*
 import com.example.inventario.ui.descripcion
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.nav.irAPestana
+import kotlinx.coroutines.launch
+import java.util.Calendar
 
 @Composable
 fun CarritoScreen(navController: NavController) {
@@ -36,14 +40,33 @@ fun CarritoScreen(navController: NavController) {
     var direccion by rememberSaveable { mutableStateOf("") }
     var canjear by rememberSaveable { mutableStateOf(false) }
 
+    val productoVm: ProductoViewModel = viewModel()
+    val menu by productoVm.productos.collectAsState(initial = emptyList())
+    val avisos = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
     LaunchedEffect(Unit) { vm.cargarPuntos() }
+    LaunchedEffect(menu) { CarritoManager.actualizarPrecios(menu.associate { it.id to it.precio }) }
+
+    fun eliminar(item: CarritoItem) {
+        val posicion = items.indexOf(item)
+        CarritoManager.eliminarProducto(item.clave)
+        scope.launch {
+            avisos.currentSnackbarData?.dismiss()
+            val respuesta = avisos.showSnackbar("Quitaste ${item.nombre}", "Deshacer", duration = SnackbarDuration.Long)
+            if (respuesta == SnackbarResult.ActionPerformed) CarritoManager.restaurar(item, posicion)
+        }
+    }
+
     val puntos = vm.puntos ?: 0
     val usarPuntos = canjear && puntos >= Cobro.PUNTOS_POR_CANJE
     val cobro = Cobro.calcular(CarritoManager.calcularSubtotal(), retiro, usarPuntos)
 
     Scaffold(
         topBar = { BarraSuperior("Carrito") },
-        bottomBar = { BottomNavigationBar(navController) }
+        bottomBar = { BottomNavigationBar(navController) },
+        // Sobre el botón de confirmar, para no taparlo
+        snackbarHost = { SnackbarHost(avisos, Modifier.padding(bottom = if (items.isEmpty()) 0.dp else 76.dp)) }
     ) { innerPadding ->
         if (items.isEmpty()) {
             Column(
@@ -61,12 +84,23 @@ fun CarritoScreen(navController: NavController) {
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items.forEach { item -> CarritoItemCard(item) }
+                items.forEach { item ->
+                    CarritoItemCard(
+                        item,
+                        enCarrito = items.filter { it.id == item.id }.sumOf { it.cantidad },
+                        // Sin menú cargado no se sabe; el servidor lo comprueba igual
+                        stock = if (menu.isEmpty()) null else menu.find { it.id == item.id }?.stock ?: 0,
+                        onEliminar = { eliminar(item) }
+                    )
+                }
 
                 Seccion("Entrega") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ChipOpcion("Retiro en el local", retiro, onClick = { retiro = true })
                         ChipOpcion("Envío", !retiro, onClick = { retiro = false })
+                    }
+                    if (!Horario.estaAbierto(Calendar.getInstance())) {
+                        Text("Ahora el local está cerrado. Como es una app de ejemplo, puedes pedir igual.", fontSize = 14.sp)
                     }
                     if (retiro) {
                         ElegirHora(minutos, onElegir = { minutos = it })
@@ -101,7 +135,7 @@ fun CarritoScreen(navController: NavController) {
                     if (!retiro) FilaPrecio("Envío", if (cobro.envio > 0) formatPrecio(cobro.envio) else "Gratis")
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                     FilaPrecio("Total", formatPrecio(cobro.total), destacada = true)
-                    Text("Ganarás ${cobro.puntosGanados} puntos con esta compra", fontSize = 13.sp)
+                    Text("Ganarás ${cobro.puntosGanados} puntos cuando empecemos a prepararlo", fontSize = 13.sp)
                 }
             }
             Column(
@@ -142,7 +176,7 @@ private fun ElegirHora(minutos: Int, onElegir: (Int) -> Unit) {
 }
 
 @Composable
-private fun CarritoItemCard(item: CarritoItem) {
+private fun CarritoItemCard(item: CarritoItem, enCarrito: Int, stock: Int?, onEliminar: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth(), colors = coloresTarjeta()) {
         Row(modifier = Modifier.padding(start = 12.dp, top = 4.dp, end = 4.dp, bottom = 4.dp)) {
             ProductoImagen(
@@ -157,7 +191,7 @@ private fun CarritoItemCard(item: CarritoItem) {
                         Text(item.nombre, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         if (item.opciones.isNotEmpty()) Text(item.opciones.descripcion(), fontSize = 14.sp)
                     }
-                    IconButton(onClick = { CarritoManager.eliminarProducto(item.clave) }) {
+                    IconButton(onClick = onEliminar) {
                         Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -169,7 +203,15 @@ private fun CarritoItemCard(item: CarritoItem) {
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
-                    CantidadSelector(item.cantidad, onCambiar = { CarritoManager.actualizarCantidad(item.clave, it) })
+                    CantidadSelector(item.cantidad, puedeSumar = stock == null || enCarrito < stock, onCambiar = { CarritoManager.actualizarCantidad(item.clave, it) })
+                }
+                if (stock != null && enCarrito > stock) {
+                    Text(
+                        if (stock > 0) "Solo quedan $stock. Baja la cantidad para continuar." else "Se agotó. Elimínalo para continuar.",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
                 }
             }
         }

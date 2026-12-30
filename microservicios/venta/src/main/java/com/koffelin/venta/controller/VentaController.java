@@ -91,13 +91,29 @@ public class VentaController {
         if (!esAdmin) {
             return error(HttpStatus.FORBIDDEN, "Solo un administrador puede cambiar un pedido");
         }
-        if (cambio.estado() == null) {
-            return error(HttpStatus.BAD_REQUEST, "Falta el estado");
+        if (cambio.estado() == null || cambio.estado() == Estado.CANCELADO) {
+            return error(HttpStatus.BAD_REQUEST, "Falta el estado. Para cancelar, usa /cancelar");
         }
         try {
-            return ResponseEntity.ok(ventaService.actualizarEstadoVenta(id, cambio.estado().name()));
+            return ResponseEntity.ok(ventaService.actualizarEstadoVenta(id, cambio.estado()));
         } catch (NoSuchElementException e) {
             return error(HttpStatus.NOT_FOUND, e.getMessage());
+        } catch (IllegalStateException e) {
+            return error(HttpStatus.CONFLICT, e.getMessage());
+        }
+    }
+    
+    @PostMapping("/{id}/cancelar")
+    public ResponseEntity<?> cancelar(
+            @RequestAttribute(SesionInterceptor.ID_USUARIO) Long idUsuario,
+            @RequestAttribute(SesionInterceptor.ES_ADMIN) boolean esAdmin,
+            @PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(compraService.cancelar(id, idUsuario, esAdmin));
+        } catch (NoSuchElementException e) {
+            return error(HttpStatus.NOT_FOUND, e.getMessage());
+        } catch (IllegalStateException e) {
+            return error(HttpStatus.CONFLICT, e.getMessage());
         }
     }
     

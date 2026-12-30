@@ -7,7 +7,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.inventario.ui.CATEGORIAS
 import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.ProductoViewModel
+import com.example.inventario.ui.sinTildes
 import com.example.inventario.ui.components.ChipOpcion
 import com.example.inventario.ui.esBebida
 import com.example.inventario.ui.nombreDeCategoria
@@ -109,6 +111,13 @@ fun ProductosScreen(
                 onValueChange = { searchQuery = it },
                 placeholder = { Text("Buscar productos...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar", tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Clear, contentDescription = "Borrar la búsqueda")
+                        }
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
@@ -138,11 +147,11 @@ fun ProductosScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                val buscado = searchQuery.trim().sinTildes()
                 val visibles = productos.filter {
                     (categoria.isEmpty() || it.categoria == categoria ||
                         (categoria == CATEGORIA_FAVORITOS && it.id in favoritos.ids)) &&
-                        (it.nombre.contains(searchQuery, ignoreCase = true) ||
-                            it.categoria.contains(searchQuery, ignoreCase = true))
+                        "${it.nombre} ${it.categoria} ${it.descripcion}".sinTildes().contains(buscado)
                 }
                 if (visibles.isEmpty()) {
                     item {
@@ -168,8 +177,8 @@ fun ProductosScreen(
                     ProductoItem(
                         producto = producto,
                         mostrarAgregado = mostrarMensaje,
-                        productoVm = productoVm,
                         esAdmin = esAdmin,
+                        onEditar = { navController.navigate(Routes.editarProducto(producto.id)) },
                         onAbrir = { navController.navigate(Routes.producto(producto.id)) },
                         onAddToCart = {
                             CarritoManager.agregarProducto(
@@ -193,8 +202,8 @@ fun ProductosScreen(
 fun ProductoItem(
     producto: Producto,
     mostrarAgregado: Boolean = false,
-    productoVm: ProductoViewModel,
     esAdmin: Boolean = false,
+    onEditar: () -> Unit = {},
     onAbrir: () -> Unit,
     onAddToCart: () -> Unit
 ) {
@@ -225,11 +234,10 @@ fun ProductoItem(
                         modifier = Modifier.weight(1f)
                     )
                     if (esAdmin) {
-                        IconButton(onClick = { productoVm.eliminar(producto.id) }) {
+                        IconButton(onClick = onEditar) {
                             Icon(
-                                Icons.Default.Delete,
-                                contentDescription = "Eliminar ${producto.nombre}",
-                                tint = MaterialTheme.colorScheme.error
+                                Icons.Default.Edit,
+                                contentDescription = "Editar ${producto.nombre}"
                             )
                         }
                     }

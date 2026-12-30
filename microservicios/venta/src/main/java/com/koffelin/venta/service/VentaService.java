@@ -71,17 +71,32 @@ public class VentaService {
     }
     
     public int puntosDisponibles(Long idUsuario) {
-        return ventaRepository.puntosDisponibles(idUsuario);
+        return Math.max(0, ventaRepository.puntosDisponibles(idUsuario));
     }
     
-    public Venta actualizarEstadoVenta(Long id, String estado) {
-        Optional<Venta> ventaOpt = ventaRepository.findById(id);
-        if (ventaOpt.isPresent()) {
-            Venta venta = ventaOpt.get();
-            venta.setEstado(estado);
-            return ventaRepository.save(venta);
+    /** Avanza un pedido. No retrocede ni cambia uno entregado o cancelado. */
+    @Transactional
+    public Venta actualizarEstadoVenta(Long id, Estado nuevo) {
+        Venta venta = ventaRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Venta no encontrada"));
+        if (!Estado.de(venta.getEstado()).puedePasarA(nuevo)
+                || ventaRepository.cambiarEstado(id, venta.getEstado(), nuevo.name()) == 0) {
+            throw new IllegalStateException("El pedido ya cambió. Revisa su estado actual");
         }
-        throw new NoSuchElementException("Venta no encontrada");
+        return ventaRepository.findById(id).orElseThrow();
+    }
+    
+    /** El cliente cancela los suyos antes de que se preparen; un administrador, cualquiera sin entregar. */
+    @Transactional
+    public Venta cancelar(Long id, Long idUsuario, boolean esAdmin) {
+        Venta venta = ventaRepository.findById(id)
+                .filter(v -> esAdmin || idUsuario.equals(v.getIdUsuario()))
+                .orElseThrow(() -> new NoSuchElementException("Pedido no encontrado"));
+        Estado actual = Estado.de(venta.getEstado());
+        if (!esAdmin && (actual == Estado.EN_PREPARACION || actual == Estado.LISTO)) {
+            throw new IllegalStateException("Ya estamos preparando tu pedido, así que no se puede cancelar");
+        }
+        return actualizarEstadoVenta(id, Estado.CANCELADO);
     }
     
     public void eliminarVenta(Long id) {

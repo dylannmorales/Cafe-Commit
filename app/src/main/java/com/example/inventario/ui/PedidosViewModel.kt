@@ -46,7 +46,12 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         pedir("Error al cargar los pedidos") { if (esAdmin) api.getTodas() else api.getVentas() }
-            ?.let { lista -> pedidos = lista.sortedByDescending { it.id } }
+            ?.let { lista ->
+                // Quien atiende ve primero lo que falta por entregar
+                pedidos = lista.sortedWith(
+                    compareBy<VentaResponse> { esAdmin && EstadoPedido.de(it.estado).esFinal }.thenByDescending { it.id }
+                )
+            }
     }
 
     fun cargarPuntos() {
@@ -63,10 +68,21 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun avanzar(pedido: VentaResponse, estado: EstadoPedido) {
+    fun avanzar(pedido: VentaResponse, estado: EstadoPedido, alTerminar: (error: String?) -> Unit) =
+        cambiar("No se pudo cambiar el pedido", alTerminar) {
+            api.cambiarEstado(pedido.id, CambioEstadoRequest(estado.name))
+        }
+
+    fun cancelar(pedido: VentaResponse, alTerminar: (error: String?) -> Unit) =
+        cambiar("No se pudo cancelar el pedido", alTerminar) { api.cancelar(pedido.id) }
+
+    private fun cambiar(porDefecto: String, alTerminar: (String?) -> Unit, llamada: suspend () -> Response<VentaResponse>) {
         viewModelScope.launch {
-            pedir("No se pudo cambiar el pedido") { api.cambiarEstado(pedido.id, CambioEstadoRequest(estado.name)) }
-                ?.let { cargarPedidos() }
+            pedir(porDefecto, llamada)
+            val fallo = error
+            // También si falló: suele ser porque el pedido avanzó y la lista quedó atrasada
+            cargarPedidos()
+            alTerminar(fallo)
         }
     }
 
@@ -134,11 +150,14 @@ enum class EstadoPedido(val nombre: String) {
     PENDIENTE("Recibido"),
     EN_PREPARACION("En preparación"),
     LISTO("Listo"),
-    ENTREGADO("Entregado");
+    ENTREGADO("Entregado"),
+    CANCELADO("Cancelado");
+
+    val esFinal get() = this == ENTREGADO || this == CANCELADO
 
     fun nombrePara(esEnvio: Boolean) = if (this == LISTO) (if (esEnvio) "En camino" else "Listo para retirar") else nombre
 
-    fun siguiente(): EstadoPedido? = entries.getOrNull(ordinal + 1)
+    fun siguiente(): EstadoPedido? = if (esFinal) null else entries[ordinal + 1]
 
     companion object {
         /** Los pedidos antiguos usaban COMPLETADA. */

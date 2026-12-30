@@ -6,6 +6,7 @@ import com.koffelin.venta.producto.LineaCompra;
 import com.koffelin.venta.producto.SinStockException;
 import com.koffelin.venta.service.CompraService;
 import com.koffelin.venta.service.Entrega;
+import com.koffelin.venta.service.Estado;
 import com.koffelin.venta.service.Opcion;
 import com.koffelin.venta.service.VentaService;
 import com.koffelin.venta.sesion.SesionClient;
@@ -134,7 +135,7 @@ class VentaSesionTest {
         mvc.perform(get("/api/ventas/todas").header("Authorization", ANA)).andExpect(status().isForbidden());
         verifyNoInteractions(ventas);
         
-        when(ventas.actualizarEstadoVenta(1L, "LISTO")).thenReturn(new Venta(7L, 5000.0));
+        when(ventas.actualizarEstadoVenta(1L, Estado.LISTO)).thenReturn(new Venta(7L, 5000.0));
         mvc.perform(put("/api/ventas/1/estado").header("Authorization", JEFA)
                         .contentType(MediaType.APPLICATION_JSON).content(listo))
                 .andExpect(status().isOk());
@@ -158,5 +159,17 @@ class VentaSesionTest {
                         + "\"entrega\":{\"tipo\":\"RETIRO\",\"minutos\":15},\"usarPuntos\":true}"));
         verify(compras).comprar(7L, List.of(new LineaCompra(1L, 1, List.of(Opcion.AVENA))),
                 new Entrega(Entrega.Tipo.RETIRO, 15, null), true);
+    }
+    
+    @Test
+    void cancelaANombreDeQuienInicioSesion() throws Exception {
+        when(compras.cancelar(1L, 7L, false)).thenReturn(new Venta(7L, 5000.0));
+        when(compras.cancelar(2L, 7L, false)).thenThrow(new IllegalStateException("Ya se prepara"));
+        
+        mvc.perform(post("/api/ventas/1/cancelar")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/ventas/1/cancelar").header("Authorization", ANA)).andExpect(status().isOk());
+        mvc.perform(post("/api/ventas/2/cancelar").header("Authorization", ANA))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje").value("Ya se prepara"));
     }
 }

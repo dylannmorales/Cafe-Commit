@@ -79,6 +79,42 @@ fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Mod
     }
 }
 
+/** Para acciones que borran o cancelan algo. */
+@Composable
+fun BotonPeligro(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+    ) {
+        Text(texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Pregunta antes de una acción que no se puede deshacer. */
+@Composable
+fun Confirmar(
+    titulo: String,
+    texto: String,
+    accion: String,
+    onConfirmar: () -> Unit,
+    onCerrar: () -> Unit,
+    volver: String = "Volver"
+) {
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text(titulo) },
+        text = { Text(texto, fontSize = 16.sp) },
+        confirmButton = {
+            TextButton(
+                onClick = { onCerrar(); onConfirmar() },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) { Text(accion, fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(onClick = onCerrar) { Text(volver, fontWeight = FontWeight.Bold) } }
+    )
+}
+
 /** Todas las tarjetas usan el mismo fondo, que contrasta con el de la pantalla en ambos modos. */
 @Composable
 fun coloresTarjeta() = CardDefaults.cardColors(
@@ -111,9 +147,9 @@ fun FilaPrecio(texto: String, valor: String, destacada: Boolean = false) {
 }
 
 @Composable
-fun CantidadSelector(cantidad: Int, onCambiar: (Int) -> Unit) {
+fun CantidadSelector(cantidad: Int, puedeSumar: Boolean = true, onCambiar: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { if (cantidad > 1) onCambiar(cantidad - 1) }) {
+        IconButton(onClick = { onCambiar(cantidad - 1) }, enabled = cantidad > 1) {
             Icon(painterResource(R.drawable.ic_menos), contentDescription = "Disminuir")
         }
         Text(
@@ -123,7 +159,7 @@ fun CantidadSelector(cantidad: Int, onCambiar: (Int) -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(min = 24.dp)
         )
-        IconButton(onClick = { onCambiar(cantidad + 1) }) {
+        IconButton(onClick = { onCambiar(cantidad + 1) }, enabled = puedeSumar) {
             Icon(Icons.Default.Add, contentDescription = "Aumentar")
         }
     }

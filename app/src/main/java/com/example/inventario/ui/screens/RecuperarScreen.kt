@@ -22,6 +22,9 @@ import com.example.inventario.network.models.MensajeResponse
 import com.example.inventario.network.models.RecuperarRequest
 import com.example.inventario.network.models.RestablecerRequest
 import com.example.inventario.ui.components.*
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.utils.SessionManager
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -43,6 +46,7 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
     var cargando by remember { mutableStateOf(false) }
     var espera by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val api = RetrofitClient.usuarioApiService
 
     LaunchedEffect(espera) {
@@ -149,7 +153,12 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
                 }
                 Paso.LISTO -> {
                     Explicacion("Tu contraseña cambió", "Cerramos las sesiones que tenías abiertas. Ingresa con tu contraseña nueva.")
-                    BotonPrincipal("Iniciar sesión", onClick = { navController.popBackStack() })
+                    BotonPrincipal("Iniciar sesión", onClick = {
+                        // Desde Mi cuenta había una sesión abierta, que ya no sirve
+                        SessionManager.getInstance(context).logout()
+                        navController.popBackStack()
+                        if (navController.currentDestination?.route != Routes.LOGIN) navController.navigate(Routes.LOGIN)
+                    })
                 }
             }
         }

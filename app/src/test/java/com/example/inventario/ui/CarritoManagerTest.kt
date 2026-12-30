@@ -89,4 +89,17 @@ class CarritoManagerTest {
         assertEquals(20, cobro.puntosGanados)
         assertEquals(0.0, Cobro.calcular(500.0, retiro = true, usarPuntos = true).total, 0.0)
     }
+
+    @Test
+    fun `el carrito toma el precio de hoy y conserva el de las opciones`() {
+        CarritoManager.agregarProducto(1, "Latte", 3100.0, opciones = listOf(Opcion.GRANDE))
+        CarritoManager.actualizarPrecios(mapOf(1 to 3300.0))
+
+        assertEquals(4300.0, items.single().precio, 0.0)
+    }
+
+    @Test
+    fun `la busqueda no distingue tildes ni mayusculas`() {
+        assertEquals("sandwich de jamon", "Sándwich de JAMÓN".sinTildes())
+    }
 }

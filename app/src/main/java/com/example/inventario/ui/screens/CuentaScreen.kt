@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -27,7 +25,24 @@ fun CuentaScreen(navController: NavController) {
     val vm: PedidosViewModel = viewModel()
     val context = LocalContext.current
     val sesion = remember { SessionManager.getInstance(context) }
+    var confirmarSalida by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.cargarPuntos() }
+
+    fun salir() {
+        sesion.logout()
+        CarritoManager.limpiarCarrito()
+        navController.irAPestana(Routes.INICIO)
+    }
+
+    if (confirmarSalida) {
+        Confirmar(
+            titulo = "¿Cerrar sesión?",
+            texto = "Se vaciará tu carrito.",
+            accion = "Cerrar sesión",
+            onConfirmar = ::salir,
+            onCerrar = { confirmarSalida = false }
+        )
+    }
 
     Scaffold(
         topBar = { BarraSuperior("Mi cuenta") },
@@ -49,10 +64,11 @@ fun CuentaScreen(navController: NavController) {
                 navController.navigate(Routes.productos(categoria = CATEGORIA_FAVORITOS))
             })
             BotonSecundario("Nosotros y nuestro local", onClick = { navController.navigate(Routes.QUIENES_SOMOS) })
+            if (vm.conSesion) BotonSecundario("Cambiar contraseña", onClick = {
+                navController.navigate(Routes.recuperar(sesion.getUserEmail().orEmpty()))
+            })
             if (vm.conSesion) BotonSecundario("Cerrar sesión", onClick = {
-                sesion.logout()
-                CarritoManager.limpiarCarrito()
-                navController.irAPestana(Routes.INICIO)
+                if (CarritoManager.cantidadTotal() > 0) confirmarSalida = true else salir()
             })
         }
     }

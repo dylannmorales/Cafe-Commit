@@ -12,10 +12,7 @@ interface ProductoDao {
     @Query("SELECT * FROM productos ORDER BY nombre ASC")
     fun getAll(): Flow<List<Producto>>
     
-    @Query("SELECT MIN(id) FROM productos")
-    suspend fun menorId(): Int?
-
-    /** Quita los que el servidor ya no tiene. Los de id negativo aún no se han enviado. */
+    /** Quita los que el servidor ya no tiene. Los de id negativo los guardó sin conexión una versión anterior. */
     @Query("DELETE FROM productos WHERE id > 0 AND id NOT IN (:vigentes)")
     suspend fun quitarAusentes(vigentes: List<Int>)
 

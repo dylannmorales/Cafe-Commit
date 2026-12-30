@@ -33,8 +33,8 @@ class DemoInterceptor : Interceptor {
         var archivo: File? = null
 
         /** Sin nadie que prepare los pedidos, en la demo avanzan solos hasta quedar listos. */
-        private const val SEGUNDOS_EN_PREPARACION = 15
-        private const val SEGUNDOS_LISTO = 45
+        private const val SEGUNDOS_EN_PREPARACION = 60
+        private const val SEGUNDOS_LISTO = 120
 
         private const val MINUTOS_PREPARACION = 10
         private const val FORMATO_FECHA = "yyyy-MM-dd'T'HH:mm:ss"
@@ -118,6 +118,7 @@ class DemoInterceptor : Interceptor {
         when (accion) {
             "GET /api/ventas" -> return 200 to d.ventas.filter { it.idUsuario == usuario.id }.map(::alDia)
             "GET /api/ventas/puntos" -> return 200 to PuntosResponse(puntosDe(usuario.id, d))
+            "POST /api/ventas/{id}/cancelar" -> return cancelar(id, usuario, esAdmin, d)
             "POST /api/ventas" -> return registrarVenta(request.leer(), usuario, d)
         }
         if (!esAdmin) return 403 to ErrorResponse("Solo un administrador puede hacer este cambio")
@@ -194,7 +195,14 @@ class DemoInterceptor : Interceptor {
             .joinToString("") { "%02x".format(it) }
 
     private fun puntosDe(idUsuario: Long?, d: Datos): Int =
-        d.ventas.filter { it.idUsuario == idUsuario }.sumOf { (it.puntosGanados ?: 0) - (it.puntosUsados ?: 0) }
+        d.ventas.filter { it.idUsuario == idUsuario }.map(::alDia).sumOf {
+            when (EstadoPedido.de(it.estado)) {
+                EstadoPedido.CANCELADO -> 0
+                // Se ganan al empezar a prepararlo, cuando el cliente ya no lo puede cancelar
+                EstadoPedido.PENDIENTE -> -(it.puntosUsados ?: 0)
+                else -> (it.puntosGanados ?: 0) - (it.puntosUsados ?: 0)
+            }
+        }.coerceAtLeast(0)
 
     /** Las mismas reglas del servidor: stock, precio del menú, opciones, entrega y puntos. */
     private fun registrarVenta(solicitud: VentaRequest, usuario: UsuarioResponse, d: Datos): Pair<Int, Any?> {
@@ -252,12 +260,36 @@ class DemoInterceptor : Interceptor {
     }
 
     private fun cambiarEstado(id: Long?, cambio: CambioEstadoRequest, d: Datos): Pair<Int, Any?> {
-        val cambiada = d.ventas.find { it.id == id }?.copy(estado = cambio.estado) ?: return 404 to null
+        val venta = d.ventas.find { it.id == id } ?: return 404 to null
+        val actual = EstadoPedido.de(alDia(venta).estado)
+        if (actual.esFinal || EstadoPedido.de(cambio.estado) <= actual) {
+            return 409 to ErrorResponse("El pedido ya cambió. Revisa su estado actual")
+        }
+        val cambiada = venta.copy(estado = cambio.estado)
         guardar(d.copy(ventas = d.ventas.map { if (it.id == id) cambiada else it }))
         return 200 to cambiada
     }
 
+    private fun cancelar(id: Long?, usuario: UsuarioResponse, esAdmin: Boolean, d: Datos): Pair<Int, Any?> {
+        val venta = d.ventas.find { it.id == id && (esAdmin || it.idUsuario == usuario.id) }
+            ?: return 404 to ErrorResponse("Pedido no encontrado")
+        val actual = EstadoPedido.de(alDia(venta).estado)
+        if (actual.esFinal) return 409 to ErrorResponse("El pedido ya cambió. Revisa su estado actual")
+        if (!esAdmin && actual != EstadoPedido.PENDIENTE) {
+            return 409 to ErrorResponse("Ya estamos preparando tu pedido, así que no se puede cancelar")
+        }
+        val cancelada = venta.copy(estado = EstadoPedido.CANCELADO.name)
+        val devueltas = venta.detalles.orEmpty().groupBy { it.idProducto }
+            .mapValues { (_, l) -> l.sumOf { it.cantidad ?: 0 } }
+        guardar(d.copy(
+            productos = d.productos.map { it.copy(stock = (it.stock ?: 0) + (devueltas[it.id] ?: 0)) },
+            ventas = d.ventas.map { if (it.id == id) cancelada else it }
+        ))
+        return 200 to cancelada
+    }
+
     private fun alDia(venta: VentaResponse): VentaResponse {
+        if (EstadoPedido.de(venta.estado).esFinal) return venta
         val inicio = venta.fechaVenta?.let { formato().parse(it) }?.time ?: return venta
         val segundos = (System.currentTimeMillis() - inicio) / 1000
         val automatico = when {
