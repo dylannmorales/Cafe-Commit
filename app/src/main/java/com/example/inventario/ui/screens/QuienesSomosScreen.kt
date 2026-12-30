@@ -275,7 +275,7 @@ fun QuienesSomosScreen(navController: NavController) {
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "hola@cafecommit.cl",
+                                "contacto@example.com",
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -299,13 +299,6 @@ fun QuienesSomosScreen(navController: NavController) {
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        
-                        // Redes sociales
-                        Text(
-                            "🌐 @cafe.commit",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
                     }
                 }
             }

@@ -47,9 +47,8 @@
     <string name="about_team_title">Nuestro Equipo</string>
     <string name="about_team_text">Nuestro equipo está compuesto por desarrolladores apasionados por el café y baristas que entienden de código. Juntos creamos experiencias únicas donde la tecnología se encuentra con la tradición cafetera.</string>
     <string name="about_contact_title">Contáctanos</string>
-    <string name="about_email">hola@cafecommit.cl</string>
+    <string name="about_email">contacto@example.com</string>
     <string name="about_phone">+56 9 1234 5678</string>
-    <string name="about_social">@cafe.commit</string>
     
     <!-- Agregar Producto -->
     <string name="add_product_title">Agregar producto</string>

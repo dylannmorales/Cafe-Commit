@@ -40,14 +40,14 @@ class ApiServiceTest {
 
     @Test
     fun `el login envia correo y clave y lee el usuario`() = runBlocking {
-        responder(200, """{"mensaje":"Login exitoso","usuario":{"id":7,"email":"ana@cafecommit.cl","nombre":"Ana"},"token":"abc"}""")
+        responder(200, """{"mensaje":"Login exitoso","usuario":{"id":7,"email":"ana@example.com","nombre":"Ana"},"token":"abc"}""")
 
-        val respuesta = retrofit.create(UsuarioApiService::class.java).login(LoginRequest("ana@cafecommit.cl", "secreta"))
+        val respuesta = retrofit.create(UsuarioApiService::class.java).login(LoginRequest("ana@example.com", "secreta"))
 
         val peticion = servidor.takeRequest()
         assertEquals("POST /api/usuarios/login", "${peticion.method} ${peticion.path}")
         assertEquals(
-            leerJson("""{"email":"ana@cafecommit.cl","password":"secreta"}"""),
+            leerJson("""{"email":"ana@example.com","password":"secreta"}"""),
             leerJson(peticion.body.readUtf8())
         )
         assertEquals(7L, respuesta.body()?.usuario?.id)
@@ -58,7 +58,7 @@ class ApiServiceTest {
     fun `un login rechazado no trae usuario`() = runBlocking {
         responder(401, """{"mensaje":"Credenciales inválidas"}""")
 
-        val respuesta = retrofit.create(UsuarioApiService::class.java).login(LoginRequest("ana@cafecommit.cl", "mala"))
+        val respuesta = retrofit.create(UsuarioApiService::class.java).login(LoginRequest("ana@example.com", "mala"))
 
         assertFalse(respuesta.isSuccessful)
         assertNull(respuesta.body())
