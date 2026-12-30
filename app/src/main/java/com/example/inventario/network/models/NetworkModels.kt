@@ -14,7 +14,8 @@ data class LoginRequest(
 data class UsuarioResponse(
     val id: Long?,
     val email: String,
-    val nombre: String
+    val nombre: String,
+    val rol: String? = null
 )
 
 data class LoginResponse(

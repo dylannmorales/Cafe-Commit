@@ -1,5 +1,6 @@
 package com.koffelin.usuarios.service;
 
+import com.koffelin.usuarios.entity.Rol;
 import com.koffelin.usuarios.entity.Usuario;
 import com.koffelin.usuarios.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +44,24 @@ class UsuarioServiceTest {
         datos.setId(1L);
         
         assertThat(service.registrarUsuario(datos).getId()).isNull();
+    }
+    
+    @Test
+    void registrarSiempreCreaUnCliente() {
+        Usuario datos = new Usuario("ana@koffelin.cl", "Ana", "cafe123");
+        datos.setRol(Rol.ADMIN);
+        
+        assertThat(service.registrarUsuario(datos).getRol()).isEqualTo(Rol.CLIENTE);
+    }
+    
+    @Test
+    void soloUnaCuentaRegistradaPuedeSerAdministradora() {
+        Usuario ana = new Usuario("ana@koffelin.cl", "Ana", "hash");
+        existe(ana);
+        
+        assertThat(service.hacerAdministrador("ana@koffelin.cl")).isTrue();
+        assertThat(ana.getRol()).isEqualTo(Rol.ADMIN);
+        assertThat(service.hacerAdministrador("nadie@koffelin.cl")).isFalse();
     }
     
     @Test

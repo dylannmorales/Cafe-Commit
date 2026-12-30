@@ -24,8 +24,6 @@ import static org.mockito.Mockito.when;
 
 class CompraServiceTest {
     
-    private static final String SESION = "Bearer t";
-    
     private final ProductoClient productos = mock(ProductoClient.class);
     private final VentaRepository ventas = mock(VentaRepository.class);
     private final VentaService ventaService = new VentaService();
@@ -41,11 +39,11 @@ class CompraServiceTest {
     @Test
     void usaElPrecioDelMenuYSumaElEnvio() {
         List<LineaCompra> lineas = List.of(new LineaCompra(1L, 2), new LineaCompra(3L, 1));
-        when(productos.descontarStock(lineas, SESION)).thenReturn(List.of(
+        when(productos.descontarStock(lineas)).thenReturn(List.of(
                 new ProductoVendido(1L, "Café Kotlin", 2500.0),
                 new ProductoVendido(3L, "Croissant Debug", 2000.0)));
         
-        Venta venta = service.comprar(7L, lineas, SESION);
+        Venta venta = service.comprar(7L, lineas);
         
         assertThat(venta.getIdUsuario()).isEqualTo(7L);
         assertThat(venta.getEnvio()).isEqualTo(2000.0);
@@ -64,37 +62,37 @@ class CompraServiceTest {
     
     @Test
     void sinStockNoGuardaLaVenta() {
-        when(productos.descontarStock(any(), any())).thenThrow(new SinStockException("No hay stock"));
+        when(productos.descontarStock(any())).thenThrow(new SinStockException("No hay stock"));
         
-        assertThatThrownBy(() -> service.comprar(7L, List.of(new LineaCompra(1L, 1)), SESION))
+        assertThatThrownBy(() -> service.comprar(7L, List.of(new LineaCompra(1L, 1))))
                 .isInstanceOf(SinStockException.class);
         verify(ventas, never()).save(any());
-        verify(productos, never()).devolverStock(any(), any());
+        verify(productos, never()).devolverStock(any());
     }
     
     @Test
     void siFallaElGuardadoDevuelveElStock() {
         LineaCompra linea = new LineaCompra(1L, 2);
-        when(productos.descontarStock(any(), any()))
+        when(productos.descontarStock(any()))
                 .thenReturn(List.of(new ProductoVendido(1L, "Café Kotlin", 2500.0)));
         when(ventas.save(any())).thenThrow(new IllegalStateException("sin base"));
         
-        assertThatThrownBy(() -> service.comprar(7L, List.of(linea), SESION)).hasMessage("sin base");
-        verify(productos).devolverStock(linea, SESION);
+        assertThatThrownBy(() -> service.comprar(7L, List.of(linea))).hasMessage("sin base");
+        verify(productos).devolverStock(List.of(linea));
     }
     
     @Test
     void rechazaCantidadesInvalidasSinTocarElStock() {
-        assertThatThrownBy(() -> service.comprar(7L, List.of(new LineaCompra(1L, -5)), SESION))
+        assertThatThrownBy(() -> service.comprar(7L, List.of(new LineaCompra(1L, -5))))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.comprar(7L, List.of(), SESION))
+        assertThatThrownBy(() -> service.comprar(7L, List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(productos);
     }
     
     private Venta comprarUno(double precio) {
-        when(productos.descontarStock(any(), any()))
+        when(productos.descontarStock(any()))
                 .thenReturn(List.of(new ProductoVendido(1L, "Producto", precio)));
-        return service.comprar(7L, List.of(new LineaCompra(1L, 1)), SESION);
+        return service.comprar(7L, List.of(new LineaCompra(1L, 1)));
     }
 }

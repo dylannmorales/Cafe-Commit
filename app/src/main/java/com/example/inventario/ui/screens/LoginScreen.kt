@@ -203,7 +203,8 @@ fun LoginScreen(navController: NavController) {
                                                 userId,
                                                 usuario.email,
                                                 usuario.nombre,
-                                                loginResponse.token
+                                                loginResponse.token,
+                                                usuario.rol
                                             )
                                         }
                                         // Login exitoso - navegar a inicio

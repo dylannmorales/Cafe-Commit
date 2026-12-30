@@ -9,7 +9,6 @@ import com.koffelin.venta.sesion.SesionInterceptor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -35,10 +34,9 @@ public class VentaController {
     @PostMapping
     public ResponseEntity<?> registrarVenta(
             @RequestAttribute(SesionInterceptor.ID_USUARIO) Long idUsuario,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String autorizacion,
             @RequestBody VentaRequest request) {
         try {
-            Venta venta = compraService.comprar(idUsuario, request.detalles(), autorizacion);
+            Venta venta = compraService.comprar(idUsuario, request.detalles());
             return ResponseEntity.status(HttpStatus.CREATED).body(venta);
         } catch (IllegalArgumentException e) {
             return error(HttpStatus.BAD_REQUEST, e.getMessage());

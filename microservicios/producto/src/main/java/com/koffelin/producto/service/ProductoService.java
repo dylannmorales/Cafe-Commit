@@ -59,6 +59,14 @@ public class ProductoService {
         return lineas.stream().map(this::descontar).toList();
     }
     
+    /** Deshace un descuento cuando la venta no se pudo guardar. */
+    @Transactional
+    public void devolverStock(List<LineaCompra> lineas) {
+        for (LineaCompra linea : lineas) {
+            productoRepository.sumarStock(linea.idProducto(), linea.cantidad());
+        }
+    }
+    
     private Producto descontar(LineaCompra linea) {
         if (linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
             throw new IllegalArgumentException("Cada producto debe tener id y una cantidad mayor que cero");

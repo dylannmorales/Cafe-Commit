@@ -29,6 +29,11 @@ public class Usuario {
     @Column(name = "activo")
     private Boolean activo = true;
     
+    // Nulo en las cuentas anteriores a los roles: cuentan como CLIENTE
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Rol rol = Rol.CLIENTE;
+    
     // Constructores
     public Usuario() {
         this.fechaRegistro = LocalDateTime.now();
@@ -81,6 +86,14 @@ public class Usuario {
     
     public void setFechaRegistro(LocalDateTime fechaRegistro) {
         this.fechaRegistro = fechaRegistro;
+    }
+    
+    public Rol getRol() {
+        return rol == null ? Rol.CLIENTE : rol;
+    }
+    
+    public void setRol(Rol rol) {
+        this.rol = rol;
     }
     
     public Boolean getActivo() {
