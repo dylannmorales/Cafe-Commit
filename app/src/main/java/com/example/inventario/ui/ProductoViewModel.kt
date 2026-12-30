@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class ProductoViewModel(app: Application): AndroidViewModel(app) {
     private val db = AppDatabase.getInstance(app)
@@ -20,35 +22,25 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
     val productos = dao.getAll()
     val categorias = categoriaDao.getAll()
 
+    private val categoriasMutex = Mutex()
+
     init {
-        // Inicializar categorías por defecto si no existen
-        viewModelScope.launch {
-            try {
-                val listaCategorias: List<Categoria> = categorias.first()
-                if (listaCategorias.isEmpty()) {
-                    categoriaDao.insert(Categoria(nombre = "Café"))
-                    categoriaDao.insert(Categoria(nombre = "Té"))
-                    categoriaDao.insert(Categoria(nombre = "Postres"))
-                    categoriaDao.insert(Categoria(nombre = "Snacks"))
-                }
-            } catch (e: Exception) {
-                // Fallback: insertar categorías aunque haya error al leer
-                try {
-                    categoriaDao.insert(Categoria(nombre = "Café"))
-                    categoriaDao.insert(Categoria(nombre = "Té"))
-                    categoriaDao.insert(Categoria(nombre = "Postres"))
-                    categoriaDao.insert(Categoria(nombre = "Snacks"))
-                } catch (_: Exception) {}
+        cargarProductosDelServidor()
+    }
+
+    // Los productos dependen de su categoría en la BD local, así que deben existir antes de sincronizar
+    private suspend fun asegurarCategorias() = categoriasMutex.withLock {
+        if (categoriaDao.getAll().first().isEmpty()) {
+            listOf("Café", "Té", "Postres", "Snacks").forEach {
+                categoriaDao.insert(Categoria(nombre = it))
             }
         }
-        
-        // Cargar productos del servidor al iniciar
-        cargarProductosDelServidor()
     }
     
     fun cargarProductosDelServidor() {
         viewModelScope.launch {
             try {
+                asegurarCategorias()
                 withContext(Dispatchers.IO) {
                     val response = RetrofitClient.productoApiService.getProductos()
                     if (response.isSuccessful && response.body() != null) {
@@ -110,9 +102,11 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
                 }
             } catch (e: Exception) {
                 // Si falla el servidor, guardar solo en BD local como respaldo
-                // Generar un ID temporal negativo para productos locales no sincronizados
+                // ID negativo: así no se confunde con el de un producto del servidor
+                val idLocal = minOf(dao.menorId() ?: 0, 0) - 1
                 dao.upsert(
                     Producto(
+                        id = idLocal,
                         nombre = nombre.trim(),
                         descripcion = descripcion.trim(),
                         precio = p,
@@ -127,21 +121,17 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
     
     fun eliminar(id: Int) {
         viewModelScope.launch {
-            // Convertir id de UI (id > 1000) al id real de BD
-            val idReal = id - 1000
-            if (idReal > 0) {
+            // Los productos sin sincronizar (id negativo) solo existen en la BD local
+            if (id > 0) {
                 try {
-                    // Eliminar del servidor
                     withContext(Dispatchers.IO) {
-                        RetrofitClient.productoApiService.eliminarProducto(idReal.toLong())
+                        RetrofitClient.productoApiService.eliminarProducto(id.toLong())
                     }
-                    // Eliminar de la BD local
-                    dao.deleteById(idReal)
                 } catch (e: Exception) {
                     // Si falla el servidor, eliminar solo de BD local
-                    dao.deleteById(idReal)
                 }
             }
+            dao.deleteById(id)
         }
     }
 }

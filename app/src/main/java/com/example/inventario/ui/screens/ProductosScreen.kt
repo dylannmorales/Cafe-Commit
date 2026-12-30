@@ -66,21 +66,10 @@ fun ProductosScreen(navController: NavController) {
         productoVm.cargarProductosDelServidor()
     }
     
-    // Combinar productos demo con los de la BD
-    // Los de BD tienen id > 1000 para diferenciarlos
-    val productos = remember(productosDb, searchQuery) {
-        (listOf(
-            Producto(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, "Café", 10, null),
-            Producto(2, "Té Compiler", "Té verde que compila ideas", 2000.0, "Té", 15, null),
-            Producto(3, "Croissant Debug", "Croissant que arregla bugs", 2000.0, "Snacks", 8, null),
-            Producto(4, "Sandwich Function", "Sandwich que siempre retorna", 4500.0, "Snacks", 12, null),
-            Producto(5, "Torta Binary", "Torta de chocolate en código binario", 3500.0, "Postres", 5, null),
-            Producto(6, "Cappuccino Code", "Café con espuma de código", 2800.0, "Café", 20, null),
-            Producto(7, "Latte Java", "Café con leche estilo Java", 3000.0, "Café", 18, null),
-            Producto(8, "Muffin Python", "Muffin que siempre funciona", 2200.0, "Postres", 7, null)
-        ) + productosDb.map { p ->
+    val productos = remember(productosDb) {
+        productosDb.map { p ->
             Producto(
-                id = 1000 + p.id,
+                id = p.id,
                 nombre = p.nombre,
                 descripcion = p.descripcion,
                 precio = p.precio,
@@ -88,7 +77,7 @@ fun ProductosScreen(navController: NavController) {
                 stock = p.stock,
                 imagenUri = p.imagenUri
             )
-        })
+        }
     }
     
     Scaffold(
@@ -189,6 +178,15 @@ fun ProductosScreen(navController: NavController) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (productos.isEmpty()) {
+                    item {
+                        Text(
+                            "No hay productos para mostrar. Revisa la conexión con el servidor.",
+                            color = Color(0xFF2D1B1A),
+                            fontSize = 14.sp
+                        )
+                    }
+                }
                 items(productos.filter { 
                     it.nombre.contains(searchQuery, ignoreCase = true) ||
                     it.categoria.contains(searchQuery, ignoreCase = true)
@@ -230,7 +228,8 @@ fun ProductoItem(
     productoVm: ProductoViewModel,
     onAddToCart: () -> Unit
 ) {
-    val esProductoDeBD = producto.id > 1000
+    // Un producto creado sin conexión no existe en el servidor, así que no se puede vender
+    val sincronizado = producto.id > 0
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -275,24 +274,9 @@ fun ProductoItem(
                     )
                 }
             } else {
-                // Usar imagen predeterminada según el ID
-                // Nota: Algunas imágenes fueron movidas temporalmente debido a errores de compilación
                 Image(
                     painter = painterResource(
-                        id = when {
-                            producto.id <= 8 -> when(producto.id) {
-                                1 -> R.drawable.logo_koffelin  // cafe_kotlin temporalmente reemplazado
-                                2 -> R.drawable.logo_koffelin  // tecompiler temporalmente reemplazado
-                                3 -> R.drawable.logo_koffelin  // croissantdebug temporalmente reemplazado
-                                4 -> R.drawable.logo_koffelin  // sandwichfunction temporalmente reemplazado
-                                5 -> R.drawable.logo_koffelin  // tortabinary temporalmente reemplazado
-                                6 -> R.drawable.capuccinocode
-                                7 -> R.drawable.logo_koffelin  // lattejava temporalmente reemplazado
-                                8 -> R.drawable.logo_koffelin  // muffinpython temporalmente reemplazado
-                                else -> R.drawable.logo_koffelin
-                            }
-                            else -> R.drawable.logo_koffelin
-                        }
+                        id = if (producto.nombre == "Cappuccino Code") R.drawable.capuccinocode else R.drawable.logo_koffelin
                     ),
                     contentDescription = producto.nombre,
                     modifier = Modifier
@@ -344,6 +328,7 @@ fun ProductoItem(
             ) {
                 Button(
                     onClick = onAddToCart,
+                    enabled = sincronizado,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (mostrarAgregado) 
@@ -353,36 +338,37 @@ fun ProductoItem(
                     )
                 ) {
                     Text(
-                        if (mostrarAgregado) "✓ Agregado" else "Agregar +",
+                        when {
+                            !sincronizado -> "Sin conexión"
+                            mostrarAgregado -> "✓ Agregado"
+                            else -> "Agregar +"
+                        },
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 
-                // Solo mostrar eliminar para productos creados por el usuario
-                if (esProductoDeBD) {
-                    Button(
-                        onClick = { productoVm.eliminar(producto.id) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Icon(
-                            Icons.Default.Delete,
-                            contentDescription = "Eliminar",
-                            modifier = Modifier.size(16.dp),
-                            tint = Color.White
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            "Eliminar",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                Button(
+                    onClick = { productoVm.eliminar(producto.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Eliminar",
+                        modifier = Modifier.size(16.dp),
+                        tint = Color.White
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        "Eliminar",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
