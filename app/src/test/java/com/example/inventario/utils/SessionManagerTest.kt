@@ -29,18 +29,18 @@ class SessionManagerTest {
 
     @Test
     fun `al iniciar sesion se recuerdan los datos del usuario`() {
-        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana", "abc", "CLIENTE")
+        sesion.saveUserSession(7L, "ana@example.com", "Ana", "abc", "CLIENTE")
 
         assertTrue(sesion.isLoggedIn())
         assertEquals(7L, sesion.getUserId())
-        assertEquals("ana@koffelin.cl", sesion.getUserEmail())
+        assertEquals("ana@example.com", sesion.getUserEmail())
         assertEquals("Ana", sesion.getUserName())
         assertEquals("abc", RetrofitClient.token)
     }
 
     @Test
     fun `al cerrar sesion se borran los datos`() {
-        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana", "abc", "CLIENTE")
+        sesion.saveUserSession(7L, "ana@example.com", "Ana", "abc", "CLIENTE")
         sesion.logout()
 
         assertFalse(sesion.isLoggedIn())
@@ -50,10 +50,10 @@ class SessionManagerTest {
 
     @Test
     fun `solo una cuenta ADMIN es administradora`() {
-        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana", "abc", "CLIENTE")
+        sesion.saveUserSession(7L, "ana@example.com", "Ana", "abc", "CLIENTE")
         assertFalse(sesion.esAdmin())
 
-        sesion.saveUserSession(1L, "jefa@koffelin.cl", "Jefa", "abc", "ADMIN")
+        sesion.saveUserSession(1L, "jefa@example.com", "Jefa", "abc", "ADMIN")
         assertTrue(sesion.esAdmin())
 
         sesion.logout()

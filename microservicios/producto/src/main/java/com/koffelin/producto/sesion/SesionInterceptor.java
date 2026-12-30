@@ -35,7 +35,7 @@ public class SesionInterceptor implements HandlerInterceptor {
         // getServletPath ya viene normalizada, igual que la usa Spring para elegir el método
         if (request.getServletPath().startsWith(RUTA_INTERNA)) {
             return accesoInterno.permite(request)
-                    || rechazar(response, HttpServletResponse.SC_FORBIDDEN, "Acceso solo para los servicios de KoffeLin");
+                    || rechazar(response, HttpServletResponse.SC_FORBIDDEN, "Acceso solo para los servicios de Café Commit");
         }
         try {
             Optional<SesionClient.UsuarioSesion> usuario =

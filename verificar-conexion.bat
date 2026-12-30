@@ -1,6 +1,6 @@
 @echo off
 echo ========================================
-echo Verificacion de Conexion para KoffeLin
+echo Verificacion de Conexion para Cafe Commit
 echo ========================================
 echo.
 

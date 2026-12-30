@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 echo ========================================
-echo DIAGNÓSTICO COMPLETO - KoffeLin
+echo DIAGNÓSTICO COMPLETO - Cafe Commit
 echo ========================================
 echo.
 
@@ -75,9 +75,9 @@ echo   3. Prueba desde el navegador del teléfono: http://TU_IP:8081/api/usuario
 echo   4. Configura el firewall de Windows para permitir los puertos
 echo.
 echo Para configurar el firewall, ejecuta como Administrador:
-echo   netsh advfirewall firewall add rule name="KoffeLin 8081" dir=in action=allow protocol=TCP localport=8081
-echo   netsh advfirewall firewall add rule name="KoffeLin 8082" dir=in action=allow protocol=TCP localport=8082
-echo   netsh advfirewall firewall add rule name="KoffeLin 8083" dir=in action=allow protocol=TCP localport=8083
+echo   netsh advfirewall firewall add rule name="Cafe Commit 8081" dir=in action=allow protocol=TCP localport=8081
+echo   netsh advfirewall firewall add rule name="Cafe Commit 8082" dir=in action=allow protocol=TCP localport=8082
+echo   netsh advfirewall firewall add rule name="Cafe Commit 8083" dir=in action=allow protocol=TCP localport=8083
 echo.
 echo ========================================
 pause

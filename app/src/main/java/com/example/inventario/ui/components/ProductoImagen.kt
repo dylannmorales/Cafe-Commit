@@ -20,7 +20,7 @@ fun imagenDeCategoria(categoria: String?): Int = when (categoria) {
     "Té" -> R.drawable.tecompiler
     "Postres" -> R.drawable.tortabinary
     "Snacks" -> R.drawable.croissantdebug
-    else -> R.drawable.logo_koffelin
+    else -> R.drawable.logo_cafe_commit
 }
 
 /** Foto de los productos del menú, buscada por nombre; el resto usa la de su categoría. */

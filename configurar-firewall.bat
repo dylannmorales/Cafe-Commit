@@ -13,7 +13,7 @@ pause
 echo Agregando reglas al firewall...
 echo.
 
-netsh advfirewall firewall add rule name="KoffeLin Usuarios 8081" dir=in action=allow protocol=TCP localport=8081
+netsh advfirewall firewall add rule name="Cafe Commit Usuarios 8081" dir=in action=allow protocol=TCP localport=8081
 if %errorlevel% == 0 (
     echo [✓] Regla agregada para puerto 8081
 ) else (
@@ -22,7 +22,7 @@ if %errorlevel% == 0 (
 )
 echo.
 
-netsh advfirewall firewall add rule name="KoffeLin Productos 8082" dir=in action=allow protocol=TCP localport=8082
+netsh advfirewall firewall add rule name="Cafe Commit Productos 8082" dir=in action=allow protocol=TCP localport=8082
 if %errorlevel% == 0 (
     echo [✓] Regla agregada para puerto 8082
 ) else (
@@ -31,7 +31,7 @@ if %errorlevel% == 0 (
 )
 echo.
 
-netsh advfirewall firewall add rule name="KoffeLin Ventas 8083" dir=in action=allow protocol=TCP localport=8083
+netsh advfirewall firewall add rule name="Cafe Commit Ventas 8083" dir=in action=allow protocol=TCP localport=8083
 if %errorlevel% == 0 (
     echo [✓] Regla agregada para puerto 8083
 ) else (

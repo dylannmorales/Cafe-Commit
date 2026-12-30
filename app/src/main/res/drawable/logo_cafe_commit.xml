@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M4,54 a50,50 0 1,0 100,0 a50,50 0 1,0 -100,0" android:fillColor="#F5E6D3" />
+    <!-- Asa -->
+    <path android:pathData="M68,61 H71 A7,7 0 0 1 71,75 H66" android:strokeColor="#4A2C2A" android:strokeWidth="4.5" android:strokeLineCap="round" />
+    <!-- Taza -->
+    <path android:pathData="M31,55 H69 V66 A16,16 0 0 1 53,82 H47 A16,16 0 0 1 31,66 Z" android:fillColor="#4A2C2A" android:strokeColor="#4A2C2A" android:strokeWidth="3" android:strokeLineJoin="round" />
+    <!-- Símbolo de commit -->
+    <path android:pathData="M37,67 H44.5 M55.5,67 H63" android:strokeColor="#F5E6D3" android:strokeWidth="3.2" android:strokeLineCap="round" />
+    <path android:pathData="M44.5,67 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0" android:strokeColor="#F5E6D3" android:strokeWidth="3.2" />
+    <!-- Plato -->
+    <path android:pathData="M31,89 H69" android:strokeColor="#4A2C2A" android:strokeWidth="4" android:strokeLineCap="round" />
+    <!-- Vapor: un historial de commits con una rama -->
+    <path android:pathData="M44,48 V22 M44,42 C44,36 57,40 57,31" android:strokeColor="#C47F3B" android:strokeWidth="3.2" android:strokeLineCap="round" />
+    <path android:pathData="M40,42 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M40,22 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 M53,31 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" android:fillColor="#C47F3B" />
+</vector>

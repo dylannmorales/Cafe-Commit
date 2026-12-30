@@ -25,9 +25,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.components.BottomNavigationBar
-import com.example.inventario.ui.components.KoffeLinLogo
 import com.example.inventario.ui.components.CoffeeBackground
-import com.example.inventario.ui.components.PulseLogo
+import com.example.inventario.ui.components.LogoAnimado
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,7 +36,7 @@ fun InicioScreen(navController: NavController) {
             TopAppBar(
                 title = { 
                     Text(
-                        "KoffeLin", 
+                        "Café Commit", 
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = Color.White
@@ -83,12 +82,12 @@ fun InicioScreen(navController: NavController) {
                 )
             }
             
-            // Banner con logo animado pulse/escala
+            // Banner con el logo animado
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(150.dp)
+                        .height(180.dp)
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.primary),
@@ -98,14 +97,7 @@ fun InicioScreen(navController: NavController) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        PulseLogo(
-                            logoResId = R.drawable.koffelin_logo, // Usar "koffelin_logo.png"
-                            size = 140,
-                            durationMillis = 1800,
-                            minScale = 0.92f,
-                            maxScale = 1.08f,
-                            contentDescription = "Logo KoffeLin"
-                        )
+                        LogoAnimado(size = 110)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             "¡Donde el código se compila con café!",

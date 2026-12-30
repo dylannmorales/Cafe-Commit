@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.components.BottomNavigationBar
-import com.example.inventario.ui.components.PulseLogo
+import com.example.inventario.ui.components.LogoAnimado
 import com.example.inventario.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,21 +60,14 @@ fun QuienesSomosScreen(navController: NavController) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Logo de KoffeLin animado
+                    // Logo de Café Commit animado
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(120.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        PulseLogo(
-                            logoResId = R.drawable.koffelin_logo,
-                            size = 100,
-                            durationMillis = 1800,
-                            minScale = 0.92f,
-                            maxScale = 1.08f,
-                            contentDescription = "Logo KoffeLin"
-                        )
+                        LogoAnimado(size = 110)
                     }
                     
                     // Misión/Visión
@@ -116,7 +109,7 @@ fun QuienesSomosScreen(navController: NavController) {
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                         Text(
-                            "KoffeLin nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación.\n\nMás que una cafetería digital, KoffeLin es un lugar donde las ideas se compilan con aroma y sabor.\n\nPorque cada línea de código merece una buena taza.",
+                            "Café Commit nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación.\n\nMás que una cafetería digital, Café Commit es un lugar donde las ideas se compilan con aroma y sabor.\n\nPorque cada línea de código merece una buena taza.",
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Justify
@@ -282,7 +275,7 @@ fun QuienesSomosScreen(navController: NavController) {
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "hola@koffelin.com",
+                                "contacto@example.com",
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -306,13 +299,6 @@ fun QuienesSomosScreen(navController: NavController) {
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        
-                        // Redes sociales
-                        Text(
-                            "🌐 @koffelin_cafe",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
                     }
                 }
             }

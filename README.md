@@ -1,22 +1,22 @@
-# KoffeLin - Aplicación Móvil
+# Café Commit - Aplicación Móvil
 
 ## 📱 Descripción
-Aplicación móvil desarrollada en Android Studio utilizando Jetpack Compose para KoffeLin, una cafetería digital que une el mundo del café con el espíritu innovador de la programación. Inspirada en Kotlin, esta app combina la tradición cafetera con la tecnología moderna.
+Aplicación móvil desarrollada en Android Studio utilizando Jetpack Compose para Café Commit, una cafetería digital que une el mundo del café con el espíritu innovador de la programación. Inspirada en Kotlin, esta app combina la tradición cafetera con la tecnología moderna.
 
 ## 🎯 Características Implementadas
 
 ### ✅ Pantallas Implementadas
 1. **Inicio** - Pantalla principal con navegación y productos destacados
-2. **Login** - Formulario de inicio de sesión con branding KoffeLin
+2. **Login** - Formulario de inicio de sesión con branding Café Commit
 3. **Productos** - Lista de productos temáticos de programación (Café Kotlin, Té Compiler, etc.)
 4. **Agregar Producto** - Formulario para agregar nuevos productos con categorías actualizadas
 5. **Carrito** - Gestión del carrito con productos temáticos
-6. **Quiénes somos** - Historia de KoffeLin y su filosofía código + café
+6. **Quiénes somos** - Historia de Café Commit y su filosofía código + café
 
 ### ✅ Funcionalidades
 - **Navegación**: Implementada con Navigation Compose
 - **Barra de navegación inferior**: Acceso rápido a las pantallas principales
-- **Diseño responsivo**: Interfaz adaptada para dispositivos móviles con tema KoffeLin
+- **Diseño responsivo**: Interfaz adaptada para dispositivos móviles con tema Café Commit
 - **Formularios funcionales**: Validación básica en campos requeridos
 - **Carrito interactivo**: Gestión completa de productos temáticos de programación
 - **Branding único**: Identidad visual que combina café y programación
@@ -55,8 +55,8 @@ app/src/main/java/com/example/inventario/
 
 ### Probar la app en un teléfono, sin Android Studio
 GitHub Actions compila dos APK en cada push (pestaña **Actions**; los de `master` quedan también en **Releases**):
-- `koffelin-demo.apk`: funciona sin servidor, con datos de ejemplo. Acepta cualquier correo y una contraseña de 6 o más caracteres.
-- `koffelin-prueba.apk`: se conecta a los microservicios, como se explica abajo.
+- `cafe-commit-demo.apk`: funciona sin servidor, con datos de ejemplo. Acepta cualquier correo y una contraseña de 6 o más caracteres.
+- `cafe-commit-prueba.apk`: se conecta a los microservicios, como se explica abajo.
 
 ### Requisitos Previos
 1. **MariaDB** debe estar instalado y corriendo en tu computadora
@@ -150,11 +150,11 @@ verificar-conexion.bat
 
 ## 📱 Navegación
 - **Inicio**: Pantalla principal con productos destacados y categorías temáticas
-- **Login**: Acceso con branding KoffeLin
+- **Login**: Acceso con branding Café Commit
 - **Productos**: Lista de productos con nombres de programación (Café Kotlin, Té Compiler, etc.)
 - **Agregar Producto**: Formulario para nuevos productos con categorías actualizadas
 - **Carrito**: Gestión del carrito con productos temáticos
-- **Quiénes somos**: Historia de KoffeLin y filosofía código + café
+- **Quiénes somos**: Historia de Café Commit y filosofía código + café
 
 ## 🎨 Diseño
 La aplicación sigue los principios de Material Design 3 con:
@@ -172,9 +172,9 @@ La aplicación sigue los principios de Material Design 3 con:
 - Productos con nombres temáticos de programación
 - Branding único que combina café y tecnología
 
-## ☕️ Filosofía KoffeLin
-"KoffeLin nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación. Más que una cafetería digital, KoffeLin es un lugar donde las ideas se compilan con aroma y sabor. Porque cada línea de código merece una buena taza."
+## ☕️ Filosofía Café Commit
+"Café Commit nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación. Más que una cafetería digital, Café Commit es un lugar donde las ideas se compilan con aroma y sabor. Porque cada línea de código merece una buena taza."
 
-## 👨‍💻 Desarrollado por
-Nicolás Bustamante y Dylann Morales - Desarrollo de Aplicaciones Móviles
+## 👨‍💻 Origen y autores
+Café Commit nació como KoffeLin, un proyecto en equipo de **Nicolás Bustamante** y **Dylann Morales** para el ramo Desarrollo de Aplicaciones Móviles. Gran parte del código original es de Nicolás ([repositorio original](https://github.com/NicoBust/KoffeLin)). Dylann continúa el desarrollo en este repositorio.
 

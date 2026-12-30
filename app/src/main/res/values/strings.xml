@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">KoffeLin</string>
+    <string name="app_name">Café Commit</string>
     
     <!-- Navegación -->
     <string name="nav_home">Inicio</string>
@@ -9,7 +9,7 @@
     <string name="nav_login">Login</string>
     
     <!-- Pantalla Principal -->
-    <string name="home_title">KoffeLin</string>
+    <string name="home_title">Café Commit</string>
     <string name="home_banner">¡Donde el código se compila con café!</string>
     <string name="home_categories">Categorías</string>
     <string name="home_featured">Destacados</string>
@@ -43,13 +43,12 @@
     <string name="about_title">Quiénes somos</string>
     <string name="about_mission">Código + Café = Innovación</string>
     <string name="about_history_title">Nuestra Historia</string>
-    <string name="about_history_text">KoffeLin nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación.\n\nMás que una cafetería digital, KoffeLin es un lugar donde las ideas se compilan con aroma y sabor.\n\nPorque cada línea de código merece una buena taza.</string>
+    <string name="about_history_text">Café Commit nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación.\n\nMás que una cafetería digital, Café Commit es un lugar donde las ideas se compilan con aroma y sabor.\n\nPorque cada línea de código merece una buena taza.</string>
     <string name="about_team_title">Nuestro Equipo</string>
     <string name="about_team_text">Nuestro equipo está compuesto por desarrolladores apasionados por el café y baristas que entienden de código. Juntos creamos experiencias únicas donde la tecnología se encuentra con la tradición cafetera.</string>
     <string name="about_contact_title">Contáctanos</string>
-    <string name="about_email">hola@koffelin.com</string>
+    <string name="about_email">contacto@example.com</string>
     <string name="about_phone">+56 9 1234 5678</string>
-    <string name="about_social">@koffelin_cafe</string>
     
     <!-- Agregar Producto -->
     <string name="add_product_title">Agregar producto</string>

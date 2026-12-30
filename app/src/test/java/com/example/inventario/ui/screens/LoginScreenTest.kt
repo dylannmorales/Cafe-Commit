@@ -35,7 +35,7 @@ class LoginScreenTest {
 
     @Test
     fun `un correo mal escrito y una clave corta no se envian`() {
-        compose.onNodeWithText("Correo").performTextInput("ana.koffelin")
+        compose.onNodeWithText("Correo").performTextInput("ana.cafecommit")
         compose.onNodeWithText("Contraseña").performTextInput("12345")
         ingresar()
 
@@ -46,7 +46,7 @@ class LoginScreenTest {
     @Test
     fun `corregir el correo borra su error`() {
         ingresar()
-        compose.onNodeWithText("Correo").performTextInput("ana@koffelin.cl")
+        compose.onNodeWithText("Correo").performTextInput("ana@example.com")
 
         compose.onNodeWithText("El correo es requerido").assertDoesNotExist()
         seVe("La contraseña es requerida")

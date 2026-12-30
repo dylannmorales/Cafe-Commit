@@ -26,16 +26,16 @@ jobs:
           cache: gradle
       - name: Compilar
         run: bash gradlew assembleDebug assembleDemo --no-daemon
-      # koffelin-demo.apk funciona sin servidor; koffelin-prueba.apk se conecta a los microservicios.
+      # cafe-commit-demo.apk funciona sin servidor; cafe-commit-prueba.apk se conecta a los microservicios.
       - name: Nombrar los APK
         run: |
           mkdir apk
-          cp app/build/outputs/apk/demo/app-demo.apk apk/koffelin-demo.apk
-          cp app/build/outputs/apk/debug/app-debug.apk apk/koffelin-prueba.apk
+          cp app/build/outputs/apk/demo/app-demo.apk apk/cafe-commit-demo.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/cafe-commit-prueba.apk
       - name: Guardar los APK de este cambio
         uses: actions/upload-artifact@v4
         with:
-          name: koffelin-apk
+          name: cafe-commit-apk
           path: apk/
           retention-days: 14
       - name: Publicar en Releases
