@@ -19,6 +19,10 @@ public class DetalleVenta {
     @Column(name = "id_producto")
     private Long idProducto;
     
+    // Nombre al momento de la compra: el producto puede cambiar o borrarse después
+    @Column(name = "nombre_producto", length = 100)
+    private String nombreProducto;
+    
     @Column(nullable = false)
     private Integer cantidad;
     
@@ -62,6 +66,14 @@ public class DetalleVenta {
     
     public void setIdProducto(Long idProducto) {
         this.idProducto = idProducto;
+    }
+    
+    public String getNombreProducto() {
+        return nombreProducto;
+    }
+    
+    public void setNombreProducto(String nombreProducto) {
+        this.nombreProducto = nombreProducto;
     }
     
     public Integer getCantidad() {

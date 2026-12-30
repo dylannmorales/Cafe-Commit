@@ -202,7 +202,8 @@ fun LoginScreen(navController: NavController) {
                                             sessionManager.saveUserSession(
                                                 userId,
                                                 usuario.email,
-                                                usuario.nombre
+                                                usuario.nombre,
+                                                loginResponse.token
                                             )
                                         }
                                         // Login exitoso - navegar a inicio

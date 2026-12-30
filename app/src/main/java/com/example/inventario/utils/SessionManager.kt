@@ -2,9 +2,14 @@ package com.example.inventario.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.inventario.network.RetrofitClient
 
 class SessionManager private constructor(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    init {
+        RetrofitClient.token = prefs.getString(KEY_TOKEN, null)
+    }
 
     companion object {
         private const val PREFS_NAME = "KoffeLinSession"
@@ -12,6 +17,7 @@ class SessionManager private constructor(context: Context) {
         private const val KEY_USER_EMAIL = "user_email"
         private const val KEY_USER_NAME = "user_name"
         private const val KEY_IS_LOGGED_IN = "is_logged_in"
+        private const val KEY_TOKEN = "token"
 
         @Volatile
         private var INSTANCE: SessionManager? = null
@@ -23,14 +29,16 @@ class SessionManager private constructor(context: Context) {
         }
     }
 
-    fun saveUserSession(userId: Long, email: String, nombre: String) {
+    fun saveUserSession(userId: Long, email: String, nombre: String, token: String?) {
         prefs.edit().apply {
             putLong(KEY_USER_ID, userId)
             putString(KEY_USER_EMAIL, email)
             putString(KEY_USER_NAME, nombre)
             putBoolean(KEY_IS_LOGGED_IN, true)
+            putString(KEY_TOKEN, token)
             apply()
         }
+        RetrofitClient.token = token
     }
 
     fun getUserId(): Long? {
@@ -64,6 +72,7 @@ class SessionManager private constructor(context: Context) {
 
     fun logout() {
         prefs.edit().clear().apply()
+        RetrofitClient.token = null
     }
 }
 

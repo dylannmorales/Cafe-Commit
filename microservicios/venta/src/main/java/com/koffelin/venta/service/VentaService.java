@@ -14,6 +14,10 @@ import java.util.Optional;
 @Service
 public class VentaService {
     
+    // Las mismas reglas que muestra el carrito de la app
+    private static final double COSTO_ENVIO = 2000.0;
+    private static final double ENVIO_GRATIS_DESDE = 10000.0;
+    
     @Autowired
     private VentaRepository ventaRepository;
     
@@ -24,10 +28,12 @@ public class VentaService {
     public Venta registrarVenta(Venta venta) {
         // Calcular total si hay detalles
         if (venta.getDetalles() != null && !venta.getDetalles().isEmpty()) {
-            Double total = venta.getDetalles().stream()
+            double subtotal = venta.getDetalles().stream()
                     .mapToDouble(DetalleVenta::getSubtotal)
                     .sum();
-            venta.setTotal(total);
+            double envio = subtotal > ENVIO_GRATIS_DESDE ? 0.0 : COSTO_ENVIO;
+            venta.setEnvio(envio);
+            venta.setTotal(subtotal + envio);
         }
         
         // Establecer la relación bidireccional antes de guardar

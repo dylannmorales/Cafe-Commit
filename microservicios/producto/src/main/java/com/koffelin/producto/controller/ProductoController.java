@@ -1,7 +1,9 @@
 package com.koffelin.producto.controller;
 
 import com.koffelin.producto.entity.Producto;
+import com.koffelin.producto.service.LineaCompra;
 import com.koffelin.producto.service.ProductoService;
+import com.koffelin.producto.service.SinStockException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -68,6 +70,18 @@ public class ProductoController {
         producto.setId(id);
         Producto productoActualizado = productoService.actualizarProducto(producto);
         return ResponseEntity.ok(productoActualizado);
+    }
+    
+    /** Lo usa el servicio de ventas al registrar una compra. */
+    @PostMapping("/stock/descontar")
+    public ResponseEntity<?> descontarStock(@RequestBody List<LineaCompra> lineas) {
+        try {
+            return ResponseEntity.ok(productoService.descontarStock(lineas));
+        } catch (SinStockException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("mensaje", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", e.getMessage()));
+        }
     }
     
     @PutMapping("/{id}/stock")

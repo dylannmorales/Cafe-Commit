@@ -18,6 +18,10 @@ public class Venta {
     @Column(name = "fecha_venta")
     private LocalDateTime fechaVenta;
     
+    // Nulo en las ventas anteriores a que se guardara el envío
+    @Column
+    private Double envio;
+    
     @Column(nullable = false)
     private Double total;
     
@@ -63,6 +67,14 @@ public class Venta {
     
     public void setFechaVenta(LocalDateTime fechaVenta) {
         this.fechaVenta = fechaVenta;
+    }
+    
+    public Double getEnvio() {
+        return envio;
+    }
+    
+    public void setEnvio(Double envio) {
+        this.envio = envio;
     }
     
     public Double getTotal() {

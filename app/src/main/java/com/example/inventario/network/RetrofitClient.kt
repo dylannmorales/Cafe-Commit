@@ -7,6 +7,10 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
+    // Sesión que se envía en cada petición. La define SessionManager.
+    @Volatile
+    var token: String? = null
+
     private const val BASE_URL_USUARIOS = "http://192.168.1.6:8081/"
     private const val BASE_URL_PRODUCTOS = "http://192.168.1.6:8082/"
     private const val BASE_URL_VENTAS = "http://192.168.1.6:8083/"
@@ -17,6 +21,12 @@ object RetrofitClient {
     }
 
     private val okHttpClient = OkHttpClient.Builder()
+        .addInterceptor { chain ->
+            val peticion = chain.request().newBuilder().apply {
+                token?.let { header("Authorization", "Bearer $it") }
+            }.build()
+            chain.proceed(peticion)
+        }
         .addInterceptor(loggingInterceptor)
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)

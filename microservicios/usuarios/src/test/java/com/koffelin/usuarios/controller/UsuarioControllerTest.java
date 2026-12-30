@@ -1,6 +1,7 @@
 package com.koffelin.usuarios.controller;
 
 import com.koffelin.usuarios.entity.Usuario;
+import com.koffelin.usuarios.service.SesionService;
 import com.koffelin.usuarios.service.UsuarioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,9 @@ class UsuarioControllerTest {
     @MockBean
     private UsuarioService service;
     
+    @MockBean
+    private SesionService sesiones;
+    
     @Test
     void registroNoDevuelveLaPassword() throws Exception {
         when(service.registrarUsuario(any())).thenReturn(new Usuario("ana@koffelin.cl", "Ana", "hash"));
@@ -42,13 +46,15 @@ class UsuarioControllerTest {
     }
     
     @Test
-    void loginNoDevuelveLaPassword() throws Exception {
+    void loginDevuelveElTokenPeroNoLaPassword() throws Exception {
         when(service.login("ana@koffelin.cl", "cafe123"))
                 .thenReturn(Optional.of(new Usuario("ana@koffelin.cl", "Ana", "hash")));
+        when(sesiones.abrir(any())).thenReturn("token-de-ana");
         
         mvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON).content(ANA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuario.nombre").value("Ana"))
+                .andExpect(jsonPath("$.token").value("token-de-ana"))
                 .andExpect(jsonPath("$.usuario.password").doesNotExist());
     }
     
@@ -67,5 +73,12 @@ class UsuarioControllerTest {
         mvc.perform(put("/api/usuarios/1").contentType(MediaType.APPLICATION_JSON).content(ANA))
                 .andExpect(status().is4xxClientError());
         mvc.perform(delete("/api/usuarios/1")).andExpect(status().is4xxClientError());
+    }
+    
+    @Test
+    void sesionResponde401SinUnaSesionVigente() throws Exception {
+        when(sesiones.usuarioDe(any())).thenReturn(Optional.empty());
+        
+        mvc.perform(get("/api/usuarios/sesion")).andExpect(status().isUnauthorized());
     }
 }
