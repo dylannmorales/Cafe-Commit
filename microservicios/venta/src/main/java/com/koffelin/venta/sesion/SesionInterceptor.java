@@ -21,10 +21,14 @@ public class SesionInterceptor implements HandlerInterceptor {
     /** Atributo con true si quien inició sesión administra el local. */
     public static final String ES_ADMIN = "esAdminSesion";
     
-    private final SesionClient sesionClient;
+    private static final String RUTA_INTERNA = "/api/ventas/usuarios/";
     
-    public SesionInterceptor(SesionClient sesionClient) {
+    private final SesionClient sesionClient;
+    private final AccesoInterno accesoInterno;
+    
+    public SesionInterceptor(SesionClient sesionClient, AccesoInterno accesoInterno) {
         this.sesionClient = sesionClient;
+        this.accesoInterno = accesoInterno;
     }
     
     @Override
@@ -32,6 +36,11 @@ public class SesionInterceptor implements HandlerInterceptor {
             throws IOException {
         if (HttpMethod.OPTIONS.matches(request.getMethod())) {
             return true;
+        }
+        // getServletPath ya viene normalizada, igual que la usa Spring para elegir el método
+        if (request.getServletPath().startsWith(RUTA_INTERNA)) {
+            return accesoInterno.permite(request)
+                    || rechazar(response, HttpServletResponse.SC_FORBIDDEN, "Acceso solo para los servicios de Café Commit");
         }
         try {
             Optional<SesionClient.UsuarioSesion> usuario =

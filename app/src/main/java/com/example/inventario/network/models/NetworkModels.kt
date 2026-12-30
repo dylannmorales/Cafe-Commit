@@ -112,3 +112,6 @@ data class RecuperarRequest(val email: String)
 data class RestablecerRequest(val email: String, val codigo: String, val password: String)
 
 data class MensajeResponse(val mensaje: String)
+
+/** Se pide la contraseña otra vez, porque eliminar la cuenta no se puede deshacer. */
+data class EliminarCuentaRequest(val password: String)

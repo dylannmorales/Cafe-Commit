@@ -1,15 +1,19 @@
 package com.koffelin.usuarios.controller;
 
 import com.koffelin.usuarios.entity.Usuario;
+import com.koffelin.usuarios.service.EliminacionService;
 import com.koffelin.usuarios.service.LimiteIntentos;
 import com.koffelin.usuarios.service.RecuperacionService;
 import com.koffelin.usuarios.service.SesionService;
 import com.koffelin.usuarios.service.UsuarioService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClientException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -18,6 +22,9 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/usuarios")
 public class UsuarioController {
+    
+    private static final Logger log = LoggerFactory.getLogger(UsuarioController.class);
+    private static final String DEMASIADOS_INTENTOS = "Demasiados intentos. Espera 15 minutos o recupera tu contraseña";
     
     @Autowired
     private UsuarioService usuarioService;
@@ -31,6 +38,9 @@ public class UsuarioController {
     @Autowired
     private LimiteIntentos limiteIntentos;
     
+    @Autowired
+    private EliminacionService eliminacionService;
+    
     @PostMapping("/registro")
     public ResponseEntity<Usuario> registrarUsuario(@RequestBody Usuario usuario) {
         return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.registrarUsuario(usuario));
@@ -42,8 +52,7 @@ public class UsuarioController {
         String password = credenciales.get("password");
         
         if (email != null && !limiteIntentos.permite(email)) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("mensaje",
-                    "Demasiados intentos. Espera 15 minutos o recupera tu contraseña"));
+            return error(HttpStatus.TOO_MANY_REQUESTS, DEMASIADOS_INTENTOS);
         }
         Optional<Usuario> usuario = usuarioService.login(email, password);
         
@@ -85,6 +94,37 @@ public class UsuarioController {
         }
         limiteIntentos.olvidar(datos.get("email"));
         return ResponseEntity.ok(Map.of("mensaje", "Tu contraseña cambió"));
+    }
+    
+    /** Pide la contraseña otra vez: una sesión abierta en un teléfono ajeno no basta para borrar todo. */
+    @PostMapping("/eliminar")
+    public ResponseEntity<?> eliminar(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorizacion,
+            @RequestBody Map<String, String> datos) {
+        Usuario usuario = sesionService.usuarioDe(autorizacion).orElse(null);
+        if (usuario == null) {
+            return error(HttpStatus.UNAUTHORIZED, "Debes iniciar sesión");
+        }
+        if (!limiteIntentos.permite(usuario.getEmail())) {
+            return error(HttpStatus.TOO_MANY_REQUESTS, DEMASIADOS_INTENTOS);
+        }
+        if (usuarioService.login(usuario.getEmail(), datos.get("password")).isEmpty()) {
+            return error(HttpStatus.FORBIDDEN, "La contraseña no es correcta");
+        }
+        limiteIntentos.olvidar(usuario.getEmail());
+        try {
+            eliminacionService.eliminar(usuario);
+            return ResponseEntity.noContent().build();
+        } catch (IllegalStateException e) {
+            return error(HttpStatus.CONFLICT, e.getMessage());
+        } catch (RestClientException e) {
+            log.error("Falló el servicio de ventas al eliminar una cuenta", e);
+            return error(HttpStatus.SERVICE_UNAVAILABLE, "No se pudo eliminar la cuenta. Intenta de nuevo");
+        }
+    }
+    
+    private ResponseEntity<?> error(HttpStatus estado, String mensaje) {
+        return ResponseEntity.status(estado).body(Map.of("mensaje", mensaje));
     }
     
     /** Lo consultan los otros servicios para saber quién hace la petición. */

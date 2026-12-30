@@ -17,6 +17,9 @@ interface UsuarioApiService {
 
     @POST("api/usuarios/restablecer")
     suspend fun restablecer(@Body request: RestablecerRequest): Response<MensajeResponse>
+
+    @POST("api/usuarios/eliminar")
+    suspend fun eliminarCuenta(@Body request: EliminarCuentaRequest): Response<Unit>
 }
 
 interface ProductoApiService {

@@ -14,4 +14,6 @@ public interface RecuperacionRepository extends JpaRepository<Recuperacion, Long
     /** Bloquea la fila: así, varios intentos simultáneos no se cuentan como uno solo. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Recuperacion> findByIdUsuario(Long idUsuario);
+    
+    void deleteByIdUsuario(Long idUsuario);
 }

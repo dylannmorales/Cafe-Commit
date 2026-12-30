@@ -9,12 +9,14 @@ import com.koffelin.venta.service.Entrega;
 import com.koffelin.venta.service.Estado;
 import com.koffelin.venta.service.Opcion;
 import com.koffelin.venta.service.VentaService;
+import com.koffelin.venta.sesion.AccesoInterno;
 import com.koffelin.venta.sesion.SesionClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -34,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(VentaController.class)
+@Import(AccesoInterno.class)
 class VentaSesionTest {
     
     private static final String ANA = "Bearer ana";
@@ -171,5 +174,20 @@ class VentaSesionTest {
         mvc.perform(post("/api/ventas/2/cancelar").header("Authorization", ANA))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.mensaje").value("Ya se prepara"));
+    }
+    
+    @Test
+    void soloLosServiciosDesvinculanUnaCuenta() throws Exception {
+        String ruta = "/api/ventas/usuarios/7/desvincular";
+        mvc.perform(post(ruta).servletPath(ruta).header("Authorization", JEFA)
+                        .with(peticion -> {
+                            peticion.setRemoteAddr("192.168.1.20");
+                            return peticion;
+                        }))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(ventas);
+        
+        mvc.perform(post(ruta).servletPath(ruta)).andExpect(status().isNoContent());
+        verify(ventas).desvincular(7L);
     }
 }

@@ -176,4 +176,29 @@ class VentaServiceTest {
         service.actualizarEstadoVenta(entregado, Estado.ENTREGADO);
         assertThatThrownBy(() -> service.cancelar(entregado, 9L, true)).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @DisplayName("Al eliminar una cuenta, sus pedidos quedan sin dueño ni dirección, y los de otros no cambian")
+    void desvinculaLosPedidos() {
+        Venta venta = new Venta();
+        venta.setIdUsuario(1L);
+        venta.setDireccion("Calle Falsa 123");
+        venta.setDetalles(List.of(new DetalleVenta(10L, 1, 1000.0)));
+        Long id = service.registrarVenta(venta).getId();
+        registrar(2L, new DetalleVenta(10L, 1, 1000.0));
+        for (Estado enCurso : List.of(Estado.EN_PREPARACION, Estado.LISTO)) {
+            assertThatThrownBy(() -> service.desvincular(1L)).hasMessageContaining("pedido en curso");
+            service.actualizarEstadoVenta(id, enCurso);
+        }
+        assertThatThrownBy(() -> service.desvincular(1L)).isInstanceOf(IllegalStateException.class);
+        service.actualizarEstadoVenta(id, Estado.ENTREGADO);
+
+        service.desvincular(1L);
+
+        assertThat(service.obtenerVentaPorId(id).orElseThrow())
+                .returns(null, Venta::getIdUsuario)
+                .returns(null, Venta::getDireccion)
+                .returns(3000.0, Venta::getTotal);
+        assertThat(service.obtenerVentasPorUsuario(2L)).hasSize(1);
+    }
 }
