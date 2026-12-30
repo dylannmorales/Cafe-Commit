@@ -2,6 +2,8 @@ package com.koffelin.producto.controller;
 
 import com.koffelin.producto.entity.Producto;
 import com.koffelin.producto.service.ProductoService;
+import com.koffelin.producto.sesion.SesionClient;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -33,6 +35,14 @@ class ProductoControllerTest {
 
     @MockBean
     private ProductoService service;
+
+    @MockBean
+    private SesionClient sesiones;
+
+    @BeforeEach
+    void iniciarSesion() {
+        when(sesiones.idUsuario(any())).thenReturn(Optional.of(1L));
+    }
 
     private static Producto cafe() {
         Producto producto = new Producto("Café Kotlin", "Espresso", 2500.0, 1, 10);

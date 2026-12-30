@@ -23,6 +23,7 @@ import com.example.inventario.ui.components.CoffeeBackground
 import com.example.inventario.ui.components.ProductoImagen
 import com.example.inventario.ui.CarritoItem
 import com.example.inventario.network.RetrofitClient
+import com.example.inventario.network.mensajeDeError
 import com.example.inventario.network.models.DetalleVentaRequest
 import com.example.inventario.network.models.VentaRequest
 import com.example.inventario.utils.SessionManager
@@ -236,8 +237,7 @@ fun CarritoScreen(navController: NavController) {
                         errorMessage = null
                         showSuccessMessage = false
                         
-                        val userId = sessionManager.getUserId()
-                        if (userId == null) {
+                        if (sessionManager.getUserId() == null) {
                             errorMessage = "Debes iniciar sesión para realizar una compra"
                             return@Button
                         }
@@ -255,15 +255,11 @@ fun CarritoScreen(navController: NavController) {
                                 val detalles = carritoItems.map { item ->
                                     DetalleVentaRequest(
                                         idProducto = item.id.toLong(),
-                                        cantidad = item.cantidad,
-                                        precio = item.precio
+                                        cantidad = item.cantidad
                                     )
                                 }
                                 
-                                val ventaRequest = VentaRequest(
-                                    idUsuario = userId,
-                                    detalles = detalles
-                                )
+                                val ventaRequest = VentaRequest(detalles = detalles)
                                 
                                 val response = RetrofitClient.ventaApiService.registrarVenta(ventaRequest)
                                 
@@ -285,21 +281,9 @@ fun CarritoScreen(navController: NavController) {
                                             popUpTo("carrito") { inclusive = true }
                                         }
                                     } else {
-                                        // Manejar error del servidor
-                                        var errorMsg = "Error al procesar la compra (Código: ${response.code()})"
-                                        try {
-                                            val errorBody = response.errorBody()
-                                            if (errorBody != null) {
-                                                val errorString = errorBody.string()
-                                                if (errorString.isNotEmpty()) {
-                                                    errorMsg = errorString
-                                                }
-                                            }
-                                        } catch (e: Exception) {
-                                            // Si hay error al leer el errorBody, usar el mensaje por defecto
-                                            errorMsg = "Error al procesar la compra (Código: ${response.code()})"
-                                        }
-                                        errorMessage = errorMsg
+                                        errorMessage = response.mensajeDeError(
+                                            "Error al procesar la compra (Código: ${response.code()})"
+                                        )
                                     }
                                     isLoading = false
                                 }

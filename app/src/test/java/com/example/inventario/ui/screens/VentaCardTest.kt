@@ -22,19 +22,19 @@ class VentaCardTest {
         compose.setContent {
             VentaCard(
                 VentaResponse(
-                    id = 20, idUsuario = 7, fechaVenta = "2026-01-15T10:30:00", total = 8000.0,
+                    id = 20, idUsuario = 7, fechaVenta = "2026-01-15T10:30:00", envio = 2000.0, total = 10000.0,
                     detalles = listOf(
                         DetalleVentaResponse(idProducto = 10, cantidad = 2, precioUnitario = 2500.0),
-                        DetalleVentaResponse(idProducto = 11, cantidad = 3, precioUnitario = 900.0, subtotal = 3000.0)
+                        DetalleVentaResponse(idProducto = 11, nombreProducto = "Té Compiler", cantidad = 3, precioUnitario = 900.0, subtotal = 3000.0)
                     )
                 )
             )
         }
 
         listOf(
-            "Venta #20", "15/01/2026 10:30", "\$8000",
+            "Venta #20", "15/01/2026 10:30", "\$10000", "\$2000",
             "Producto #10 x2", "\$5000", // sin subtotal del servidor: se calcula
-            "Producto #11 x3", "\$3000"
+            "Té Compiler x3", "\$3000"
         ).forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 

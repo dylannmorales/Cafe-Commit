@@ -41,12 +41,12 @@ class VentaServiceTest {
     }
 
     @Test
-    @DisplayName("El total es la suma de cantidad por precio de cada detalle")
+    @DisplayName("El total es la suma de los detalles más el envío")
     void calculaTotal() {
         Long id = registrar(1L, new DetalleVenta(10L, 2, 2500.0), new DetalleVenta(11L, 3, 1000.0)).getId();
 
         Venta venta = service.obtenerVentaPorId(id).orElseThrow();
-        assertThat(venta.getTotal()).isEqualTo(8000.0);
+        assertThat(venta.getTotal()).isEqualTo(10000.0);
         assertThat(venta.getEstado()).isEqualTo("PENDIENTE");
         assertThat(venta.getFechaVenta()).isNotNull();
     }
@@ -57,7 +57,7 @@ class VentaServiceTest {
         Venta venta = new Venta(1L, 1.0);
         venta.setDetalles(List.of(new DetalleVenta(10L, 1, 2500.0)));
 
-        assertThat(service.registrarVenta(venta).getTotal()).isEqualTo(2500.0);
+        assertThat(service.registrarVenta(venta).getTotal()).isEqualTo(4500.0);
     }
 
     @Test
@@ -80,7 +80,7 @@ class VentaServiceTest {
 
         assertThat(service.obtenerVentasPorUsuario(2L))
                 .singleElement()
-                .returns(2000.0, Venta::getTotal);
+                .returns(4000.0, Venta::getTotal);
         assertThat(service.obtenerTodasVentas()).hasSize(2);
     }
 

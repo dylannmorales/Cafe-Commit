@@ -19,7 +19,8 @@ data class UsuarioResponse(
 
 data class LoginResponse(
     val mensaje: String?,
-    val usuario: UsuarioResponse?
+    val usuario: UsuarioResponse?,
+    val token: String?
 )
 
 data class ProductoRequest(
@@ -45,18 +46,17 @@ data class ProductoResponse(
 
 data class DetalleVentaRequest(
     val idProducto: Long,
-    val cantidad: Int,
-    val precio: Double
+    val cantidad: Int
 )
 
 data class VentaRequest(
-    val idUsuario: Long,
     val detalles: List<DetalleVentaRequest>
 )
 
 data class DetalleVentaResponse(
     val id: Long? = null,
     val idProducto: Long? = null,
+    val nombreProducto: String? = null,
     val cantidad: Int? = null,
     val precio: Double? = null,
     val precioUnitario: Double? = null, // Campo del backend
@@ -68,6 +68,7 @@ data class VentaResponse(
     val idUsuario: Long,
     val fechaVenta: String? = null, // Campo del backend
     val fecha: String? = null, // Alias para compatibilidad
+    val envio: Double? = null, // Nulo en ventas antiguas
     val total: Double,
     val estado: String? = null,
     val detalles: List<DetalleVentaResponse>? = null
@@ -76,8 +77,3 @@ data class VentaResponse(
 data class ErrorResponse(
     val mensaje: String
 )
-
-
-
-
-

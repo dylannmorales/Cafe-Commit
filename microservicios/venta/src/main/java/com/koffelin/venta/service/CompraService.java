@@ -1,0 +1,73 @@
+package com.koffelin.venta.service;
+
+import com.koffelin.venta.entity.DetalleVenta;
+import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.producto.LineaCompra;
+import com.koffelin.venta.producto.ProductoClient;
+import com.koffelin.venta.producto.ProductoVendido;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Compra completa: descuenta el stock, toma los precios del menú y guarda la venta. */
+@Service
+public class CompraService {
+    
+    private static final Logger log = LoggerFactory.getLogger(CompraService.class);
+    
+    private final ProductoClient productoClient;
+    private final VentaService ventaService;
+    
+    public CompraService(ProductoClient productoClient, VentaService ventaService) {
+        this.productoClient = productoClient;
+        this.ventaService = ventaService;
+    }
+    
+    public Venta comprar(Long idUsuario, List<LineaCompra> lineas, String autorizacion) {
+        validar(lineas);
+        List<ProductoVendido> productos = productoClient.descontarStock(lineas, autorizacion);
+        try {
+            List<DetalleVenta> detalles = new ArrayList<>();
+            for (int i = 0; i < lineas.size(); i++) {
+                ProductoVendido producto = productos.get(i);
+                DetalleVenta detalle = new DetalleVenta(
+                        producto.id(), lineas.get(i).cantidad(), producto.precio());
+                detalle.setNombreProducto(producto.nombre());
+                detalles.add(detalle);
+            }
+            Venta venta = new Venta();
+            venta.setIdUsuario(idUsuario);
+            venta.setDetalles(detalles);
+            return ventaService.registrarVenta(venta);
+        } catch (RuntimeException e) {
+            devolverStock(lineas, autorizacion);
+            throw e;
+        }
+    }
+    
+    private void validar(List<LineaCompra> lineas) {
+        if (lineas == null || lineas.isEmpty()) {
+            throw new IllegalArgumentException("La venta debe tener al menos un detalle");
+        }
+        for (LineaCompra linea : lineas) {
+            if (linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
+                throw new IllegalArgumentException("Cada detalle debe tener producto y una cantidad mayor que cero");
+            }
+        }
+    }
+    
+    // El stock vive en otro servicio, así que no se deshace solo si falla el guardado de la venta
+    private void devolverStock(List<LineaCompra> lineas, String autorizacion) {
+        for (LineaCompra linea : lineas) {
+            try {
+                productoClient.devolverStock(linea, autorizacion);
+            } catch (RuntimeException e) {
+                log.error("No se pudo devolver el stock: producto {}, cantidad {}",
+                        linea.idProducto(), linea.cantidad(), e);
+            }
+        }
+    }
+}

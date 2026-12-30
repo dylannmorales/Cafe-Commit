@@ -1,8 +1,10 @@
 package com.koffelin.usuarios.controller;
 
 import com.koffelin.usuarios.entity.Usuario;
+import com.koffelin.usuarios.service.SesionService;
 import com.koffelin.usuarios.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +20,9 @@ public class UsuarioController {
     
     @Autowired
     private UsuarioService usuarioService;
+    
+    @Autowired
+    private SesionService sesionService;
     
     @PostMapping("/registro")
     public ResponseEntity<?> registrarUsuario(@RequestBody Usuario usuario) {
@@ -42,12 +47,24 @@ public class UsuarioController {
             Map<String, Object> response = new HashMap<>();
             response.put("mensaje", "Login exitoso");
             response.put("usuario", usuario.get());
+            response.put("token", sesionService.abrir(usuario.get()));
             return ResponseEntity.ok(response);
         } else {
             Map<String, String> error = new HashMap<>();
             error.put("mensaje", "Credenciales inválidas");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
         }
+    }
+    
+    /** Lo consultan los otros servicios para saber quién hace la petición. */
+    @GetMapping("/sesion")
+    public ResponseEntity<?> sesion(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorizacion) {
+        Optional<Usuario> usuario = sesionService.usuarioDe(autorizacion);
+        if (usuario.isPresent()) {
+            return ResponseEntity.ok(usuario.get());
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("mensaje", "Debes iniciar sesión"));
     }
     
     @GetMapping("/estado")

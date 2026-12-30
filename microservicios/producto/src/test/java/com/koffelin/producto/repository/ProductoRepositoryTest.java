@@ -48,4 +48,15 @@ class ProductoRepositoryTest {
                 .containsExactly("Café Kotlin");
         assertThat(repository.findByNombreContainingIgnoreCase("pizza")).isEmpty();
     }
+
+    @Test
+    @DisplayName("El stock se descuenta solo si alcanza")
+    void descontarStock() {
+        Long id = repository.findByIdCategoria(2).get(0).getId();
+
+        assertThat(repository.descontarStock(id, 6)).isZero();
+        assertThat(repository.descontarStock(id, 5)).isEqualTo(1);
+        assertThat(repository.descontarStock(id, 1)).isZero();
+        assertThat(repository.findById(id).orElseThrow().getStock()).isZero();
+    }
 }

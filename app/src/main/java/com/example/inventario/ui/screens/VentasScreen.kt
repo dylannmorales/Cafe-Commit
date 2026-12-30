@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
+import com.example.inventario.network.mensajeDeError
 import com.example.inventario.network.models.VentaResponse
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.CoffeeBackground
@@ -42,7 +43,7 @@ fun VentasScreen(navController: NavController) {
                         ventas = response.body()!!
                         errorMessage = null
                     } else {
-                        errorMessage = "Error al cargar las ventas"
+                        errorMessage = response.mensajeDeError("Error al cargar las ventas")
                     }
                     isLoading = false
                 }
@@ -222,12 +223,31 @@ fun VentaCard(venta: VentaResponse) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Producto #$idProducto x$cantidad",
+                        text = "${detalle.nombreProducto ?: "Producto #$idProducto"} x$cantidad",
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "$${subtotal.toInt()}",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            venta.envio?.let { envio ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Envío",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (envio > 0) "$${envio.toInt()}" else "Gratis",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface

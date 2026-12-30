@@ -1,0 +1,119 @@
+package com.koffelin.venta.controller;
+
+import com.koffelin.venta.entity.DetalleVenta;
+import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.producto.SinStockException;
+import com.koffelin.venta.service.CompraService;
+import com.koffelin.venta.service.VentaService;
+import com.koffelin.venta.sesion.SesionClient;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(VentaController.class)
+class VentaSesionTest {
+    
+    private static final String ANA = "Bearer ana";
+    private static final String COMPRA = "{\"detalles\":[{\"idProducto\":1,\"cantidad\":2}]}";
+    
+    @Autowired
+    private MockMvc mvc;
+    
+    @MockBean
+    private SesionClient sesiones;
+    
+    @MockBean
+    private VentaService ventas;
+    
+    @MockBean
+    private CompraService compras;
+    
+    @BeforeEach
+    void iniciarSesion() {
+        when(sesiones.idUsuario(ANA)).thenReturn(Optional.of(7L));
+    }
+    
+    @Test
+    void sinSesionResponde401() throws Exception {
+        mvc.perform(get("/api/ventas")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/ventas").contentType(MediaType.APPLICATION_JSON).content(COMPRA))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.mensaje").value("Debes iniciar sesión"));
+        verifyNoInteractions(ventas, compras);
+    }
+    
+    @Test
+    void listaSoloLasVentasDeQuienInicioSesion() throws Exception {
+        when(ventas.obtenerVentasPorUsuario(7L)).thenReturn(List.of(new Venta(7L, 5000.0)));
+        
+        mvc.perform(get("/api/ventas").header("Authorization", ANA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+    
+    @Test
+    void noMuestraLaVentaDeOtraPersona() throws Exception {
+        when(ventas.obtenerVentaPorId(1L)).thenReturn(Optional.of(new Venta(8L, 5000.0)));
+        
+        mvc.perform(get("/api/ventas/1").header("Authorization", ANA)).andExpect(status().isNotFound());
+    }
+    
+    @Test
+    void compraANombreDeQuienInicioSesion() throws Exception {
+        when(compras.comprar(any(), any(), any())).thenReturn(new Venta(7L, 7000.0));
+        
+        mvc.perform(post("/api/ventas").header("Authorization", ANA)
+                        .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
+                .andExpect(status().isCreated());
+        verify(compras).comprar(eq(7L), any(), eq(ANA));
+    }
+    
+    @Test
+    void cadaDetalleNoRepiteLaVenta() throws Exception {
+        Venta venta = new Venta(7L, 7000.0);
+        DetalleVenta detalle = new DetalleVenta(10L, 2, 2500.0);
+        detalle.setVenta(venta);
+        venta.setDetalles(List.of(detalle));
+        when(ventas.obtenerVentaPorId(20L)).thenReturn(Optional.of(venta));
+        
+        mvc.perform(get("/api/ventas/20").header("Authorization", ANA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detalles[0].subtotal").value(5000.0))
+                .andExpect(jsonPath("$.detalles[0].venta").doesNotExist());
+    }
+    
+    @Test
+    void rechazaUnaCantidadQueNoEsNumero() throws Exception {
+        mvc.perform(post("/api/ventas").header("Authorization", ANA).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"detalles\":[{\"idProducto\":1,\"cantidad\":\"dos\"}]}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(compras);
+    }
+    
+    @Test
+    void sinStockResponde409ConElMotivo() throws Exception {
+        when(compras.comprar(any(), any(), any())).thenThrow(new SinStockException("No hay stock"));
+        
+        mvc.perform(post("/api/ventas").header("Authorization", ANA)
+                        .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje").value("No hay stock"));
+    }
+}
