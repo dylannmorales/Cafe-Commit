@@ -36,6 +36,13 @@ android {
     }
 
     signingConfigs {
+        // Clave solo para pruebas: al ser siempre la misma, el APK nuevo se instala sobre el anterior
+        getByName("debug") {
+            storeFile = file("../keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         create("release") {
             // Configuración de firma para release
             // Lee las propiedades desde local.properties o gradle.properties
