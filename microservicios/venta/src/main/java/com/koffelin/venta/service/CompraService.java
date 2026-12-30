@@ -26,21 +26,39 @@ public class CompraService {
         this.ventaService = ventaService;
     }
     
-    public Venta comprar(Long idUsuario, List<LineaCompra> lineas) {
+    /** Sincronizado para que dos compras simultáneas no canjeen los mismos puntos. */
+    public synchronized Venta comprar(
+            Long idUsuario, List<LineaCompra> lineas, Entrega entrega, boolean usarPuntos) {
         validar(lineas);
+        entrega.validar();
+        if (usarPuntos && ventaService.puntosDisponibles(idUsuario) < Puntos.POR_CANJE) {
+            throw new IllegalArgumentException("No tienes puntos suficientes");
+        }
         List<ProductoVendido> productos = productoClient.descontarStock(lineas);
         try {
             List<DetalleVenta> detalles = new ArrayList<>();
             for (int i = 0; i < lineas.size(); i++) {
                 ProductoVendido producto = productos.get(i);
+                List<Opcion> opciones = lineas.get(i).opciones();
+                if (!opciones.isEmpty() && !producto.esBebida()) {
+                    throw new IllegalArgumentException(producto.nombre() + " no se puede personalizar");
+                }
                 DetalleVenta detalle = new DetalleVenta(
-                        producto.id(), lineas.get(i).cantidad(), producto.precio());
+                        producto.id(), lineas.get(i).cantidad(), producto.precio() + Opcion.precioDe(opciones));
+                detalle.setListaOpciones(opciones.stream().map(Enum::name).toList());
                 detalle.setNombreProducto(producto.nombre());
                 detalles.add(detalle);
             }
             Venta venta = new Venta();
             venta.setIdUsuario(idUsuario);
             venta.setDetalles(detalles);
+            venta.setTipoEntrega(entrega.tipo().name());
+            venta.setHoraEntrega(venta.getFechaVenta().plusMinutes(entrega.minutosOPreparacion()));
+            venta.setDireccion(entrega.direccion());
+            if (usarPuntos) {
+                venta.setPuntosUsados(Puntos.POR_CANJE);
+                venta.setDescuento(Puntos.DESCUENTO);
+            }
             return ventaService.registrarVenta(venta);
         } catch (RuntimeException e) {
             devolverStock(lineas);
@@ -55,6 +73,9 @@ public class CompraService {
         for (LineaCompra linea : lineas) {
             if (linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
                 throw new IllegalArgumentException("Cada detalle debe tener producto y una cantidad mayor que cero");
+            }
+            if (!Opcion.combinacionValida(linea.opciones())) {
+                throw new IllegalArgumentException("Las opciones elegidas no se pueden combinar");
             }
         }
     }

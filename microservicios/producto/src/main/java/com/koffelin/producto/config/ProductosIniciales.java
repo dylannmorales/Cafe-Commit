@@ -33,13 +33,25 @@ public class ProductosIniciales implements ApplicationRunner {
             return;
         }
         productoRepository.saveAll(List.of(
-                new Producto("Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, CAFE, 10),
-                new Producto("Té Compiler", "Té verde que compila ideas", 2000.0, TE, 15),
-                new Producto("Croissant Debug", "Croissant que arregla bugs", 2000.0, SNACKS, 8),
-                new Producto("Sandwich Function", "Sandwich que siempre retorna", 4500.0, SNACKS, 12),
-                new Producto("Torta Binary", "Torta de chocolate en código binario", 3500.0, POSTRES, 5),
-                new Producto("Cappuccino Code", "Café con espuma de código", 2800.0, CAFE, 20),
-                new Producto("Latte Java", "Café con leche estilo Java", 3000.0, CAFE, 18),
-                new Producto("Muffin Python", "Muffin que siempre funciona", 2200.0, POSTRES, 7)));
+                new Producto("Espresso", "Corto e intenso, con crema dorada.", 1900.0, CAFE, 40),
+                new Producto("Americano", "Espresso alargado con agua caliente: suave y aromático.", 2300.0, CAFE, 40),
+                new Producto("Cappuccino", "Espresso con leche vaporizada y mucha espuma.", 2900.0, CAFE, 35),
+                new Producto("Latte", "Espresso con abundante leche cremosa.", 3100.0, CAFE, 35),
+                new Producto("Latte helado", "Espresso y leche fría sobre hielo.", 3500.0, CAFE, 30),
+                new Producto("Chocolate caliente", "Cacao, leche vaporizada y crema batida.", 3400.0, CAFE, 25),
+                new Producto("Té verde", "Hojas de té verde, ligero y fresco.", 2000.0, TE, 30),
+                new Producto("Té negro", "Clásico y con cuerpo, ideal para la mañana.", 2000.0, TE, 30),
+                new Producto("Chai latte", "Té negro con canela, cardamomo y jengibre, en leche cremosa.", 3400.0, TE, 25),
+                new Producto("Matcha latte", "Té verde japonés molido, batido con leche.", 3800.0, TE, 25),
+                new Producto("Cheesecake", "Queso crema sobre base de galleta, con frambuesa.", 3900.0, POSTRES, 12),
+                new Producto("Torta de chocolate", "Húmeda e intensa, con frambuesas.", 3700.0, POSTRES, 10),
+                new Producto("Brownie", "Chocolate denso, con salsa de chocolate.", 2700.0, POSTRES, 15),
+                new Producto("Rollo de canela", "Masa suave con canela y glaseado de queso crema.", 2900.0, POSTRES, 14),
+                new Producto("Muffin de arándanos", "Esponjoso y recién horneado.", 2200.0, POSTRES, 16),
+                new Producto("Galletas con chips", "Tres galletas con chips de chocolate.", 2100.0, POSTRES, 20),
+                new Producto("Croissant", "Hojaldre de mantequilla, crujiente por fuera.", 2300.0, SNACKS, 18),
+                new Producto("Croissant de almendras", "Relleno de crema de almendras y azúcar flor.", 3100.0, SNACKS, 12),
+                new Producto("Sándwich en baguette", "Pan crujiente con ingredientes frescos del día.", 5200.0, SNACKS, 12),
+                new Producto("Tostada con palta", "Pan tostado con palta en láminas y semillas.", 4500.0, SNACKS, 12)));
     }
 }

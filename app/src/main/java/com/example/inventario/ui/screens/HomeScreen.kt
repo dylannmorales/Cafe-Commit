@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -25,18 +26,30 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.inventario.R
+import com.example.inventario.ui.PedidosViewModel
+import com.example.inventario.ui.ProductoViewModel
+import com.example.inventario.ui.nombreDeCategoria
+import com.example.inventario.ui.components.imagenDeProducto
+import com.example.inventario.utils.SessionManager
 import com.example.inventario.ui.components.BarraSuperior
-import com.example.inventario.ui.components.BotonPrincipal
-import com.example.inventario.ui.components.BotonSecundario
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.LogoAnimado
 import com.example.inventario.ui.nav.Routes
 
+private val DESTACADOS = setOf("Latte helado", "Cheesecake", "Chai latte", "Tostada con palta")
+
 @Composable
 fun InicioScreen(navController: NavController) {
     var busqueda by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val sesion = remember { SessionManager.getInstance(context) }
+    val pedidosVm: PedidosViewModel = viewModel()
+    val productoVm: ProductoViewModel = viewModel()
+    val productos by productoVm.productos.collectAsState(initial = emptyList())
+    LaunchedEffect(Unit) { pedidosVm.cargarPuntos() }
 
     Scaffold(
         topBar = { BarraSuperior("Café Commit") },
@@ -63,6 +76,8 @@ fun InicioScreen(navController: NavController) {
                 shape = RoundedCornerShape(12.dp)
             )
 
+            sesion.getUserName()?.let { Text("Hola, ${it.substringBefore(' ')}", fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+
             // Banner
             Column(
                 modifier = Modifier
@@ -82,6 +97,8 @@ fun InicioScreen(navController: NavController) {
                 )
             }
 
+            pedidosVm.puntos?.let { TarjetaPuntos(it) }
+
             Titulo("Categorías")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
@@ -96,20 +113,22 @@ fun InicioScreen(navController: NavController) {
                 }
             }
 
-            Titulo("Destacados")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(
-                    "Café Kotlin" to R.drawable.cafe_kotlin,
-                    "Té Compiler" to R.drawable.tecompiler
-                ).forEach { (producto, imagen) ->
-                    TarjetaFoto(producto, imagen, Modifier.weight(1f).height(128.dp)) {
-                        navController.navigate(Routes.productos(buscar = producto))
+            val destacados = productos.filter { it.nombre in DESTACADOS && it.stock > 0 }
+            if (destacados.isNotEmpty()) {
+                Titulo("Favoritos de la casa")
+                destacados.chunked(2).forEach { fila ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        fila.forEach { producto ->
+                            TarjetaFoto(
+                                producto.nombre,
+                                imagenDeProducto(producto.nombre, nombreDeCategoria(producto.idCategoria)),
+                                Modifier.weight(1f).height(128.dp)
+                            ) { navController.navigate(Routes.producto(producto.id)) }
+                        }
+                        if (fila.size == 1) Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
-
-            BotonPrincipal("Ver productos", onClick = { navController.navigate(Routes.PRODUCTOS) })
-            BotonSecundario("Mis pedidos", onClick = { navController.navigate(Routes.VENTAS) })
         }
     }
 }

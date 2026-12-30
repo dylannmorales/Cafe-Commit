@@ -1,418 +1,159 @@
 package com.example.inventario.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.inventario.R
-import com.example.inventario.ui.nav.Routes
-import com.example.inventario.ui.components.formatPrecio
-import com.example.inventario.ui.components.coloresTarjeta
-import com.example.inventario.ui.components.BotonPrincipal
-import com.example.inventario.ui.components.BarraSuperior
-import com.example.inventario.ui.components.BottomNavigationBar
-import com.example.inventario.ui.components.ProductoImagen
+import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.ui.CarritoItem
-import com.example.inventario.network.RetrofitClient
-import com.example.inventario.network.mensajeDeError
-import com.example.inventario.network.models.DetalleVentaRequest
-import com.example.inventario.network.models.VentaRequest
-import com.example.inventario.utils.SessionManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import android.content.Context
-import androidx.compose.ui.platform.LocalContext
+import com.example.inventario.ui.CarritoManager
+import com.example.inventario.ui.Cobro
+import com.example.inventario.ui.PedidosViewModel
+import com.example.inventario.ui.components.*
+import com.example.inventario.ui.descripcion
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.irAPestana
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarritoScreen(navController: NavController) {
-    val carritoItems: List<CarritoItem> by com.example.inventario.ui.CarritoManager.carritoItems
-    val subtotal = com.example.inventario.ui.CarritoManager.calcularSubtotal()
-    val envio = if (subtotal > 10000) 0.0 else 2000.0
-    val total = com.example.inventario.ui.CarritoManager.calcularTotal()
-    
-    var isLoading by remember { mutableStateOf(false) }
-    var showSuccessMessage by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    
-    val context = LocalContext.current
-    val sessionManager = remember { SessionManager.getInstance(context) }
-    val scope = rememberCoroutineScope()
-    
+    val vm: PedidosViewModel = viewModel()
+    val items by CarritoManager.carritoItems
+    var retiro by rememberSaveable { mutableStateOf(true) }
+    var minutos by rememberSaveable { mutableIntStateOf(MINUTOS_RETIRO.first()) }
+    var direccion by rememberSaveable { mutableStateOf("") }
+    var canjear by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { vm.cargarPuntos() }
+    val puntos = vm.puntos ?: 0
+    val usarPuntos = canjear && puntos >= Cobro.PUNTOS_POR_CANJE
+    val cobro = Cobro.calcular(CarritoManager.calcularSubtotal(), retiro, usarPuntos)
+
     Scaffold(
-        topBar = {
-            BarraSuperior("Carrito")
-        },
-        bottomBar = {
-            BottomNavigationBar(navController)
-        }
+        topBar = { BarraSuperior("Carrito") },
+        bottomBar = { BottomNavigationBar(navController) }
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Contenido
+        if (items.isEmpty()) {
             Column(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize()
+                modifier = Modifier.padding(innerPadding).fillMaxSize().padding(horizontal = 48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
             ) {
-            // Mensaje de error
-            errorMessage?.let { error ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Text(
-                        text = error,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
+                Text("Tu carrito está vacío", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                BotonPrincipal("Ver el menú", onClick = { navController.irAPestana(Routes.PRODUCTOS) })
             }
-            
-            // Mensaje de éxito
-            if (showSuccessMessage) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Text(
-                        text = "¡Compra realizada exitosamente!",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(16.dp),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    )
-                }
-            }
-            
-            // Lista de productos en el carrito
-            if (carritoItems.isEmpty()) {
-                // Mensaje cuando el carrito está vacío
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 48.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Text(
-                            "Tu carrito está vacío",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        BotonPrincipal("Ver productos", onClick = { navController.navigate(Routes.PRODUCTOS) })
+            return@Scaffold
+        }
+        Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items.forEach { item -> CarritoItemCard(item) }
+
+                Seccion("Entrega") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChipOpcion("Retiro en el local", retiro, onClick = { retiro = true })
+                        ChipOpcion("Envío", !retiro, onClick = { retiro = false })
                     }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(
-                        items = carritoItems,
-                        key = { item: CarritoItem -> item.id }
-                    ) { item ->
-                        CarritoItemCard(
-                            item = item,
-                            onQuantityChange = { newQuantity ->
-                                com.example.inventario.ui.CarritoManager.actualizarCantidad(item.id, newQuantity)
-                            },
-                            onRemove = {
-                                com.example.inventario.ui.CarritoManager.eliminarProducto(item.id)
-                            }
+                    if (retiro) {
+                        ElegirHora(minutos, onElegir = { minutos = it })
+                    } else {
+                        OutlinedTextField(
+                            value = direccion,
+                            onValueChange = { direccion = it.take(200) },
+                            label = { Text("Dirección") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
                         )
                     }
                 }
-            }
-            
-            // Resumen de compra (solo se muestra si hay productos)
-            if (carritoItems.isNotEmpty()) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    colors = coloresTarjeta()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            "Resumen",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Subtotal:", color = MaterialTheme.colorScheme.onSurface)
-                            Text(formatPrecio(subtotal), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-                        }
-                        
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Envío:", color = MaterialTheme.colorScheme.onSurface)
+
+                if (puntos >= Cobro.PUNTOS_POR_CANJE) {
+                    Card(modifier = Modifier.fillMaxWidth(), colors = coloresTarjeta()) {
+                        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (envio > 0) formatPrecio(envio) else "Gratis",
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Medium
+                                "Usar ${Cobro.PUNTOS_POR_CANJE} de tus $puntos puntos y ahorrar " +
+                                    formatPrecio(Cobro.DESCUENTO_POR_CANJE),
+                                modifier = Modifier.weight(1f).padding(end = 12.dp)
                             )
-                        }
-                        
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-                        
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "Total:",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                formatPrecio(total),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Switch(checked = canjear, onCheckedChange = { canjear = it })
                         }
                     }
                 }
-                
-                // Botón de pago
+
+                Seccion("Resumen") {
+                    FilaPrecio("Subtotal", formatPrecio(cobro.subtotal))
+                    if (cobro.descuento > 0) FilaPrecio("Descuento por puntos", "-" + formatPrecio(cobro.descuento))
+                    if (!retiro) FilaPrecio("Envío", if (cobro.envio > 0) formatPrecio(cobro.envio) else "Gratis")
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                    FilaPrecio("Total", formatPrecio(cobro.total), destacada = true)
+                    Text("Ganarás ${cobro.puntosGanados} puntos con esta compra", fontSize = 13.sp)
+                }
+            }
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                vm.error?.let { MensajeError(it) }
                 BotonPrincipal(
-                    onClick = { 
-                        errorMessage = null
-                        showSuccessMessage = false
-                        
-                        if (sessionManager.getUserId() == null) {
-                            errorMessage = "Debes iniciar sesión para realizar una compra"
-                            return@BotonPrincipal
-                        }
-                        
-                        if (carritoItems.isEmpty()) {
-                            errorMessage = "El carrito está vacío"
-                            return@BotonPrincipal
-                        }
-                        
-                        isLoading = true
-                        
-                        scope.launch(Dispatchers.IO) {
-                            try {
-                                // Construir detalles de venta
-                                val detalles = carritoItems.map { item ->
-                                    DetalleVentaRequest(
-                                        idProducto = item.id.toLong(),
-                                        cantidad = item.cantidad
-                                    )
-                                }
-                                
-                                val ventaRequest = VentaRequest(detalles = detalles)
-                                
-                                val response = RetrofitClient.ventaApiService.registrarVenta(ventaRequest)
-                                
-                                // Cambiar al hilo principal para actualizar la UI
-                                withContext(Dispatchers.Main) {
-                                    if (response.isSuccessful) {
-                                        // Venta exitosa (código 201 o 200)
-                                        // Limpiar carrito independientemente de si el body se parseó correctamente
-                                        com.example.inventario.ui.CarritoManager.limpiarCarrito()
-                                        
-                                        // Mostrar mensaje de éxito
-                                        showSuccessMessage = true
-                                        
-                                        // Esperar un momento para mostrar el mensaje
-                                        delay(2000)
-                                        
-                                        // Redirigir a inicio
-                                        navController.navigate("inicio") {
-                                            popUpTo("carrito") { inclusive = true }
-                                        }
-                                    } else {
-                                        errorMessage = response.mensajeDeError(
-                                            "Error al procesar la compra (Código: ${response.code()})"
-                                        )
-                                    }
-                                    isLoading = false
-                                }
-                            } catch (e: Exception) {
-                                // Cambiar al hilo principal para actualizar la UI
-                                withContext(Dispatchers.Main) {
-                                    val errorMsg = when {
-                                        e is java.io.EOFException -> {
-                                            "Error al leer la respuesta del servidor. La venta puede haberse registrado correctamente."
-                                        }
-                                        e.message?.contains("Failed to connect") == true || 
-                                        e.message?.contains("Unable to resolve host") == true ||
-                                        e.message?.contains("Connection refused") == true -> {
-                                            "No se puede conectar al servidor. Verifica que:\n" +
-                                            "• El servidor de ventas esté corriendo (puerto 8083)\n" +
-                                            "• Tu teléfono esté en la misma red WiFi\n" +
-                                            "• La IP del servidor sea correcta (192.168.1.6)"
-                                        }
-                                        e.message?.contains("timeout") == true -> {
-                                            "Tiempo de espera agotado. El servidor no responde."
-                                        }
-                                        e.message?.contains("null") == true -> {
-                                            "Error en el servidor. Verifica los logs del microservicio de ventas."
-                                        }
-                                        else -> {
-                                            "Error de conexión: ${e.message ?: e.javaClass.simpleName}"
-                                        }
-                                    }
-                                    errorMessage = errorMsg
-                                    isLoading = false
-                                }
-                            }
-                        }
-                    },
-                    texto = "Pagar",
-                    enabled = !showSuccessMessage,
-                    cargando = isLoading,
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 16.dp)
+                    texto = "Confirmar pedido · ${formatPrecio(cobro.total)}",
+                    cargando = vm.comprando,
+                    onClick = {
+                        val entrega = if (retiro) EntregaRequest(EntregaRequest.RETIRO, minutos = minutos)
+                        else EntregaRequest(EntregaRequest.ENVIO, direccion = direccion.trim())
+                        vm.comprar(entrega, usarPuntos) { navController.irAPestana(Routes.PEDIDOS) }
+                    }
                 )
-            }
             }
         }
     }
 }
 
+private val MINUTOS_RETIRO = listOf(10, 20, 30, 45, 60)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CarritoItemCard(
-    item: CarritoItem,
-    onQuantityChange: (Int) -> Unit,
-    onRemove: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = coloresTarjeta()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Imagen del producto
+private fun ElegirHora(minutos: Int, onElegir: (Int) -> Unit) {
+    Text("¿En cuánto rato pasas?", fontSize = 14.sp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MINUTOS_RETIRO.forEach { opcion ->
+            ChipOpcion("$opcion min", minutos == opcion, onClick = { onElegir(opcion) })
+        }
+    }
+}
+
+@Composable
+private fun CarritoItemCard(item: CarritoItem) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = coloresTarjeta()) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             ProductoImagen(
                 nombre = item.nombre,
                 categoria = item.categoria,
                 imagenUri = item.imagenUri,
-                modifier = Modifier
-                    .size(60.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                modifier = Modifier.size(60.dp).clip(RoundedCornerShape(8.dp))
             )
-            
-            Spacer(modifier = Modifier.width(12.dp))
-            
-            // Información del producto
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = item.nombre,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = formatPrecio(item.precio),
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.primary
-                )
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(item.nombre, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                if (item.opciones.isNotEmpty()) Text(item.opciones.descripcion(), fontSize = 13.sp)
+                Text(formatPrecio(item.precio), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
             }
-            
-            // Controles de cantidad
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                IconButton(
-                    onClick = { 
-                        if (item.cantidad > 1) {
-                            onQuantityChange(item.cantidad - 1)
-                        }
-                    },
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_menos),
-                        contentDescription = "Disminuir",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-                
-                Text(
-                    text = item.cantidad.toString(),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.widthIn(min = 24.dp),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                
-                IconButton(
-                    onClick = { onQuantityChange(item.cantidad + 1) },
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = "Aumentar",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            
-            // Botón eliminar
-            IconButton(
-                onClick = onRemove,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = "Eliminar",
-                    tint = MaterialTheme.colorScheme.error
-                )
+            CantidadSelector(item.cantidad, onCambiar = { CarritoManager.actualizarCantidad(item.clave, it) })
+            IconButton(onClick = { CarritoManager.eliminarProducto(item.clave) }, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error)
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.example.inventario.network
 
 import com.example.inventario.network.models.DetalleVentaRequest
+import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.network.models.LoginRequest
 import com.example.inventario.network.models.VentaRequest
 import com.google.gson.Gson
@@ -73,12 +74,12 @@ class ApiServiceTest {
         )
 
         val venta = retrofit.create(VentaApiService::class.java)
-            .registrarVenta(VentaRequest(listOf(DetalleVentaRequest(10, 2)))).body()!!
+            .registrarVenta(VentaRequest(listOf(DetalleVentaRequest(10, 2, listOf("AVENA"))), EntregaRequest("RETIRO", minutos = 20), usarPuntos = true)).body()!!
 
         val peticion = servidor.takeRequest()
         assertEquals("POST /api/ventas", "${peticion.method} ${peticion.path}")
         assertEquals(
-            leerJson("""{"detalles":[{"idProducto":10,"cantidad":2}]}"""),
+            leerJson("""{"detalles":[{"idProducto":10,"cantidad":2,"opciones":["AVENA"]}],"entrega":{"tipo":"RETIRO","minutos":20},"usarPuntos":true}"""),
             leerJson(peticion.body.readUtf8())
         )
         assertEquals(7000.0, venta.total, 0.0)

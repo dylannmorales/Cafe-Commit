@@ -1,15 +1,22 @@
 package com.example.inventario.network
 
+import com.example.inventario.network.models.CambioEstadoRequest
 import com.example.inventario.network.models.DetalleVentaResponse
+import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.network.models.ErrorResponse
 import com.example.inventario.network.models.LoginRequest
 import com.example.inventario.network.models.LoginResponse
 import com.example.inventario.network.models.ProductoRequest
 import com.example.inventario.network.models.ProductoResponse
+import com.example.inventario.network.models.PuntosResponse
 import com.example.inventario.network.models.RegistroRequest
 import com.example.inventario.network.models.UsuarioResponse
 import com.example.inventario.network.models.VentaRequest
 import com.example.inventario.network.models.VentaResponse
+import com.example.inventario.ui.Cobro
+import com.example.inventario.ui.EstadoPedido
+import com.example.inventario.ui.Opcion
+import com.example.inventario.ui.precio
 import com.google.gson.Gson
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -18,46 +25,53 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
+import java.io.File
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * Responde como los microservicios, pero con datos de ejemplo guardados en memoria.
+ * Responde como los microservicios, pero con datos de ejemplo guardados en el teléfono.
  * Solo se usa en la versión "demo", para recorrer la app sin servidor.
- * Los datos creados se pierden al cerrar la app.
  */
 class DemoInterceptor : Interceptor {
+    companion object {
+        val CLIENTE = LoginRequest("cliente@example.com", "cafe123")
+        val ADMIN = LoginRequest("admin@example.com", "cafe123")
+
+        /** Dónde se guardan los datos. Sin archivo, se pierden al cerrar la app. */
+        var archivo: File? = null
+
+        /** Sin nadie que prepare los pedidos, en la demo avanzan solos hasta quedar listos. */
+        private const val SEGUNDOS_EN_PREPARACION = 15
+        private const val SEGUNDOS_LISTO = 45
+
+        private const val MINUTOS_PREPARACION = 10
+        private const val FORMATO_FECHA = "yyyy-MM-dd'T'HH:mm:ss"
+    }
+
+    private data class Cuenta(val usuario: UsuarioResponse, val clave: String)
+
+    private data class Datos(
+        val menu: Int = MENU_DEMO_VERSION,
+        val cuentas: List<Cuenta> = emptyList(),
+        val productos: List<ProductoResponse> = MENU_DEMO,
+        val ventas: List<VentaResponse> = emptyList()
+    )
+
     private val gson = Gson()
 
-    private val usuarios = mutableListOf<UsuarioResponse>()
-    private val productos = mutableListOf(
-        ProductoResponse(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, 1, 10),
-        ProductoResponse(2, "Té Compiler", "Té verde que compila ideas", 2000.0, 2, 15),
-        ProductoResponse(3, "Croissant Debug", "Croissant que arregla bugs", 2000.0, 4, 8),
-        ProductoResponse(4, "Sandwich Function", "Sandwich que siempre retorna", 4500.0, 4, 12),
-        ProductoResponse(5, "Torta Binary", "Torta de chocolate en código binario", 3500.0, 3, 5),
-        ProductoResponse(6, "Cappuccino Code", "Café con espuma de código", 2800.0, 1, 20),
-        ProductoResponse(7, "Latte Java", "Café con leche estilo Java", 3000.0, 1, 18),
-        ProductoResponse(8, "Muffin Python", "Muffin que siempre funciona", 2200.0, 3, 7),
-        ProductoResponse(9, "Mocha Merge", "Chocolate y café sin conflictos", 2700.0, 1, 20),
-        ProductoResponse(10, "Brownie Backend", "Con nueces, servido desde la demo", 1800.0, 3, 15)
-    )
-    private val ventas = mutableListOf(
-        VentaResponse(
-            id = 1, idUsuario = 1, fechaVenta = "2026-12-01T10:30:00", envio = 2000.0, total = 9200.0, estado = "COMPLETADA",
-            detalles = listOf(
-                DetalleVentaResponse(1, 9, "Mocha Merge", 2, precioUnitario = 2700.0, subtotal = 5400.0),
-                DetalleVentaResponse(2, 10, "Brownie Backend", 1, precioUnitario = 1800.0, subtotal = 1800.0)
-            )
-        )
-    )
+    private var datos: Datos? = null
 
     override fun intercept(chain: Interceptor.Chain): Response {
         // Espera breve para que se vean los indicadores de carga, como con un servidor real
-        Thread.sleep(600)
+        Thread.sleep(300)
         val request = chain.request()
-        val (codigo, cuerpo) = synchronized(this) { responder(request) }
+        val (codigo, cuerpo) = synchronized(this) {
+            val actuales = datos ?: leerDatos().also { datos = it }
+            responder(request, actuales)
+        }
         return Response.Builder()
             .request(request)
             .protocol(Protocol.HTTP_1_1)
@@ -67,89 +81,173 @@ class DemoInterceptor : Interceptor {
             .build()
     }
 
-    private fun responder(request: Request): Pair<Int, Any?> {
+    private fun leerDatos(): Datos {
+        val guardados = try {
+            archivo?.takeIf { it.exists() }?.let { gson.fromJson(it.readText(), Datos::class.java) }
+        } catch (e: Exception) {
+            null
+        }
+        return when {
+            guardados == null -> Datos(
+                cuentas = listOf(
+                    Cuenta(UsuarioResponse(1, CLIENTE.email, "Camila Demo", "CLIENTE"), cifrar(CLIENTE)),
+                    Cuenta(UsuarioResponse(2, ADMIN.email, "Administración", "ADMIN"), cifrar(ADMIN))
+                )
+            )
+            // Una versión nueva de la app puede traer otro menú
+            guardados.menu != MENU_DEMO_VERSION -> guardados.copy(menu = MENU_DEMO_VERSION, productos = MENU_DEMO)
+            else -> guardados
+        }
+    }
+
+    private fun guardar(nuevos: Datos) {
+        datos = nuevos
+        archivo?.writeText(gson.toJson(nuevos))
+    }
+
+    private fun responder(request: Request, d: Datos): Pair<Int, Any?> {
         val ruta = request.url.encodedPath
-        val id = request.url.pathSegments.last().toLongOrNull()
-        return when ("${request.method} ${if (id == null) ruta else ruta.substringBeforeLast('/')}") {
-            "POST /api/usuarios/registro" -> 201 to registrar(request.leer())
-            "POST /api/usuarios/login" -> 200 to iniciarSesion(request.leer())
-            "GET /api/productos" -> if (id == null) 200 to productos else productoPorId(id)
-            "POST /api/productos" -> 201 to crearProducto(request.leer())
-            "PUT /api/productos" -> actualizarProducto(id, request.leer())
-            "DELETE /api/productos" -> {
-                productos.removeAll { it.id == id }
+        val id = request.url.pathSegments.firstNotNullOfOrNull { it.toLongOrNull() }
+        val usuario = request.header("Authorization")?.removePrefix("Bearer demo-")?.toLongOrNull()
+            ?.let { idSesion -> d.cuentas.find { it.usuario.id == idSesion }?.usuario }
+        val esAdmin = usuario?.rol == "ADMIN"
+        val accion = "${request.method} ${ruta.replace("/$id", "/{id}")}"
+
+        when (accion) {
+            "POST /api/usuarios/registro" -> return registrar(request.leer(), d)
+            "POST /api/usuarios/login" -> return iniciarSesion(request.leer(), d)
+            "GET /api/productos" -> return 200 to d.productos
+            "GET /api/productos/{id}" -> return d.productos.find { it.id == id }?.let { 200 to it } ?: (404 to null)
+        }
+        if (usuario == null) return 401 to ErrorResponse("Debes iniciar sesión")
+        when (accion) {
+            "GET /api/ventas" -> return 200 to d.ventas.filter { it.idUsuario == usuario.id }.map(::alDia)
+            "GET /api/ventas/puntos" -> return 200 to PuntosResponse(puntosDe(usuario.id, d))
+            "POST /api/ventas" -> return registrarVenta(request.leer(), usuario, d)
+        }
+        if (!esAdmin) return 403 to ErrorResponse("Solo un administrador puede hacer este cambio")
+        return when (accion) {
+            "GET /api/ventas/todas" -> 200 to d.ventas.map(::alDia)
+            "PUT /api/ventas/{id}/estado" -> cambiarEstado(id, request.leer(), d)
+            "POST /api/productos" -> {
+                // La hora como id: así no se pisa con los productos del menú
+                val nuevo = request.leer<ProductoRequest>().conId(System.currentTimeMillis() / 1000)
+                guardar(d.copy(productos = d.productos + nuevo))
+                201 to nuevo
+            }
+            "PUT /api/productos/{id}" -> {
+                val cambiado = request.leer<ProductoRequest>().conId(id ?: 0)
+                guardar(d.copy(productos = d.productos.map { if (it.id == id) cambiado else it }))
+                200 to cambiado
+            }
+            "DELETE /api/productos/{id}" -> {
+                guardar(d.copy(productos = d.productos.filter { it.id != id }))
                 204 to null
             }
-            "GET /api/ventas" -> 200 to ventas
-            "POST /api/ventas" -> registrarVenta(request.leer())
             else -> 404 to null
         }
     }
 
-    private fun registrar(datos: RegistroRequest): UsuarioResponse =
-        UsuarioResponse(
-            usuarios.size + 1L, datos.email, datos.nombre,
-            rol = if (datos.email.startsWith("admin")) "ADMIN" else "CLIENTE"
-        ).also { usuarios.add(it) }
-
-    /** Acepta cualquier correo y contraseña. Si el correo empieza con "admin", entra como administrador. */
-    private fun iniciarSesion(datos: LoginRequest): LoginResponse {
-        val usuario = usuarios.find { it.email == datos.email }
-            ?: registrar(RegistroRequest(datos.email, datos.email.substringBefore('@'), datos.password))
-        return LoginResponse("Login exitoso", usuario, token = "demo")
+    private fun registrar(solicitud: RegistroRequest, d: Datos): Pair<Int, Any?> {
+        if (d.cuentas.any { it.usuario.email.equals(solicitud.email, ignoreCase = true) }) {
+            return 400 to ErrorResponse("El email ya está registrado")
+        }
+        val usuario = UsuarioResponse(d.cuentas.size + 1L, solicitud.email, solicitud.nombre, "CLIENTE")
+        val cuenta = Cuenta(usuario, cifrar(LoginRequest(solicitud.email, solicitud.password)))
+        guardar(d.copy(cuentas = d.cuentas + cuenta))
+        return 201 to usuario
     }
 
-    private fun productoPorId(id: Long): Pair<Int, Any?> =
-        productos.find { it.id == id }?.let { 200 to it } ?: (404 to null)
-
-    /** Usa la hora como id: la app conserva los productos en el teléfono y así no se pisan al reabrirla. */
-    private fun crearProducto(datos: ProductoRequest): ProductoResponse =
-        datos.conId(System.currentTimeMillis() / 1000).also { productos.add(it) }
-
-    private fun actualizarProducto(id: Long?, datos: ProductoRequest): Pair<Int, Any?> {
-        val posicion = productos.indexOfFirst { it.id == id }
-        if (posicion < 0) return 404 to null
-        productos[posicion] = datos.conId(productos[posicion].id)
-        return 200 to productos[posicion]
+    private fun iniciarSesion(solicitud: LoginRequest, d: Datos): Pair<Int, Any?> {
+        val cuenta = d.cuentas.find { it.usuario.email.equals(solicitud.email, ignoreCase = true) }
+        if (cuenta == null || cuenta.clave != cifrar(solicitud)) {
+            return 401 to ErrorResponse("Correo o contraseña incorrectos")
+        }
+        return 200 to LoginResponse("Login exitoso", cuenta.usuario, token = "demo-${cuenta.usuario.id}")
     }
 
-    /** Las mismas reglas del servidor: descuenta el stock, usa el precio del menú y suma el envío. */
-    private fun registrarVenta(datos: VentaRequest): Pair<Int, Any?> {
-        datos.detalles.forEach { d ->
-            val producto = productos.find { it.id == d.idProducto }
+    /** Suficiente para una demo local; el servidor real usa BCrypt. */
+    private fun cifrar(datos: LoginRequest): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest("${datos.email.lowercase()}:${datos.password}".toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
+    private fun puntosDe(idUsuario: Long?, d: Datos): Int =
+        d.ventas.filter { it.idUsuario == idUsuario }.sumOf { (it.puntosGanados ?: 0) - (it.puntosUsados ?: 0) }
+
+    /** Las mismas reglas del servidor: stock, precio del menú, opciones, entrega y puntos. */
+    private fun registrarVenta(solicitud: VentaRequest, usuario: UsuarioResponse, d: Datos): Pair<Int, Any?> {
+        val usarPuntos = solicitud.usarPuntos == true
+        if (usarPuntos && puntosDe(usuario.id, d) < Cobro.PUNTOS_POR_CANJE) {
+            return 400 to ErrorResponse("No tienes puntos suficientes")
+        }
+        val pedidas = solicitud.detalles.groupBy { it.idProducto }.mapValues { (_, l) -> l.sumOf { it.cantidad } }
+        pedidas.forEach { (idProducto, cantidad) ->
+            val producto = d.productos.find { it.id == idProducto }
                 ?: return 409 to ErrorResponse("Un producto del carrito ya no existe")
             val stock = producto.stock ?: 0
-            if (stock < d.cantidad) {
+            if (stock < cantidad) {
                 return 409 to ErrorResponse("No hay stock suficiente de ${producto.nombre}. Quedan $stock")
             }
         }
-        val detalles = datos.detalles.mapIndexed { i, d ->
-            val posicion = productos.indexOfFirst { it.id == d.idProducto }
-            val producto = productos[posicion]
-            productos[posicion] = producto.copy(stock = (producto.stock ?: 0) - d.cantidad)
+        val detalles = solicitud.detalles.mapIndexed { i, linea ->
+            val producto = d.productos.first { it.id == linea.idProducto }
+            val precio = producto.precio + Opcion.desdeCodigos(linea.opciones).precio()
             DetalleVentaResponse(
                 id = i + 1L,
                 idProducto = producto.id,
                 nombreProducto = producto.nombre,
-                cantidad = d.cantidad,
-                precioUnitario = producto.precio,
-                subtotal = producto.precio * d.cantidad
+                opciones = linea.opciones,
+                cantidad = linea.cantidad,
+                precioUnitario = precio,
+                subtotal = precio * linea.cantidad
             )
         }
-        val subtotal = detalles.sumOf { it.subtotal ?: 0.0 }
-        val envio = if (subtotal > 10000) 0.0 else 2000.0
+        val entrega = solicitud.entrega ?: EntregaRequest(EntregaRequest.ENVIO)
+        val cobro = Cobro.calcular(
+            detalles.sumOf { it.subtotal ?: 0.0 }, entrega.tipo == EntregaRequest.RETIRO, usarPuntos
+        )
+        val ahora = System.currentTimeMillis()
         val venta = VentaResponse(
-            id = ventas.size + 1L,
-            idUsuario = 1,
-            fechaVenta = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date()),
-            envio = envio,
-            total = subtotal + envio,
-            estado = "PENDIENTE",
+            id = (d.ventas.maxOfOrNull { it.id } ?: 0L) + 1L,
+            idUsuario = usuario.id ?: 0,
+            fechaVenta = formato().format(Date(ahora)),
+            envio = cobro.envio,
+            total = cobro.total,
+            estado = EstadoPedido.PENDIENTE.name,
+            tipoEntrega = entrega.tipo,
+            horaEntrega = formato().format(Date(ahora + (entrega.minutos ?: MINUTOS_PREPARACION) * 60_000L)),
+            direccion = entrega.direccion,
+            descuento = cobro.descuento,
+            puntosGanados = cobro.puntosGanados,
+            puntosUsados = if (usarPuntos) Cobro.PUNTOS_POR_CANJE else null,
             detalles = detalles
         )
-        ventas.add(venta)
+        guardar(d.copy(
+            productos = d.productos.map { it.copy(stock = (it.stock ?: 0) - (pedidas[it.id] ?: 0)) },
+            ventas = d.ventas + venta
+        ))
         return 201 to venta
     }
+
+    private fun cambiarEstado(id: Long?, cambio: CambioEstadoRequest, d: Datos): Pair<Int, Any?> {
+        val cambiada = d.ventas.find { it.id == id }?.copy(estado = cambio.estado) ?: return 404 to null
+        guardar(d.copy(ventas = d.ventas.map { if (it.id == id) cambiada else it }))
+        return 200 to cambiada
+    }
+
+    private fun alDia(venta: VentaResponse): VentaResponse {
+        val inicio = venta.fechaVenta?.let { formato().parse(it) }?.time ?: return venta
+        val segundos = (System.currentTimeMillis() - inicio) / 1000
+        val automatico = when {
+            segundos >= SEGUNDOS_LISTO -> EstadoPedido.LISTO
+            segundos >= SEGUNDOS_EN_PREPARACION -> EstadoPedido.EN_PREPARACION
+            else -> EstadoPedido.PENDIENTE
+        }
+        return venta.copy(estado = maxOf(automatico, EstadoPedido.de(venta.estado)).name)
+    }
+
+    private fun formato() = SimpleDateFormat(FORMATO_FECHA, Locale.US)
 
     private fun ProductoRequest.conId(id: Long) =
         ProductoResponse(id, nombre, descripcion, precio, idCategoria, stock, imagenUri)

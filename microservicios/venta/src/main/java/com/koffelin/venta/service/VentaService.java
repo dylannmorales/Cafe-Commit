@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @Service
@@ -31,9 +32,13 @@ public class VentaService {
             double subtotal = venta.getDetalles().stream()
                     .mapToDouble(DetalleVenta::getSubtotal)
                     .sum();
-            double envio = subtotal > ENVIO_GRATIS_DESDE ? 0.0 : COSTO_ENVIO;
+            boolean retiro = Entrega.Tipo.RETIRO.name().equals(venta.getTipoEntrega());
+            double envio = retiro || subtotal > ENVIO_GRATIS_DESDE ? 0.0 : COSTO_ENVIO;
+            double descuento = venta.getDescuento() == null ? 0.0 : Math.min(venta.getDescuento(), subtotal);
             venta.setEnvio(envio);
-            venta.setTotal(subtotal + envio);
+            venta.setDescuento(descuento);
+            venta.setPuntosGanados(Puntos.ganados(subtotal - descuento));
+            venta.setTotal(subtotal - descuento + envio);
         }
         
         // Establecer la relación bidireccional antes de guardar
@@ -65,6 +70,10 @@ public class VentaService {
         return ventaRepository.findByEstado(estado);
     }
     
+    public int puntosDisponibles(Long idUsuario) {
+        return ventaRepository.puntosDisponibles(idUsuario);
+    }
+    
     public Venta actualizarEstadoVenta(Long id, String estado) {
         Optional<Venta> ventaOpt = ventaRepository.findById(id);
         if (ventaOpt.isPresent()) {
@@ -72,7 +81,7 @@ public class VentaService {
             venta.setEstado(estado);
             return ventaRepository.save(venta);
         }
-        throw new RuntimeException("Venta no encontrada");
+        throw new NoSuchElementException("Venta no encontrada");
     }
     
     public void eliminarVenta(Long id) {

@@ -26,7 +26,26 @@ public class Venta {
     private Double total;
     
     @Column(length = 50)
-    private String estado; // PENDIENTE, COMPLETADA, CANCELADA
+    private String estado; // PENDIENTE, EN_PREPARACION, LISTO, ENTREGADO
+    
+    // RETIRO o ENVIO. Los campos de entrega y puntos son nulos en las ventas antiguas
+    @Column(name = "tipo_entrega")
+    private String tipoEntrega;
+    
+    @Column(name = "hora_entrega")
+    private LocalDateTime horaEntrega;
+    
+    @Column(name = "direccion")
+    private String direccion;
+    
+    @Column(name = "descuento")
+    private Double descuento;
+    
+    @Column(name = "puntos_ganados")
+    private Integer puntosGanados;
+    
+    @Column(name = "puntos_usados")
+    private Integer puntosUsados;
     
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<DetalleVenta> detalles;
@@ -91,6 +110,54 @@ public class Venta {
     
     public void setEstado(String estado) {
         this.estado = estado;
+    }
+    
+    public String getTipoEntrega() {
+        return tipoEntrega;
+    }
+    
+    public void setTipoEntrega(String tipoEntrega) {
+        this.tipoEntrega = tipoEntrega;
+    }
+    
+    public LocalDateTime getHoraEntrega() {
+        return horaEntrega;
+    }
+    
+    public void setHoraEntrega(LocalDateTime horaEntrega) {
+        this.horaEntrega = horaEntrega;
+    }
+    
+    public String getDireccion() {
+        return direccion;
+    }
+    
+    public void setDireccion(String direccion) {
+        this.direccion = direccion;
+    }
+    
+    public Double getDescuento() {
+        return descuento;
+    }
+    
+    public void setDescuento(Double descuento) {
+        this.descuento = descuento;
+    }
+    
+    public Integer getPuntosGanados() {
+        return puntosGanados;
+    }
+    
+    public void setPuntosGanados(Integer puntosGanados) {
+        this.puntosGanados = puntosGanados;
+    }
+    
+    public Integer getPuntosUsados() {
+        return puntosUsados;
+    }
+    
+    public void setPuntosUsados(Integer puntosUsados) {
+        this.puntosUsados = puntosUsados;
     }
     
     public List<DetalleVenta> getDetalles() {

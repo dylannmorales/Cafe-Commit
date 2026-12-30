@@ -29,7 +29,7 @@
     <string name="cart_shipping">Envío:</string>
     <string name="cart_total">Total:</string>
     <string name="cart_free_shipping">Gratis</string>
-    <string name="cart_pay_button">Pagar</string>
+    <string name="cart_pay_button">Confirmar pedido</string>
     
     <!-- Login -->
     <string name="login_title">Login</string>

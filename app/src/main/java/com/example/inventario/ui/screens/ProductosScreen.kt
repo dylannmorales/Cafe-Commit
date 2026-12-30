@@ -31,7 +31,13 @@ import com.example.inventario.ui.components.ProductoImagen
 import com.example.inventario.ui.nav.Routes
 import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.inventario.ui.CATEGORIAS
+import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.ProductoViewModel
+import com.example.inventario.ui.components.ChipOpcion
+import com.example.inventario.ui.esBebida
+import com.example.inventario.ui.nombreDeCategoria
+import com.example.inventario.utils.Favoritos
 import com.example.inventario.utils.SessionManager
 
 // Modelo de datos para la UI (diferente al de BD)
@@ -45,14 +51,7 @@ data class Producto(
     val imagenUri: String? = null
 )
 
-// Mapeo de IDs de categoría a nombres legibles
-private fun categoriasLabel(idCategoria: Int): String = when (idCategoria) {
-    1 -> "Café"
-    2 -> "Té"
-    3 -> "Postres"
-    4 -> "Snacks"
-    else -> "Otros"
-}
+const val CATEGORIA_FAVORITOS = "Favoritos"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,19 +67,16 @@ fun ProductosScreen(
     val esAdmin = remember { SessionManager.getInstance(context).esAdmin() }
     val productosDb by productoVm.productos.collectAsState(initial = emptyList())
     
-    // Cargar productos del servidor al entrar a la pantalla
-    LaunchedEffect(Unit) {
-        productoVm.cargarProductosDelServidor()
-    }
+    val favoritos = remember { Favoritos(context) }
     
     val productos = remember(productosDb) {
-        productosDb.map { p ->
+        productosDb.sortedWith(compareBy({ it.idCategoria }, { it.id })).map { p ->
             Producto(
                 id = p.id,
                 nombre = p.nombre,
                 descripcion = p.descripcion,
                 precio = p.precio,
-                categoria = categoriasLabel(p.idCategoria),
+                categoria = nombreDeCategoria(p.idCategoria),
                 stock = p.stock,
                 imagenUri = p.imagenUri
             )
@@ -89,7 +85,7 @@ fun ProductosScreen(
     
     Scaffold(
         topBar = {
-            BarraSuperior("Productos") {
+            BarraSuperior("Menú") {
                 if (esAdmin) {
                     TextButton(onClick = { navController.navigate(Routes.AGREGAR_PRODUCTO) }) {
                         Icon(Icons.Default.Add, contentDescription = null, tint = colorResource(R.color.logo_fondo))
@@ -132,16 +128,8 @@ fun ProductosScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(listOf("", "Café", "Té", "Postres", "Snacks")) { opcion ->
-                    FilterChip(
-                        selected = categoria == opcion,
-                        onClick = { categoria = opcion },
-                        label = { Text(opcion.ifEmpty { "Todos" }) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    )
+                items(listOf("") + CATEGORIAS + CATEGORIA_FAVORITOS) { opcion ->
+                    ChipOpcion(opcion.ifEmpty { "Todos" }, categoria == opcion, onClick = { categoria = opcion })
                 }
             }
             
@@ -151,7 +139,8 @@ fun ProductosScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 val visibles = productos.filter {
-                    (categoria.isEmpty() || it.categoria == categoria) &&
+                    (categoria.isEmpty() || it.categoria == categoria ||
+                        (categoria == CATEGORIA_FAVORITOS && it.id in favoritos.ids)) &&
                         (it.nombre.contains(searchQuery, ignoreCase = true) ||
                             it.categoria.contains(searchQuery, ignoreCase = true))
                 }
@@ -159,6 +148,7 @@ fun ProductosScreen(
                     item {
                         Text(
                             if (productos.isEmpty()) "No hay productos para mostrar. Revisa la conexión con el servidor."
+                            else if (categoria == CATEGORIA_FAVORITOS) "Aún no tienes favoritos. Toca el corazón de un producto para guardarlo."
                             else "No encontramos productos con ese filtro.",
                             fontSize = 14.sp
                         )
@@ -180,8 +170,9 @@ fun ProductosScreen(
                         mostrarAgregado = mostrarMensaje,
                         productoVm = productoVm,
                         esAdmin = esAdmin,
-                        onAddToCart = { 
-                            com.example.inventario.ui.CarritoManager.agregarProducto(
+                        onAbrir = { navController.navigate(Routes.producto(producto.id)) },
+                        onAddToCart = {
+                            CarritoManager.agregarProducto(
                                 producto.id,
                                 producto.nombre,
                                 producto.precio,
@@ -204,12 +195,14 @@ fun ProductoItem(
     mostrarAgregado: Boolean = false,
     productoVm: ProductoViewModel,
     esAdmin: Boolean = false,
+    onAbrir: () -> Unit,
     onAddToCart: () -> Unit
 ) {
     // Un producto creado sin conexión no existe en el servidor, así que no se puede vender
     val sincronizado = producto.id > 0
     val puedeAgregar = sincronizado && producto.stock > 0
-    Card(modifier = Modifier.fillMaxWidth(), colors = coloresTarjeta()) {
+    val personalizable = esBebida(producto.categoria)
+    Card(onClick = onAbrir, modifier = Modifier.fillMaxWidth(), colors = coloresTarjeta()) {
         Row(modifier = Modifier.padding(12.dp)) {
             ProductoImagen(
                 nombre = producto.nombre,
@@ -242,11 +235,14 @@ fun ProductoItem(
                     }
                 }
                 Text(text = producto.descripcion, fontSize = 14.sp)
-                Text(
-                    text = "${producto.categoria} · " + if (producto.stock > 0) "Quedan ${producto.stock}" else "Agotado",
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
+                if (producto.stock <= 5) {
+                    Text(
+                        text = if (producto.stock > 0) "Quedan ${producto.stock}" else "Agotado",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -258,11 +254,12 @@ fun ProductoItem(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Button(onClick = onAddToCart, enabled = puedeAgregar, shape = RoundedCornerShape(12.dp)) {
+                    Button(onClick = if (personalizable) onAbrir else onAddToCart, enabled = puedeAgregar, shape = RoundedCornerShape(12.dp)) {
                         Text(
                             when {
                                 !sincronizado -> "Sin conexión"
                                 mostrarAgregado -> "✓ Agregado"
+                                personalizable -> "Elegir"
                                 else -> "Agregar"
                             },
                             fontWeight = FontWeight.Bold

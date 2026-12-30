@@ -18,6 +18,9 @@ public class SesionInterceptor implements HandlerInterceptor {
     /** Atributo de la petición con el id del usuario que inició sesión. */
     public static final String ID_USUARIO = "idUsuarioSesion";
     
+    /** Atributo con true si quien inició sesión administra el local. */
+    public static final String ES_ADMIN = "esAdminSesion";
+    
     private final SesionClient sesionClient;
     
     public SesionInterceptor(SesionClient sesionClient) {
@@ -31,9 +34,11 @@ public class SesionInterceptor implements HandlerInterceptor {
             return true;
         }
         try {
-            Optional<Long> idUsuario = sesionClient.idUsuario(request.getHeader(HttpHeaders.AUTHORIZATION));
-            if (idUsuario.isPresent()) {
-                request.setAttribute(ID_USUARIO, idUsuario.get());
+            Optional<SesionClient.UsuarioSesion> usuario =
+                    sesionClient.usuario(request.getHeader(HttpHeaders.AUTHORIZATION));
+            if (usuario.isPresent()) {
+                request.setAttribute(ID_USUARIO, usuario.get().id());
+                request.setAttribute(ES_ADMIN, usuario.get().esAdmin());
                 return true;
             }
             return rechazar(response, HttpServletResponse.SC_UNAUTHORIZED, "Debes iniciar sesión");

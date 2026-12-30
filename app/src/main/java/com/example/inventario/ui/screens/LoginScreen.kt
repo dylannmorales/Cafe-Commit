@@ -16,9 +16,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.inventario.BuildConfig
+import com.example.inventario.network.DemoInterceptor
 import com.example.inventario.network.RetrofitClient
+import com.example.inventario.network.mensajeDeAcceso
+import com.example.inventario.network.mensajeDeConexion
 import com.example.inventario.network.models.LoginRequest
 import com.example.inventario.ui.components.BotonPrincipal
+import com.example.inventario.ui.components.BotonSecundario
 import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.LogoConNombre
 import com.example.inventario.utils.SessionManager
@@ -33,7 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 fun LoginScreen(navController: NavController) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var rememberMe by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var emailError by remember { mutableStateOf<String?>(null) }
@@ -43,6 +47,54 @@ fun LoginScreen(navController: NavController) {
     val sessionManager = remember { SessionManager.getInstance(context) }
     val scope = rememberCoroutineScope()
     
+    fun ingresar(datos: LoginRequest) {
+        errorMessage = null
+        isLoading = true
+        
+        scope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.usuarioApiService.login(
+                    datos
+                )
+                
+                // Cambiar al hilo principal para actualizar la UI
+                withContext(Dispatchers.Main) {
+                    if (response.isSuccessful && response.body() != null) {
+                        val loginResponse = response.body()!!
+                        if (loginResponse.usuario != null) {
+                            val usuario = loginResponse.usuario!!
+                            // Guardar sesión del usuario
+                            usuario.id?.let { userId ->
+                                sessionManager.saveUserSession(
+                                    userId,
+                                    usuario.email,
+                                    usuario.nombre,
+                                    loginResponse.token,
+                                    usuario.rol
+                                )
+                            }
+                            // Login exitoso - navegar a inicio
+                            navController.navigate("inicio") {
+                                popUpTo("login") { inclusive = true }
+                            }
+                        } else {
+                            errorMessage = loginResponse.mensaje ?: "Credenciales inválidas"
+                        }
+                    } else {
+                        errorMessage = response.mensajeDeAcceso("No se pudo iniciar sesión")
+                    }
+                    isLoading = false
+                }
+            } catch (e: Exception) {
+                // Cambiar al hilo principal para actualizar la UI
+                withContext(Dispatchers.Main) {
+                    errorMessage = e.mensajeDeConexion()
+                    isLoading = false
+                }
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             BarraSuperior("Iniciar sesión")
@@ -126,22 +178,6 @@ fun LoginScreen(navController: NavController) {
                 }
             )
             
-            // Remember me switch
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Switch(
-                    checked = rememberMe,
-                    onCheckedChange = { rememberMe = it },
-                    enabled = !isLoading
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Recordarme")
-            }
-            
             // Login button
             BotonPrincipal(
                 onClick = {
@@ -173,70 +209,7 @@ fun LoginScreen(navController: NavController) {
                         return@BotonPrincipal
                     }
                     
-                    isLoading = true
-                    
-                    scope.launch(Dispatchers.IO) {
-                        try {
-                            val response = RetrofitClient.usuarioApiService.login(
-                                LoginRequest(
-                                    email = email.trim(),
-                                    password = password
-                                )
-                            )
-                            
-                            // Cambiar al hilo principal para actualizar la UI
-                            withContext(Dispatchers.Main) {
-                                if (response.isSuccessful && response.body() != null) {
-                                    val loginResponse = response.body()!!
-                                    if (loginResponse.usuario != null) {
-                                        val usuario = loginResponse.usuario!!
-                                        // Guardar sesión del usuario
-                                        usuario.id?.let { userId ->
-                                            sessionManager.saveUserSession(
-                                                userId,
-                                                usuario.email,
-                                                usuario.nombre,
-                                                loginResponse.token,
-                                                usuario.rol
-                                            )
-                                        }
-                                        // Login exitoso - navegar a inicio
-                                        navController.navigate("inicio") {
-                                            popUpTo("login") { inclusive = true }
-                                        }
-                                    } else {
-                                        errorMessage = loginResponse.mensaje ?: "Credenciales inválidas"
-                                    }
-                                } else {
-                                    val errorBody = response.errorBody()?.string()
-                                    errorMessage = errorBody ?: "Error al iniciar sesión"
-                                }
-                                isLoading = false
-                            }
-                        } catch (e: Exception) {
-                            // Cambiar al hilo principal para actualizar la UI
-                            withContext(Dispatchers.Main) {
-                                val errorMsg = when {
-                                    e.message?.contains("Failed to connect") == true || 
-                                    e.message?.contains("Unable to resolve host") == true ||
-                                    e.message?.contains("Connection refused") == true -> {
-                                        "No se puede conectar al servidor. Verifica que:\n" +
-                                        "• El servidor esté corriendo\n" +
-                                        "• Tu teléfono esté en la misma red WiFi\n" +
-                                        "• La IP del servidor sea correcta (192.168.1.6)"
-                                    }
-                                    e.message?.contains("timeout") == true -> {
-                                        "Tiempo de espera agotado. El servidor no responde."
-                                    }
-                                    else -> {
-                                        "Error de conexión: ${e.message ?: "Error desconocido"}"
-                                    }
-                                }
-                                errorMessage = errorMsg
-                                isLoading = false
-                            }
-                        }
-                    }
+                    ingresar(LoginRequest(email.trim(), password))
                 },
                 texto = "Ingresar",
                 cargando = isLoading,
@@ -247,8 +220,15 @@ fun LoginScreen(navController: NavController) {
             TextButton(onClick = { navController.navigate("registro") }) {
                 Text("¿No tienes cuenta? Regístrate", fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
-            TextButton(onClick = { /* TODO: Implementar recuperación de contraseña */ }) {
-                Text("¿Olvidaste tu contraseña?", fontSize = 14.sp)
+            if (BuildConfig.DEMO) {
+                Text(
+                    "Versión de demostración",
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+                )
+                BotonSecundario("Probar como cliente", onClick = { ingresar(DemoInterceptor.CLIENTE) })
+                Spacer(modifier = Modifier.height(8.dp))
+                BotonSecundario("Probar como administrador", onClick = { ingresar(DemoInterceptor.ADMIN) })
             }
         }
     }

@@ -47,17 +47,37 @@ data class ProductoResponse(
 
 data class DetalleVentaRequest(
     val idProducto: Long,
-    val cantidad: Int
+    val cantidad: Int,
+    val opciones: List<String>? = null
 )
 
+/** [minutos] indica en cuánto rato pasa a retirar; [direccion], dónde recibir el envío. */
+data class EntregaRequest(
+    val tipo: String,
+    val minutos: Int? = null,
+    val direccion: String? = null
+) {
+    companion object {
+        const val RETIRO = "RETIRO"
+        const val ENVIO = "ENVIO"
+    }
+}
+
+data class CambioEstadoRequest(val estado: String)
+
+data class PuntosResponse(val disponibles: Int)
+
 data class VentaRequest(
-    val detalles: List<DetalleVentaRequest>
+    val detalles: List<DetalleVentaRequest>,
+    val entrega: EntregaRequest? = null,
+    val usarPuntos: Boolean? = null
 )
 
 data class DetalleVentaResponse(
     val id: Long? = null,
     val idProducto: Long? = null,
     val nombreProducto: String? = null,
+    val opciones: List<String>? = null,
     val cantidad: Int? = null,
     val precio: Double? = null,
     val precioUnitario: Double? = null, // Campo del backend
@@ -72,6 +92,12 @@ data class VentaResponse(
     val envio: Double? = null, // Nulo en ventas antiguas
     val total: Double,
     val estado: String? = null,
+    val tipoEntrega: String? = null,
+    val horaEntrega: String? = null,
+    val direccion: String? = null,
+    val descuento: Double? = null,
+    val puntosGanados: Int? = null,
+    val puntosUsados: Int? = null,
     val detalles: List<DetalleVentaResponse>? = null
 )
 

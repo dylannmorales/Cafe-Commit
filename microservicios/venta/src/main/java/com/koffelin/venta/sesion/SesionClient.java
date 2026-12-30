@@ -18,22 +18,25 @@ public class SesionClient {
         this.usuarios = RestClient.create(url);
     }
     
-    public Optional<Long> idUsuario(String autorizacion) {
+    public Optional<UsuarioSesion> usuario(String autorizacion) {
         if (autorizacion == null) {
             return Optional.empty();
         }
         try {
-            UsuarioSesion usuario = usuarios.get()
+            return Optional.ofNullable(usuarios.get()
                     .uri("/api/usuarios/sesion")
                     .header(HttpHeaders.AUTHORIZATION, autorizacion)
                     .retrieve()
-                    .body(UsuarioSesion.class);
-            return Optional.ofNullable(usuario).map(UsuarioSesion::id);
+                    .body(UsuarioSesion.class));
         } catch (HttpClientErrorException.Unauthorized e) {
             return Optional.empty();
         }
     }
     
-    private record UsuarioSesion(Long id) {
+    public record UsuarioSesion(Long id, String rol) {
+        
+        public boolean esAdmin() {
+            return "ADMIN".equals(rol);
+        }
     }
 }

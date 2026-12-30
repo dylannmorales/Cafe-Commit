@@ -1,5 +1,9 @@
 package com.example.inventario.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -8,12 +12,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -21,14 +26,19 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.R
 import com.example.inventario.ui.components.BarraSuperior
+import com.example.inventario.ui.Horario
+import com.example.inventario.ui.components.BotonSecundario
 import com.example.inventario.ui.components.BottomNavigationBar
+import com.example.inventario.ui.components.FilaPrecio
 import com.example.inventario.ui.components.LogoConNombre
-import com.example.inventario.ui.components.coloresTarjeta
+import com.example.inventario.ui.components.Seccion
+import java.util.Calendar
 
 @Composable
 fun QuienesSomosScreen(navController: NavController) {
+    val context = LocalContext.current
     Scaffold(
-        topBar = { BarraSuperior("Quiénes somos") },
+        topBar = { BarraSuperior("Nosotros", onVolver = { navController.popBackStack() }) },
         bottomBar = { BottomNavigationBar(navController) }
     ) { innerPadding ->
         Column(
@@ -51,6 +61,27 @@ fun QuienesSomosScreen(navController: NavController) {
                 )
             }
 
+            Seccion("Nuestro local") {
+                val abierto = Horario.estaAbierto(Calendar.getInstance())
+                Text(
+                    if (abierto) "Abierto ahora" else "Cerrado ahora",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                FilaPrecio("Lunes a viernes", Horario.SEMANA.texto)
+                FilaPrecio("Sábado y domingo", Horario.FIN_DE_SEMANA.texto)
+                Contacto(Icons.Default.Place, "Plaza de Armas, Santiago (local de ejemplo)")
+                BotonSecundario("Ver en el mapa", onClick = {
+                    val mapa = Uri.parse("geo:0,0?q=" + Uri.encode("Plaza de Armas, Santiago, Chile"))
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, mapa))
+                    } catch (e: ActivityNotFoundException) {
+                        Toast.makeText(context, "No hay una app de mapas instalada", Toast.LENGTH_SHORT).show()
+                    }
+                })
+            }
+
             Seccion("Nuestra historia") {
                 Parrafo("Café Commit nació de la mezcla perfecta entre código y cafeína. Inspirada en Kotlin, esta app une el mundo del café y el té con el espíritu innovador de la programación.")
                 Parrafo("Más que una cafetería digital, es un lugar donde las ideas se compilan con aroma y sabor.")
@@ -68,18 +99,7 @@ fun QuienesSomosScreen(navController: NavController) {
 
             Seccion("Contáctanos") {
                 Contacto(Icons.Default.Email, "contacto@example.com")
-                Contacto(Icons.Default.Phone, "+56 9 1234 5678")
             }
-        }
-    }
-}
-
-@Composable
-private fun Seccion(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), colors = coloresTarjeta()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(titulo, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            contenido()
         }
     }
 }

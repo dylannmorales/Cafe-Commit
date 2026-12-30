@@ -35,6 +35,17 @@ interface VentaApiService {
 
     @GET("api/ventas")
     suspend fun getVentas(): Response<List<VentaResponse>>
+
+    /** Solo administradores. */
+    @GET("api/ventas/todas")
+    suspend fun getTodas(): Response<List<VentaResponse>>
+
+    /** Solo administradores. */
+    @PUT("api/ventas/{id}/estado")
+    suspend fun cambiarEstado(@Path("id") id: Long, @Body request: CambioEstadoRequest): Response<VentaResponse>
+
+    @GET("api/ventas/puntos")
+    suspend fun getPuntos(): Response<PuntosResponse>
 }
 
 
