@@ -114,7 +114,7 @@ private const val BASE_URL_VENTAS = "http://TU_IP_AQUI:8083/"
 verificar-conexion.bat
 
 # O prueba manualmente desde el navegador de tu teléfono:
-# http://TU_IP:8081/api/usuarios
+# http://TU_IP:8081/api/usuarios/estado
 ```
 
 #### 6. Ejecutar la App Android

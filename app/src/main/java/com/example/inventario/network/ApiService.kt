@@ -10,9 +10,6 @@ interface UsuarioApiService {
 
     @POST("api/usuarios/login")
     suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
-
-    @GET("api/usuarios")
-    suspend fun getUsuarios(): Response<List<UsuarioResponse>>
 }
 
 interface ProductoApiService {

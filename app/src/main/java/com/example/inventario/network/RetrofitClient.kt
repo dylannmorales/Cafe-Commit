@@ -13,7 +13,8 @@ object RetrofitClient {
     private const val BASE_URL_VENTAS = "http://192.168.1.6:8083/"
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        // BASIC no escribe el cuerpo: con BODY las contraseñas quedaban en el log del teléfono
+        level = HttpLoggingInterceptor.Level.BASIC
     }
 
     private val okHttpClient = OkHttpClient.Builder()

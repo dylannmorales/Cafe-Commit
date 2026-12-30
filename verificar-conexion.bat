@@ -12,7 +12,7 @@ echo 2. Verificando si los microservicios estan corriendo...
 echo.
 
 echo Verificando microservicio de Usuarios (puerto 8081)...
-curl -s http://localhost:8081/api/usuarios >nul 2>&1
+curl -s http://localhost:8081/api/usuarios/estado >nul 2>&1
 if %errorlevel% == 0 (
     echo [OK] Microservicio de Usuarios esta corriendo
 ) else (

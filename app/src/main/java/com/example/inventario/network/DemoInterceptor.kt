@@ -31,15 +31,23 @@ class DemoInterceptor : Interceptor {
 
     private val usuarios = mutableListOf<UsuarioResponse>()
     private val productos = mutableListOf(
-        ProductoResponse(1, "Mocha Merge", "Chocolate y café sin conflictos", 2700.0, 1, 20),
-        ProductoResponse(2, "Brownie Backend", "Con nueces, servido desde la demo", 1800.0, 3, 15)
+        ProductoResponse(1, "Café Kotlin", "Café negro inspirado en Kotlin", 2500.0, 1, 10),
+        ProductoResponse(2, "Té Compiler", "Té verde que compila ideas", 2000.0, 2, 15),
+        ProductoResponse(3, "Croissant Debug", "Croissant que arregla bugs", 2000.0, 4, 8),
+        ProductoResponse(4, "Sandwich Function", "Sandwich que siempre retorna", 4500.0, 4, 12),
+        ProductoResponse(5, "Torta Binary", "Torta de chocolate en código binario", 3500.0, 3, 5),
+        ProductoResponse(6, "Cappuccino Code", "Café con espuma de código", 2800.0, 1, 20),
+        ProductoResponse(7, "Latte Java", "Café con leche estilo Java", 3000.0, 1, 18),
+        ProductoResponse(8, "Muffin Python", "Muffin que siempre funciona", 2200.0, 3, 7),
+        ProductoResponse(9, "Mocha Merge", "Chocolate y café sin conflictos", 2700.0, 1, 20),
+        ProductoResponse(10, "Brownie Backend", "Con nueces, servido desde la demo", 1800.0, 3, 15)
     )
     private val ventas = mutableListOf(
         VentaResponse(
             id = 1, idUsuario = 1, fechaVenta = "2026-12-01T10:30:00", total = 7200.0, estado = "COMPLETADA",
             detalles = listOf(
-                DetalleVentaResponse(1, 1, 2, precioUnitario = 2700.0, subtotal = 5400.0),
-                DetalleVentaResponse(2, 2, 1, precioUnitario = 1800.0, subtotal = 1800.0)
+                DetalleVentaResponse(1, 9, 2, precioUnitario = 2700.0, subtotal = 5400.0),
+                DetalleVentaResponse(2, 10, 1, precioUnitario = 1800.0, subtotal = 1800.0)
             )
         )
     )
@@ -64,7 +72,6 @@ class DemoInterceptor : Interceptor {
         return when ("${request.method} ${if (id == null) ruta else ruta.substringBeforeLast('/')}") {
             "POST /api/usuarios/registro" -> 201 to registrar(request.leer())
             "POST /api/usuarios/login" -> 200 to iniciarSesion(request.leer())
-            "GET /api/usuarios" -> 200 to usuarios
             "GET /api/productos" -> if (id == null) 200 to productos else productoPorId(id)
             "POST /api/productos" -> 201 to crearProducto(request.leer())
             "PUT /api/productos" -> actualizarProducto(id, request.leer())

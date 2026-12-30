@@ -2,51 +2,62 @@ package com.koffelin.usuarios.service;
 
 import com.koffelin.usuarios.entity.Usuario;
 import com.koffelin.usuarios.repository.UsuarioRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Service
 public class UsuarioService {
     
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+    private static final Pattern HASH_BCRYPT = Pattern.compile("\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
     
-    public Usuario registrarUsuario(Usuario usuario) {
-        if (usuarioRepository.existsByEmail(usuario.getEmail())) {
+    private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
+    
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+        this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+    
+    public Usuario registrarUsuario(Usuario datos) {
+        if (estaVacio(datos.getEmail()) || estaVacio(datos.getNombre()) || estaVacio(datos.getPassword())) {
+            throw new RuntimeException("Correo, nombre y contraseña son obligatorios");
+        }
+        if (usuarioRepository.existsByEmail(datos.getEmail())) {
             throw new RuntimeException("El email ya está registrado");
         }
-        return usuarioRepository.save(usuario);
+        // Se crea un usuario nuevo en vez de guardar el recibido: si trajera un id,
+        // save() reemplazaría la cuenta de otra persona.
+        Usuario nuevo = new Usuario(
+                datos.getEmail(),
+                datos.getNombre(),
+                passwordEncoder.encode(datos.getPassword()));
+        return usuarioRepository.save(nuevo);
     }
     
     public Optional<Usuario> login(String email, String password) {
-        Optional<Usuario> usuario = usuarioRepository.findByEmailAndPassword(email, password);
-        if (usuario.isPresent() && usuario.get().getActivo()) {
-            return usuario;
+        if (email == null || password == null) {
+            return Optional.empty();
         }
-        return Optional.empty();
+        return usuarioRepository.findByEmail(email)
+                .filter(usuario -> Boolean.TRUE.equals(usuario.getActivo()))
+                .filter(usuario -> passwordEncoder.matches(password, usuario.getPassword()));
     }
     
-    public List<Usuario> obtenerTodosUsuarios() {
-        return usuarioRepository.findAll();
+    @Transactional
+    public void cifrarPasswordsAntiguas() {
+        for (Usuario usuario : usuarioRepository.findAll()) {
+            if (!HASH_BCRYPT.matcher(usuario.getPassword()).matches()) {
+                usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
+                usuarioRepository.save(usuario);
+            }
+        }
     }
     
-    public Optional<Usuario> obtenerUsuarioPorId(Long id) {
-        return usuarioRepository.findById(id);
-    }
-    
-    public Optional<Usuario> obtenerUsuarioPorEmail(String email) {
-        return usuarioRepository.findByEmail(email);
-    }
-    
-    public Usuario actualizarUsuario(Usuario usuario) {
-        return usuarioRepository.save(usuario);
-    }
-    
-    public void eliminarUsuario(Long id) {
-        usuarioRepository.deleteById(id);
+    private boolean estaVacio(String valor) {
+        return valor == null || valor.isBlank();
     }
 }
-
