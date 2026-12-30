@@ -1,6 +1,7 @@
 package com.example.inventario.network
 
 import com.example.inventario.network.models.DetalleVentaResponse
+import com.example.inventario.network.models.ErrorResponse
 import com.example.inventario.network.models.LoginRequest
 import com.example.inventario.network.models.LoginResponse
 import com.example.inventario.network.models.ProductoRequest
@@ -44,10 +45,10 @@ class DemoInterceptor : Interceptor {
     )
     private val ventas = mutableListOf(
         VentaResponse(
-            id = 1, idUsuario = 1, fechaVenta = "2026-12-01T10:30:00", total = 7200.0, estado = "COMPLETADA",
+            id = 1, idUsuario = 1, fechaVenta = "2026-12-01T10:30:00", envio = 2000.0, total = 9200.0, estado = "COMPLETADA",
             detalles = listOf(
-                DetalleVentaResponse(1, 9, 2, precioUnitario = 2700.0, subtotal = 5400.0),
-                DetalleVentaResponse(2, 10, 1, precioUnitario = 1800.0, subtotal = 1800.0)
+                DetalleVentaResponse(1, 9, "Mocha Merge", 2, precioUnitario = 2700.0, subtotal = 5400.0),
+                DetalleVentaResponse(2, 10, "Brownie Backend", 1, precioUnitario = 1800.0, subtotal = 1800.0)
             )
         )
     )
@@ -80,7 +81,7 @@ class DemoInterceptor : Interceptor {
                 204 to null
             }
             "GET /api/ventas" -> 200 to ventas
-            "POST /api/ventas" -> 201 to registrarVenta(request.leer())
+            "POST /api/ventas" -> registrarVenta(request.leer())
             else -> 404 to null
         }
     }
@@ -92,7 +93,7 @@ class DemoInterceptor : Interceptor {
     private fun iniciarSesion(datos: LoginRequest): LoginResponse {
         val usuario = usuarios.find { it.email == datos.email }
             ?: registrar(RegistroRequest(datos.email, datos.email.substringBefore('@'), datos.password))
-        return LoginResponse("Login exitoso", usuario)
+        return LoginResponse("Login exitoso", usuario, token = "demo")
     }
 
     private fun productoPorId(id: Long): Pair<Int, Any?> =
@@ -109,26 +110,42 @@ class DemoInterceptor : Interceptor {
         return 200 to productos[posicion]
     }
 
-    private fun registrarVenta(datos: VentaRequest): VentaResponse {
+    /** Las mismas reglas del servidor: descuenta el stock, usa el precio del menú y suma el envío. */
+    private fun registrarVenta(datos: VentaRequest): Pair<Int, Any?> {
+        datos.detalles.forEach { d ->
+            val producto = productos.find { it.id == d.idProducto }
+                ?: return 409 to ErrorResponse("Un producto del carrito ya no existe")
+            val stock = producto.stock ?: 0
+            if (stock < d.cantidad) {
+                return 409 to ErrorResponse("No hay stock suficiente de ${producto.nombre}. Quedan $stock")
+            }
+        }
         val detalles = datos.detalles.mapIndexed { i, d ->
+            val posicion = productos.indexOfFirst { it.id == d.idProducto }
+            val producto = productos[posicion]
+            productos[posicion] = producto.copy(stock = (producto.stock ?: 0) - d.cantidad)
             DetalleVentaResponse(
                 id = i + 1L,
-                idProducto = d.idProducto,
+                idProducto = producto.id,
+                nombreProducto = producto.nombre,
                 cantidad = d.cantidad,
-                precioUnitario = d.precio,
-                subtotal = d.precio * d.cantidad
+                precioUnitario = producto.precio,
+                subtotal = producto.precio * d.cantidad
             )
         }
+        val subtotal = detalles.sumOf { it.subtotal ?: 0.0 }
+        val envio = if (subtotal > 10000) 0.0 else 2000.0
         val venta = VentaResponse(
             id = ventas.size + 1L,
-            idUsuario = datos.idUsuario,
+            idUsuario = 1,
             fechaVenta = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date()),
-            total = detalles.sumOf { it.subtotal ?: 0.0 },
-            estado = "COMPLETADA",
+            envio = envio,
+            total = subtotal + envio,
+            estado = "PENDIENTE",
             detalles = detalles
         )
         ventas.add(venta)
-        return venta
+        return 201 to venta
     }
 
     private fun ProductoRequest.conId(id: Long) =
