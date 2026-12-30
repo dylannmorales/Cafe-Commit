@@ -18,12 +18,10 @@ import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 
 /** Todas las rutas exigen sesión. Cada persona ve solo sus ventas, salvo los administradores. */
 @RestController
 @RequestMapping("/api/ventas")
-@CrossOrigin(origins = "*")
 public class VentaController {
     
     private static final Logger log = LoggerFactory.getLogger(VentaController.class);
@@ -45,8 +43,6 @@ public class VentaController {
                     request.entrega() == null ? Entrega.porDefecto() : request.entrega(),
                     Boolean.TRUE.equals(request.usarPuntos()));
             return ResponseEntity.status(HttpStatus.CREATED).body(venta);
-        } catch (IllegalArgumentException e) {
-            return error(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (SinStockException e) {
             return error(HttpStatus.CONFLICT, e.getMessage());
         } catch (RestClientException e) {
@@ -96,8 +92,6 @@ public class VentaController {
         }
         try {
             return ResponseEntity.ok(ventaService.actualizarEstadoVenta(id, cambio.estado()));
-        } catch (NoSuchElementException e) {
-            return error(HttpStatus.NOT_FOUND, e.getMessage());
         } catch (IllegalStateException e) {
             return error(HttpStatus.CONFLICT, e.getMessage());
         }
@@ -110,8 +104,6 @@ public class VentaController {
             @PathVariable Long id) {
         try {
             return ResponseEntity.ok(compraService.cancelar(id, idUsuario, esAdmin));
-        } catch (NoSuchElementException e) {
-            return error(HttpStatus.NOT_FOUND, e.getMessage());
         } catch (IllegalStateException e) {
             return error(HttpStatus.CONFLICT, e.getMessage());
         }

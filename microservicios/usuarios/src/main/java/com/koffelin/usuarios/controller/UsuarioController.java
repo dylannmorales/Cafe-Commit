@@ -1,6 +1,7 @@
 package com.koffelin.usuarios.controller;
 
 import com.koffelin.usuarios.entity.Usuario;
+import com.koffelin.usuarios.service.LimiteIntentos;
 import com.koffelin.usuarios.service.RecuperacionService;
 import com.koffelin.usuarios.service.SesionService;
 import com.koffelin.usuarios.service.UsuarioService;
@@ -16,7 +17,6 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/usuarios")
-@CrossOrigin(origins = "*")
 public class UsuarioController {
     
     @Autowired
@@ -28,16 +28,12 @@ public class UsuarioController {
     @Autowired
     private RecuperacionService recuperacionService;
     
+    @Autowired
+    private LimiteIntentos limiteIntentos;
+    
     @PostMapping("/registro")
-    public ResponseEntity<?> registrarUsuario(@RequestBody Usuario usuario) {
-        try {
-            Usuario nuevoUsuario = usuarioService.registrarUsuario(usuario);
-            return ResponseEntity.status(HttpStatus.CREATED).body(nuevoUsuario);
-        } catch (RuntimeException e) {
-            Map<String, String> error = new HashMap<>();
-            error.put("mensaje", e.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
-        }
+    public ResponseEntity<Usuario> registrarUsuario(@RequestBody Usuario usuario) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.registrarUsuario(usuario));
     }
     
     @PostMapping("/login")
@@ -45,9 +41,14 @@ public class UsuarioController {
         String email = credenciales.get("email");
         String password = credenciales.get("password");
         
+        if (email != null && !limiteIntentos.permite(email)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("mensaje",
+                    "Demasiados intentos. Espera 15 minutos o recupera tu contraseña"));
+        }
         Optional<Usuario> usuario = usuarioService.login(email, password);
         
         if (usuario.isPresent()) {
+            limiteIntentos.olvidar(email);
             Map<String, Object> response = new HashMap<>();
             response.put("mensaje", "Login exitoso");
             response.put("usuario", usuario.get());
@@ -76,12 +77,13 @@ public class UsuarioController {
     @PostMapping("/restablecer")
     public ResponseEntity<?> restablecer(@RequestBody Map<String, String> datos) {
         String password = datos.get("password");
-        if (password == null || password.isBlank() || password.length() < 6 || password.length() > 50) {
-            return ResponseEntity.badRequest().body(Map.of("mensaje", "La contraseña debe tener entre 6 y 50 caracteres"));
+        if (!UsuarioService.passwordValida(password)) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", UsuarioService.PASSWORD_INVALIDA));
         }
         if (!recuperacionService.restablecer(datos.get("email"), datos.get("codigo"), password)) {
             return ResponseEntity.badRequest().body(Map.of("mensaje", "El código no es correcto o ya venció"));
         }
+        limiteIntentos.olvidar(datos.get("email"));
         return ResponseEntity.ok(Map.of("mensaje", "Tu contraseña cambió"));
     }
     

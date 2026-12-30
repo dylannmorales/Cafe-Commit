@@ -3,16 +3,22 @@ package com.koffelin.usuarios.service;
 import com.koffelin.usuarios.entity.Rol;
 import com.koffelin.usuarios.entity.Usuario;
 import com.koffelin.usuarios.repository.UsuarioRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
 @Service
 public class UsuarioService {
     
+    public static final String PASSWORD_INVALIDA = "La contraseña debe tener entre 6 y 50 caracteres";
+    
+    private static final String EMAIL_REPETIDO = "El email ya está registrado";
+    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+");
     private static final Pattern HASH_BCRYPT = Pattern.compile("\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
     
     private final UsuarioRepository usuarioRepository;
@@ -25,25 +31,40 @@ public class UsuarioService {
     
     public Usuario registrarUsuario(Usuario datos) {
         if (estaVacio(datos.getEmail()) || estaVacio(datos.getNombre()) || estaVacio(datos.getPassword())) {
-            throw new RuntimeException("Correo, nombre y contraseña son obligatorios");
+            throw new IllegalArgumentException("Correo, nombre y contraseña son obligatorios");
         }
-        if (usuarioRepository.existsByEmail(datos.getEmail())) {
-            throw new RuntimeException("El email ya está registrado");
+        String email = normalizar(datos.getEmail());
+        if (email.length() > 100 || !EMAIL.matcher(email).matches()) {
+            throw new IllegalArgumentException("El correo no es válido");
+        }
+        if (datos.getNombre().length() > 100) {
+            throw new IllegalArgumentException("El nombre admite hasta 100 caracteres");
+        }
+        if (!passwordValida(datos.getPassword())) {
+            throw new IllegalArgumentException(PASSWORD_INVALIDA);
+        }
+        if (usuarioRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException(EMAIL_REPETIDO);
         }
         // Se crea un usuario nuevo en vez de guardar el recibido: si trajera un id,
         // save() reemplazaría la cuenta de otra persona.
         Usuario nuevo = new Usuario(
-                datos.getEmail(),
-                datos.getNombre(),
+                email,
+                datos.getNombre().trim(),
                 passwordEncoder.encode(datos.getPassword()));
-        return usuarioRepository.save(nuevo);
+        try {
+            return usuarioRepository.save(nuevo);
+        } catch (DataIntegrityViolationException e) {
+            // Dos registros a la vez con el mismo correo: la base acepta solo el primero
+            throw new IllegalArgumentException(EMAIL_REPETIDO);
+        }
     }
     
     public Optional<Usuario> login(String email, String password) {
         if (email == null || password == null) {
             return Optional.empty();
         }
-        return usuarioRepository.findByEmail(email)
+        return usuarioRepository.findByEmail(normalizar(email))
                 .filter(usuario -> Boolean.TRUE.equals(usuario.getActivo()))
                 .filter(usuario -> passwordEncoder.matches(password, usuario.getPassword()));
     }
@@ -61,12 +82,21 @@ public class UsuarioService {
     /** Convierte en administrador a una cuenta que ya existe. Devuelve false si no está registrada. */
     @Transactional
     public boolean hacerAdministrador(String email) {
-        Optional<Usuario> usuario = usuarioRepository.findByEmail(email);
+        Optional<Usuario> usuario = usuarioRepository.findByEmail(normalizar(email));
         usuario.ifPresent(u -> {
             u.setRol(Rol.ADMIN);
             usuarioRepository.save(u);
         });
         return usuario.isPresent();
+    }
+    
+    /** El mismo correo con mayúsculas o espacios es la misma cuenta. */
+    public static String normalizar(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+    
+    public static boolean passwordValida(String password) {
+        return password != null && !password.isBlank() && password.length() >= 6 && password.length() <= 50;
     }
     
     private boolean estaVacio(String valor) {

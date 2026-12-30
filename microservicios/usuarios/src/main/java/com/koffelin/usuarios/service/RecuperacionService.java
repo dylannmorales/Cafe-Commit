@@ -93,6 +93,6 @@ public class RecuperacionService {
     
     private Optional<Usuario> usuarioActivo(String email) {
         return email == null ? Optional.empty()
-                : usuarioRepository.findByEmail(email.trim()).filter(u -> Boolean.TRUE.equals(u.getActivo()));
+                : usuarioRepository.findByEmail(UsuarioService.normalizar(email)).filter(u -> Boolean.TRUE.equals(u.getActivo()));
     }
 }

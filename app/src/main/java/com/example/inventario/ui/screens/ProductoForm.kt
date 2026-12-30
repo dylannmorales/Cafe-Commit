@@ -28,7 +28,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import com.example.inventario.ui.ProductoViewModel
 import com.example.inventario.ui.components.*
-import com.example.inventario.ui.CATEGORIAS
+import com.example.inventario.data.CATEGORIAS
 import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.network.models.ProductoRequest
 import com.example.inventario.ui.nav.Routes

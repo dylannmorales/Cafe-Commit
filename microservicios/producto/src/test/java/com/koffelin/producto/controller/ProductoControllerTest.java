@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -79,11 +80,20 @@ class ProductoControllerTest {
     @Test
     @DisplayName("Si no se puede guardar, responde 400 con un mensaje")
     void crearConError() throws Exception {
-        when(service.registrarProducto(any())).thenThrow(new RuntimeException("precio vacío"));
+        when(service.registrarProducto(any())).thenThrow(new IllegalArgumentException("El precio no es válido"));
 
         mvc.perform(post("/api/productos").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.mensaje").value("Error al registrar producto: precio vacío"));
+                .andExpect(jsonPath("$.mensaje").value("El precio no es válido"));
+    }
+
+    @Test
+    @DisplayName("Un JSON ilegible o un id que no es número responde 400 sin mostrar detalles internos")
+    void datosIlegibles() throws Exception {
+        mvc.perform(post("/api/productos").contentType(MediaType.APPLICATION_JSON).content("{\"precio\":\"gratis\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("Los datos enviados no tienen el formato esperado"));
+        mvc.perform(get("/api/productos/abc")).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -128,7 +138,7 @@ class ProductoControllerTest {
     @DisplayName("Cambiar el stock responde el producto actualizado, o 404 si no existe")
     void actualizarStock() throws Exception {
         when(service.actualizarStock(7L, 5)).thenReturn(cafe());
-        when(service.actualizarStock(99L, 5)).thenThrow(new RuntimeException("Producto no encontrado"));
+        when(service.actualizarStock(99L, 5)).thenThrow(new NoSuchElementException("Producto no encontrado"));
 
         mvc.perform(put("/api/productos/7/stock").contentType(MediaType.APPLICATION_JSON).content("{\"cantidad\":5}"))
                 .andExpect(status().isOk())

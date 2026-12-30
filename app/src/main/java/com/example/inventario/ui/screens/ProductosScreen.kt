@@ -32,11 +32,12 @@ import com.example.inventario.ui.components.ProductoImagen
 import com.example.inventario.ui.nav.Routes
 import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.inventario.ui.CATEGORIAS
+import com.example.inventario.data.CATEGORIAS
 import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.ProductoViewModel
 import com.example.inventario.ui.sinTildes
 import com.example.inventario.ui.components.ChipOpcion
+import com.example.inventario.ui.EstadoMenu
 import com.example.inventario.ui.esBebida
 import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.utils.Favoritos
@@ -69,6 +70,7 @@ fun ProductosScreen(
     val esAdmin = remember { SessionManager.getInstance(context).esAdmin() }
     val productosDb by productoVm.productos.collectAsState(initial = emptyList())
     
+    val estadoMenu by productoVm.estadoMenu.collectAsState()
     val favoritos = remember { Favoritos(context) }
     
     val productos = remember(productosDb) {
@@ -153,10 +155,29 @@ fun ProductosScreen(
                         (categoria == CATEGORIA_FAVORITOS && it.id in favoritos.ids)) &&
                         "${it.nombre} ${it.categoria} ${it.descripcion}".sinTildes().contains(buscado)
                 }
-                if (visibles.isEmpty()) {
+                if (estadoMenu == EstadoMenu.FALLO) {
+                    item {
+                        Column {
+                            Text(
+                                if (productos.isEmpty()) "No pudimos cargar el menú. Revisa tu conexión."
+                                else "No pudimos actualizar el menú. Los precios y el stock podrían haber cambiado.",
+                                fontSize = 14.sp
+                            )
+                            TextButton(onClick = productoVm::cargarProductosDelServidor) { Text("Intentar de nuevo") }
+                        }
+                    }
+                }
+                if (productos.isEmpty() && estadoMenu == EstadoMenu.CARGANDO) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                }
+                if (visibles.isEmpty() && (productos.isNotEmpty() || estadoMenu == EstadoMenu.LISTO)) {
                     item {
                         Text(
-                            if (productos.isEmpty()) "No hay productos para mostrar. Revisa la conexión con el servidor."
+                            if (productos.isEmpty()) "Todavía no hay productos en el menú."
                             else if (categoria == CATEGORIA_FAVORITOS) "Aún no tienes favoritos. Toca el corazón de un producto para guardarlo."
                             else "No encontramos productos con ese filtro.",
                             fontSize = 14.sp

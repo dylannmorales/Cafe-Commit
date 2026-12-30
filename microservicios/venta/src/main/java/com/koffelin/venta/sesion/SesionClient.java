@@ -15,7 +15,7 @@ public class SesionClient {
     private final RestClient usuarios;
     
     public SesionClient(@Value("${servicios.usuarios.url}") String url) {
-        this.usuarios = RestClient.create(url);
+        this.usuarios = RestClient.builder().baseUrl(url).requestFactory(Espera.limitada()).build();
     }
     
     public Optional<UsuarioSesion> usuario(String autorizacion) {
