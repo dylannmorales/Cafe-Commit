@@ -1,0 +1,77 @@
+# Decisiones y sus motivos
+
+Qué se eligió en cada caso, por qué y qué se perdió a cambio.
+
+## Pedidos y cobro
+
+### El servidor calcula cuánto se cobra
+La app envía qué producto, cuántos y con qué opciones. El precio, el envío, el descuento y los puntos los calcula el servicio de ventas.
+
+- **Por qué:** cualquiera puede modificar una app o imitar sus llamadas. Si el total viniera del teléfono, alguien podría pagar $1 por un café.
+- **A cambio:** las reglas están repetidas. La app también las calcula para mostrar el total antes de confirmar, así que un cambio de precio de envío, por ejemplo, se hace en los dos lados.
+
+### El stock se descuenta con una sola instrucción
+La base resta el stock solo si alcanza (`where stock >= cantidad`), en vez de leerlo, comprobarlo y guardarlo por separado.
+
+- **Por qué:** con pasos separados, dos personas pueden comprar la última unidad a la vez. Se probó con 10 compras simultáneas y 5 unidades: 5 se aceptaron y 5 se rechazaron.
+
+### Si la compra falla, el stock se devuelve
+Productos y Ventas tienen bases distintas, así que una transacción no puede cubrir a los dos. Si el pedido no se guarda, Ventas le pide a Productos que devuelva las unidades.
+
+- **A cambio:** si Productos deja de responder justo en ese momento, la devolución no se hace. Queda en el registro para corregirla a mano. La solución completa sería una cola con reintentos, demasiado para el tamaño de este proyecto.
+
+### El cliente puede cancelar solo antes de la preparación
+Mientras el pedido está recibido, se cancela y vuelven el stock y los puntos usados. Después, solo puede hacerlo el local.
+
+- **Por qué:** cuando alguien ya está preparando el café, cancelar tiene un costo para el local.
+
+### Los puntos se ganan al empezar la preparación
+- **Por qué:** si se ganaran al comprar, alguien podría canjearlos en otro pedido y luego cancelar la compra que se los dio.
+
+## Cuentas y seguridad
+
+### El menú se ve sin cuenta
+La sesión se pide recién al confirmar el pedido, y el carrito se conserva.
+
+- **Por qué:** pedir una cuenta antes de mostrar los productos hace que la gente se vaya. Es una [recomendación de Nielsen Norman Group](https://www.nngroup.com/articles/checklist-registration-login/).
+
+### Sesiones guardadas en la base, no JWT
+Al entrar se entrega un código al azar que dura 30 días. En la base queda solo su hash, y las contraseñas se guardan con BCrypt.
+
+- **Por qué:** una sesión guardada se puede cerrar en cualquier momento. Al cambiar la contraseña se cierran todas, algo que un JWT no permite sin agregar una lista de bloqueados.
+- **A cambio:** Productos y Ventas consultan al servicio de usuarios en cada llamada que exige sesión. Si ese servicio no responde, se puede ver el menú, pero no comprar.
+
+### Recuperar la contraseña no revela quién tiene cuenta
+La respuesta es la misma exista o no el correo. El código sirve una vez, vence en 15 minutos y admite 5 intentos.
+
+- **Por qué:** así nadie puede usar el formulario para averiguar qué correos están registrados ni probar códigos sin límite. Sigue la [guía de OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
+
+### Al eliminar una cuenta, los pedidos quedan sin nombre
+Se borran los datos personales y las sesiones. El local conserva sus ventas, sin saber de quién eran ni a qué dirección fueron.
+
+- **Por qué se empieza por los pedidos:** si algo falla a mitad de camino, la cuenta sigue existiendo y se puede intentar otra vez. Al revés, quedarían datos de alguien que ya no puede pedir que se borren.
+
+## Arquitectura
+
+### Tres servicios
+La división en usuarios, productos y ventas viene del proyecto original en equipo, y se mantuvo.
+
+- **A favor:** cada parte tiene su base, sus pruebas y una responsabilidad clara.
+- **A cambio:** hay que resolver problemas que en una sola aplicación no existen, como devolver el stock o borrar una cuenta en dos lugares. Para una cafetería real de este tamaño, un solo servicio sería más simple.
+
+### Las fotos se guardan en la base de datos
+- **Por qué:** no hace falta contratar otro servicio y todo se respalda junto. La app las achica a 1024 px antes de subirlas y el servidor acepta hasta 2 MB.
+- **A cambio:** la base crece con cada foto. Con un catálogo grande convendría un almacenamiento de archivos.
+
+### Una demo que funciona sin servidor
+La versión de demostración responde las llamadas dentro del teléfono, con las mismas reglas de precio, stock y puntos.
+
+- **Por qué:** cualquiera puede probar la app en un minuto, sin instalar nada más ni depender de que un servidor esté encendido.
+- **A cambio:** cada regla nueva hay que agregarla también en la demo.
+
+## Lo que falta para usarla de verdad
+
+- Publicar el servidor con HTTPS. La versión final de la app ya rechaza conexiones sin cifrar.
+- Usar migraciones para la base. Hoy las tablas se actualizan solas al iniciar, cómodo para desarrollar pero arriesgado con datos reales.
+- Llevar el límite de intentos de inicio de sesión y el control del canje de puntos a la base. Hoy viven en la memoria del servicio, así que solo sirven con una copia de cada uno.
+- Integrar un medio de pago.
