@@ -28,6 +28,18 @@ android {
         jvmTarget = "11"
     }
 
+    testOptions {
+        // Robolectric necesita los recursos de la app para mostrar las pantallas en las pruebas
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Sin esto, JaCoCo no cuenta el código que se ejecuta con Robolectric
+            it.extensions.configure<JacocoTaskExtension> {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")
+            }
+        }
+    }
+
     buildFeatures {
         compose = true
     }
@@ -58,6 +70,7 @@ android {
         getByName("debug") {
             isMinifyEnabled = false
             isDebuggable = true
+            enableUnitTestCoverage = true
         }
         getByName("release") {
             isMinifyEnabled = true
@@ -97,6 +110,10 @@ dependencies {
 
     // Tests / tooling
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.mockwebserver)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

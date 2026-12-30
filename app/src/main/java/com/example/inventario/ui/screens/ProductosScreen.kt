@@ -1,6 +1,5 @@
 package com.example.inventario.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,19 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import android.graphics.BitmapFactory
-import android.net.Uri
-import com.example.inventario.R
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.CoffeeBackground
+import com.example.inventario.ui.components.ProductoImagen
 import com.example.inventario.ui.nav.Routes
 import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -209,7 +202,9 @@ fun ProductosScreen(navController: NavController) {
                             com.example.inventario.ui.CarritoManager.agregarProducto(
                                 producto.id,
                                 producto.nombre,
-                                producto.precio
+                                producto.precio,
+                                producto.categoria,
+                                producto.imagenUri
                             )
                             mostrarMensaje = true
                         }
@@ -241,50 +236,14 @@ fun ProductoItem(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Mostrar imagen desde URI si existe, sino usar imagen predeterminada
-            if (producto.imagenUri != null && producto.imagenUri.isNotBlank()) {
-                val context = LocalContext.current
-                val bmp = remember(producto.imagenUri) {
-                    try {
-                        context.contentResolver.openInputStream(Uri.parse(producto.imagenUri))?.use { input ->
-                            BitmapFactory.decodeStream(input)
-                        }
-                    } catch (e: Exception) {
-                        null
-                    }
-                }
-                if (bmp != null) {
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = producto.nombre,
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    // Si falla cargar la imagen, mostrar predeterminada
-                    Image(
-                        painter = painterResource(id = R.drawable.logo_koffelin),
-                        contentDescription = producto.nombre,
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-            } else {
-                Image(
-                    painter = painterResource(
-                        id = if (producto.nombre == "Cappuccino Code") R.drawable.capuccinocode else R.drawable.logo_koffelin
-                    ),
-                    contentDescription = producto.nombre,
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop
-                )
-            }
+            ProductoImagen(
+                nombre = producto.nombre,
+                categoria = producto.categoria,
+                imagenUri = producto.imagenUri,
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(RoundedCornerShape(8.dp))
+            )
             
             Spacer(modifier = Modifier.width(16.dp))
             

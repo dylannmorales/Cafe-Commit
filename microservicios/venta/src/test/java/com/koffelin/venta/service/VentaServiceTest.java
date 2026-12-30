@@ -1,0 +1,134 @@
+package com.koffelin.venta.service;
+
+import com.koffelin.venta.entity.DetalleVenta;
+import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.repository.VentaRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.context.annotation.Import;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Prueba el servicio con una base de datos real en memoria, para comprobar también lo que queda guardado. */
+@DataJpaTest
+@Import(VentaService.class)
+class VentaServiceTest {
+
+    @Autowired
+    private VentaService service;
+
+    @Autowired
+    private VentaRepository repository;
+
+    @Autowired
+    private TestEntityManager em;
+
+    private Venta registrar(Long idUsuario, DetalleVenta... detalles) {
+        Venta venta = new Venta();
+        venta.setIdUsuario(idUsuario);
+        venta.setDetalles(List.of(detalles));
+        Venta guardada = service.registrarVenta(venta);
+        // Vacía la memoria de JPA para que las consultas lean de la base.
+        em.flush();
+        em.clear();
+        return guardada;
+    }
+
+    @Test
+    @DisplayName("El total es la suma de cantidad por precio de cada detalle")
+    void calculaTotal() {
+        Long id = registrar(1L, new DetalleVenta(10L, 2, 2500.0), new DetalleVenta(11L, 3, 1000.0)).getId();
+
+        Venta venta = service.obtenerVentaPorId(id).orElseThrow();
+        assertThat(venta.getTotal()).isEqualTo(8000.0);
+        assertThat(venta.getEstado()).isEqualTo("PENDIENTE");
+        assertThat(venta.getFechaVenta()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Si la venta trae otro total, se reemplaza por el calculado")
+    void ignoraTotalRecibido() {
+        Venta venta = new Venta(1L, 1.0);
+        venta.setDetalles(List.of(new DetalleVenta(10L, 1, 2500.0)));
+
+        assertThat(service.registrarVenta(venta).getTotal()).isEqualTo(2500.0);
+    }
+
+    @Test
+    @DisplayName("Los detalles se guardan junto con la venta")
+    void guardaDetalles() {
+        Long id = registrar(1L, new DetalleVenta(10L, 2, 2500.0)).getId();
+
+        assertThat(service.obtenerVentaPorId(id).orElseThrow().getDetalles())
+                .singleElement()
+                .returns(10L, DetalleVenta::getIdProducto)
+                .returns(2, DetalleVenta::getCantidad)
+                .returns(5000.0, DetalleVenta::getSubtotal);
+    }
+
+    @Test
+    @DisplayName("El historial de un usuario no incluye compras de otros")
+    void ventasPorUsuario() {
+        registrar(1L, new DetalleVenta(10L, 1, 1000.0));
+        registrar(2L, new DetalleVenta(10L, 1, 2000.0));
+
+        assertThat(service.obtenerVentasPorUsuario(2L))
+                .singleElement()
+                .returns(2000.0, Venta::getTotal);
+        assertThat(service.obtenerTodasVentas()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Cambiar el estado queda guardado y se puede filtrar por él")
+    void cambiaEstado() {
+        Long id = registrar(1L, new DetalleVenta(10L, 1, 1000.0)).getId();
+        registrar(1L, new DetalleVenta(10L, 1, 1000.0));
+
+        service.actualizarEstadoVenta(id, "COMPLETADA");
+
+        assertThat(service.obtenerVentasPorEstado("COMPLETADA")).extracting(Venta::getId).containsExactly(id);
+        assertThat(service.obtenerVentasPorEstado("PENDIENTE")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Cambiar el estado de una venta que no existe falla")
+    void estadoDeVentaInexistente() {
+        assertThatThrownBy(() -> service.actualizarEstadoVenta(999L, "COMPLETADA"))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("Venta no encontrada");
+    }
+
+    @Test
+    @DisplayName("Eliminar una venta borra también sus detalles")
+    void eliminaConDetalles() {
+        Long id = registrar(1L, new DetalleVenta(10L, 1, 1000.0)).getId();
+
+        service.eliminarVenta(id);
+        em.flush();
+
+        assertThat(repository.findById(id)).isEmpty();
+        Long detalles = em.getEntityManager()
+                .createQuery("select count(d) from DetalleVenta d", Long.class).getSingleResult();
+        assertThat(detalles).isZero();
+    }
+
+    @Test
+    @DisplayName("El subtotal se recalcula al cambiar la cantidad o el precio")
+    void recalculaSubtotal() {
+        DetalleVenta detalle = new DetalleVenta();
+        detalle.setCantidad(2);
+        assertThat(detalle.getSubtotal()).isNull();
+
+        detalle.setPrecioUnitario(1500.0);
+        assertThat(detalle.getSubtotal()).isEqualTo(3000.0);
+
+        detalle.setCantidad(3);
+        assertThat(detalle.getSubtotal()).isEqualTo(4500.0);
+    }
+}
