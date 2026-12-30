@@ -2,16 +2,16 @@
 
 | Parte | Pruebas | Líneas cubiertas | Ramas cubiertas |
 |---|---|---|---|
-| Servicio de usuarios | 17 | 79,7 % | 70,6 % |
+| Servicio de usuarios | 23 | 85,8 % | 73,1 % |
 | Servicio de productos | 21 | 62,0 % | 52,2 % |
 | Servicio de ventas | 30 | 78,7 % | 75,0 % |
-| App Android | 39 | 45,6 % | 27,6 % |
+| App Android | 42 | 45,4 % | 27,6 % |
 
 Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las pruebas; las ramas, qué caminos de cada decisión se recorrieron.
 
 ## Qué se comprueba
 
-- **Usuarios:** registro, inicio de sesión, contraseñas cifradas, sesiones vencidas y roles.
+- **Usuarios:** registro, inicio de sesión, contraseñas cifradas, sesiones vencidas, roles y la recuperación de contraseña: código de un solo uso, vencimiento y límite de intentos.
 - **Productos:** sumar y descontar stock, permisos de administrador, búsquedas y filtros, y las respuestas de la API, incluidos los errores.
 - **Ventas:** el total calculado con opciones, envío y puntos; que cada persona vea solo sus pedidos; que solo un administrador cambie el estado, y el rechazo de compras incompletas o sin stock.
 - **App:** el carrito con sus opciones, el costo de envío y los puntos, el horario del local, las tarjetas de pedido, la sesión, la base de datos local, los formularios de login y registro, el JSON que se intercambia con los servicios, y la demo completa, incluido que los datos se conserven al cerrarla.
@@ -32,4 +32,4 @@ bash gradlew testDebugUnitTest createDebugUnitTestCoverageReport
 # Reporte: app/build/reports/coverage/test/debug/index.html
 ```
 
-Productos y ventas usan una base H2 en memoria. Las pruebas de usuarios simulan la base. La app usa Robolectric, que ejecuta código de Android en el computador.
+Productos y ventas usan una base H2 en memoria. Las pruebas de usuarios simulan la base, salvo la recuperación de contraseña, que usa H2 y simula solo el correo. La app usa Robolectric, que ejecuta código de Android en el computador.

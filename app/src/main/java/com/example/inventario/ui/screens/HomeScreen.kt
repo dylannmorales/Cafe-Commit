@@ -37,6 +37,7 @@ import com.example.inventario.utils.SessionManager
 import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.LogoAnimado
+import com.example.inventario.ui.components.Seccion
 import com.example.inventario.ui.nav.Routes
 
 private val DESTACADOS = setOf("Latte helado", "Cheesecake", "Chai latte", "Tostada con palta")
@@ -49,7 +50,10 @@ fun InicioScreen(navController: NavController) {
     val pedidosVm: PedidosViewModel = viewModel()
     val productoVm: ProductoViewModel = viewModel()
     val productos by productoVm.productos.collectAsState(initial = emptyList())
-    LaunchedEffect(Unit) { pedidosVm.cargarPuntos() }
+    LaunchedEffect(Unit) {
+        pedidosVm.cargarPuntos()
+        if (!pedidosVm.esAdmin) pedidosVm.cargarPedidos()
+    }
 
     Scaffold(
         topBar = { BarraSuperior("Café Commit") },
@@ -78,25 +82,29 @@ fun InicioScreen(navController: NavController) {
 
             sesion.getUserName()?.let { Text("Hola, ${it.substringBefore(' ')}", fontSize = 22.sp, fontWeight = FontWeight.Bold) }
 
-            // Banner
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(colorResource(R.color.marca), RoundedCornerShape(16.dp))
                     .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                LogoAnimado(size = 110)
+                LogoAnimado(size = 72)
                 Text(
                     "¡Donde el código se compila con café!",
-                    fontSize = 16.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
                     color = colorResource(R.color.logo_fondo)
                 )
             }
 
+            pedidosVm.pedidos?.firstOrNull()?.takeIf { !pedidosVm.esAdmin }?.let { ultimo ->
+                Seccion("Tu último pedido") {
+                    Text(ultimo.detalles.orEmpty().joinToString(", ") { "${it.nombreProducto} x${it.cantidad}" }, fontSize = 16.sp)
+                    BotonPedirDeNuevo(ultimo, pedidosVm, navController)
+                }
+            }
             pedidosVm.puntos?.let { TarjetaPuntos(it) }
 
             Titulo("Categorías")
@@ -157,7 +165,7 @@ private fun TarjetaFoto(nombre: String, @DrawableRes imagen: Int, modifier: Modi
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f), Color.Black.copy(alpha = 0.8f))))
                     .padding(top = 24.dp, bottom = 8.dp)
             )
         }

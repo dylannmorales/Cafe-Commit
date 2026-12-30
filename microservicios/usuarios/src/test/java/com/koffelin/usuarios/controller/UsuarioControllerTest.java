@@ -1,6 +1,7 @@
 package com.koffelin.usuarios.controller;
 
 import com.koffelin.usuarios.entity.Usuario;
+import com.koffelin.usuarios.service.RecuperacionService;
 import com.koffelin.usuarios.service.SesionService;
 import com.koffelin.usuarios.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,9 @@ class UsuarioControllerTest {
     
     @MockBean
     private SesionService sesiones;
+    
+    @MockBean
+    private RecuperacionService recuperacion;
     
     @Test
     void registroNoDevuelveLaPassword() throws Exception {

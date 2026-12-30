@@ -104,3 +104,9 @@ data class VentaResponse(
 data class ErrorResponse(
     val mensaje: String
 )
+
+data class RecuperarRequest(val email: String)
+
+data class RestablecerRequest(val email: String, val codigo: String, val password: String)
+
+data class MensajeResponse(val mensaje: String)

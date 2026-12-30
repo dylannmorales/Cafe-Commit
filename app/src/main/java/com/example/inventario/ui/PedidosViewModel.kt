@@ -27,7 +27,8 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
     private val sesion = SessionManager.getInstance(app)
     private val productoDao = AppDatabase.getInstance(app).productoDao()
 
-    val esAdmin = sesion.esAdmin()
+    val esAdmin get() = sesion.esAdmin()
+    val conSesion get() = sesion.isLoggedIn()
 
     /** Nulo mientras no se cargan por primera vez. */
     var pedidos by mutableStateOf<List<VentaResponse>?>(null)
@@ -40,12 +41,17 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     suspend fun cargarPedidos() {
+        if (!conSesion) {
+            pedidos = null
+            return
+        }
         pedir("Error al cargar los pedidos") { if (esAdmin) api.getTodas() else api.getVentas() }
             ?.let { lista -> pedidos = lista.sortedByDescending { it.id } }
     }
 
     fun cargarPuntos() {
-        if (sesion.isLoggedIn()) viewModelScope.launch {
+        if (!conSesion) puntos = null
+        else viewModelScope.launch {
             // Los puntos son un complemento: si no cargan, no se muestran
             puntos = try {
                 api.getPuntos().body()?.disponibles
@@ -112,6 +118,8 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun <T> pedir(porDefecto: String, llamada: suspend () -> Response<T>): T? = try {
         val respuesta = llamada()
+        // Sesión vencida o cerrada al cambiar la contraseña: el carrito se conserva
+        if (respuesta.code() == 401) sesion.logout()
         error = if (respuesta.isSuccessful) null else respuesta.mensajeDeError(porDefecto)
         respuesta.takeIf { it.isSuccessful }?.body()
     } catch (e: CancellationException) {

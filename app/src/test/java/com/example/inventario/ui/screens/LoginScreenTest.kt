@@ -51,4 +51,16 @@ class LoginScreenTest {
         compose.onNodeWithText("El correo es requerido").assertDoesNotExist()
         seVe("La contraseña es requerida")
     }
+
+    @Test
+    fun `la contrasena se puede mostrar y volver a ocultar`() {
+        compose.onNodeWithText("Contraseña").performTextInput("cafe123")
+        compose.onNodeWithText("cafe123").assertDoesNotExist()
+
+        compose.onNodeWithText("Mostrar").performClick()
+        seVe("cafe123")
+
+        compose.onNodeWithText("Ocultar").performClick()
+        compose.onNodeWithText("cafe123").assertDoesNotExist()
+    }
 }

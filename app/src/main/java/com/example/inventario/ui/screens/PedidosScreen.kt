@@ -30,9 +30,21 @@ import java.util.Locale
 private const val ACTUALIZAR_CADA_MS = 5000L
 
 @Composable
+fun BotonPedirDeNuevo(pedido: VentaResponse, vm: PedidosViewModel, navController: NavController) {
+    val context = LocalContext.current
+    BotonSecundario("Pedir de nuevo", onClick = {
+        vm.repetir(pedido) { faltantes ->
+            if (faltantes.isNotEmpty()) {
+                Toast.makeText(context, "No disponible: " + faltantes.joinToString(", "), Toast.LENGTH_LONG).show()
+            }
+            if (faltantes.size < pedido.detalles.orEmpty().size) navController.irAPestana(Routes.CARRITO)
+        }
+    })
+}
+
+@Composable
 fun PedidosScreen(navController: NavController) {
     val vm: PedidosViewModel = viewModel()
-    val context = LocalContext.current
     val pedidos = vm.pedidos
 
     // Mientras la pantalla está abierta, el estado de los pedidos se actualiza solo
@@ -53,7 +65,8 @@ fun PedidosScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             vm.error?.let { item { MensajeError(it) } }
-            if (pedidos == null && vm.error == null) {
+            if (!vm.conSesion) item { InvitacionACuenta("Inicia sesión para ver tus pedidos y seguir su estado.", navController) }
+            if (vm.conSesion && pedidos == null && vm.error == null) {
                 item {
                     Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
@@ -81,16 +94,7 @@ fun PedidosScreen(navController: NavController) {
                             onClick = { vm.avanzar(pedido, siguiente) }
                         )
                     } else if (!vm.esAdmin) {
-                        BotonSecundario("Pedir de nuevo", onClick = {
-                            vm.repetir(pedido) { faltantes ->
-                                if (faltantes.isNotEmpty()) {
-                                    Toast.makeText(
-                                        context, "No disponible: " + faltantes.joinToString(", "), Toast.LENGTH_LONG
-                                    ).show()
-                                }
-                                if (faltantes.size < pedido.detalles.orEmpty().size) navController.irAPestana(Routes.CARRITO)
-                            }
-                        })
+                        BotonPedirDeNuevo(pedido, vm, navController)
                     }
                 }
             }

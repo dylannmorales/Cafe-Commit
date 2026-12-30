@@ -2,16 +2,20 @@ package com.example.inventario.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -109,7 +113,7 @@ fun FilaPrecio(texto: String, valor: String, destacada: Boolean = false) {
 @Composable
 fun CantidadSelector(cantidad: Int, onCambiar: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { if (cantidad > 1) onCambiar(cantidad - 1) }, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = { if (cantidad > 1) onCambiar(cantidad - 1) }) {
             Icon(painterResource(R.drawable.ic_menos), contentDescription = "Disminuir")
         }
         Text(
@@ -119,7 +123,7 @@ fun CantidadSelector(cantidad: Int, onCambiar: (Int) -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(min = 24.dp)
         )
-        IconButton(onClick = { onCambiar(cantidad + 1) }, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = { onCambiar(cantidad + 1) }) {
             Icon(Icons.Default.Add, contentDescription = "Aumentar")
         }
     }
@@ -135,6 +139,38 @@ fun ChipOpcion(texto: String, elegido: Boolean, onClick: () -> Unit) {
             selectedContainerColor = MaterialTheme.colorScheme.primary,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimary
         )
+    )
+}
+
+/** Contraseña que se puede mostrar: así no hace falta escribirla dos veces. */
+@Composable
+fun CampoClave(
+    valor: String,
+    onCambiar: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    etiqueta: String = "Contraseña",
+    ayuda: String? = null,
+    error: String? = null,
+    enabled: Boolean = true
+) {
+    var visible by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onCambiar,
+        label = { Text(etiqueta) },
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        singleLine = true,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        enabled = enabled,
+        isError = error != null,
+        supportingText = (error ?: ayuda)?.let { { Text(it) } },
+        trailingIcon = {
+            TextButton(onClick = { visible = !visible }) {
+                Text(if (visible) "Ocultar" else "Mostrar", fontWeight = FontWeight.Bold)
+            }
+        }
     )
 }
 

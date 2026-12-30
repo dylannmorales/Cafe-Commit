@@ -1,0 +1,163 @@
+package com.example.inventario.ui.screens
+
+import android.util.Patterns
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.example.inventario.network.RetrofitClient
+import com.example.inventario.network.mensajeDeAcceso
+import com.example.inventario.network.mensajeDeConexion
+import com.example.inventario.network.models.MensajeResponse
+import com.example.inventario.network.models.RecuperarRequest
+import com.example.inventario.network.models.RestablecerRequest
+import com.example.inventario.ui.components.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import retrofit2.Response
+
+private enum class Paso { CORREO, CODIGO, LISTO }
+
+private const val ESPERA_REENVIO = 60
+
+/** Recuperar la contraseña: pedir un código al correo y, con él, crear una nueva. */
+@Composable
+fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
+    var paso by rememberSaveable { mutableStateOf(Paso.CORREO) }
+    var email by rememberSaveable { mutableStateOf(emailInicial) }
+    var codigo by rememberSaveable { mutableStateOf("") }
+    var clave by remember { mutableStateOf("") }
+    var aviso by rememberSaveable { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var cargando by remember { mutableStateOf(false) }
+    var espera by rememberSaveable { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val api = RetrofitClient.usuarioApiService
+
+    LaunchedEffect(espera) {
+        if (espera > 0) {
+            delay(1000)
+            espera--
+        }
+    }
+
+    fun enviar(alTerminar: (String) -> Unit, llamada: suspend () -> Response<MensajeResponse>) {
+        error = null
+        cargando = true
+        scope.launch {
+            try {
+                val respuesta = llamada()
+                val cuerpo = respuesta.body()
+                if (respuesta.isSuccessful && cuerpo != null) alTerminar(cuerpo.mensaje)
+                else error = respuesta.mensajeDeAcceso("No pudimos completar el cambio. Intenta de nuevo.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.mensajeDeConexion()
+            } finally {
+                cargando = false
+            }
+        }
+    }
+
+    fun pedirCodigo() {
+        if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+            error = "Escribe un correo válido, como nombre@correo.cl"
+            return
+        }
+        enviar({ aviso = it; codigo = ""; espera = ESPERA_REENVIO; paso = Paso.CODIGO }) {
+            api.pedirCodigo(RecuperarRequest(email.trim()))
+        }
+    }
+
+    fun cambiarClave() {
+        error = when {
+            codigo.length != 6 -> "El código tiene 6 dígitos"
+            clave.isBlank() || clave.length !in 6..50 -> "La contraseña debe tener entre 6 y 50 caracteres"
+            else -> null
+        }
+        if (error == null) enviar({ paso = Paso.LISTO }) {
+            api.restablecer(RestablecerRequest(email.trim(), codigo, clave))
+        }
+    }
+
+    Scaffold(
+        topBar = { BarraSuperior("Recuperar contraseña", onVolver = { navController.popBackStack() }) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            when (paso) {
+                Paso.CORREO -> {
+                    Explicacion("¿Olvidaste tu contraseña?", "Escribe el correo de tu cuenta y te enviaremos un código para crear una nueva.")
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it; error = null },
+                        label = { Text("Correo") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        enabled = !cargando
+                    )
+                    error?.let { MensajeError(it) }
+                    BotonPrincipal("Enviar código", onClick = ::pedirCodigo, cargando = cargando)
+                }
+                Paso.CODIGO -> {
+                    Explicacion("Crea una contraseña nueva", aviso)
+                    OutlinedTextField(
+                        value = codigo,
+                        onValueChange = { texto -> codigo = texto.filter(Char::isDigit).take(6); error = null },
+                        label = { Text("Código de 6 dígitos") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        enabled = !cargando
+                    )
+                    CampoClave(
+                        valor = clave,
+                        onCambiar = { clave = it; error = null },
+                        etiqueta = "Contraseña nueva",
+                        ayuda = "Al menos 6 caracteres",
+                        enabled = !cargando
+                    )
+                    error?.let { MensajeError(it) }
+                    BotonPrincipal("Cambiar contraseña", onClick = ::cambiarClave, cargando = cargando)
+                    TextButton(onClick = ::pedirCodigo, enabled = !cargando && espera == 0) {
+                        Text(if (espera > 0) "Pedir otro código en $espera s" else "Pedir otro código")
+                    }
+                    TextButton(onClick = { paso = Paso.CORREO; error = null }, enabled = !cargando) {
+                        Text("Usar otro correo")
+                    }
+                }
+                Paso.LISTO -> {
+                    Explicacion("Tu contraseña cambió", "Cerramos las sesiones que tenías abiertas. Ingresa con tu contraseña nueva.")
+                    BotonPrincipal("Iniciar sesión", onClick = { navController.popBackStack() })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Explicacion(titulo: String, texto: String) {
+    Text(titulo, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    Text(texto, fontSize = 16.sp, lineHeight = 24.sp)
+}

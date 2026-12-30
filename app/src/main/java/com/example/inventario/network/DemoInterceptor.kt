@@ -1,18 +1,6 @@
 package com.example.inventario.network
 
-import com.example.inventario.network.models.CambioEstadoRequest
-import com.example.inventario.network.models.DetalleVentaResponse
-import com.example.inventario.network.models.EntregaRequest
-import com.example.inventario.network.models.ErrorResponse
-import com.example.inventario.network.models.LoginRequest
-import com.example.inventario.network.models.LoginResponse
-import com.example.inventario.network.models.ProductoRequest
-import com.example.inventario.network.models.ProductoResponse
-import com.example.inventario.network.models.PuntosResponse
-import com.example.inventario.network.models.RegistroRequest
-import com.example.inventario.network.models.UsuarioResponse
-import com.example.inventario.network.models.VentaRequest
-import com.example.inventario.network.models.VentaResponse
+import com.example.inventario.network.models.*
 import com.example.inventario.ui.Cobro
 import com.example.inventario.ui.EstadoPedido
 import com.example.inventario.ui.Opcion
@@ -27,6 +15,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import java.io.File
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -60,7 +49,11 @@ class DemoInterceptor : Interceptor {
         val ventas: List<VentaResponse> = emptyList()
     )
 
+    private data class Codigo(val email: String, val valor: String, val creado: Long, val intentos: Int = 0)
+
     private val gson = Gson()
+
+    private var codigo: Codigo? = null
 
     private var datos: Datos? = null
 
@@ -116,6 +109,8 @@ class DemoInterceptor : Interceptor {
         when (accion) {
             "POST /api/usuarios/registro" -> return registrar(request.leer(), d)
             "POST /api/usuarios/login" -> return iniciarSesion(request.leer(), d)
+            "POST /api/usuarios/recuperar" -> return pedirCodigo(request.leer(), d)
+            "POST /api/usuarios/restablecer" -> return restablecer(request.leer(), d)
             "GET /api/productos" -> return 200 to d.productos
             "GET /api/productos/{id}" -> return d.productos.find { it.id == id }?.let { 200 to it } ?: (404 to null)
         }
@@ -160,10 +155,36 @@ class DemoInterceptor : Interceptor {
 
     private fun iniciarSesion(solicitud: LoginRequest, d: Datos): Pair<Int, Any?> {
         val cuenta = d.cuentas.find { it.usuario.email.equals(solicitud.email, ignoreCase = true) }
-        if (cuenta == null || cuenta.clave != cifrar(solicitud)) {
+        // Los botones "Probar como..." siguen funcionando aunque se cambie la contraseña de esa cuenta
+        val esDePrueba = solicitud == CLIENTE || solicitud == ADMIN
+        if (cuenta == null || (!esDePrueba && cuenta.clave != cifrar(solicitud))) {
             return 401 to ErrorResponse("Correo o contraseña incorrectos")
         }
         return 200 to LoginResponse("Login exitoso", cuenta.usuario, token = "demo-${cuenta.usuario.id}")
+    }
+
+    /** La demo no envía correos: muestra el código en la pantalla. */
+    private fun pedirCodigo(solicitud: RecuperarRequest, d: Datos): Pair<Int, Any?> {
+        val cuenta = d.cuentas.find { it.usuario.email.equals(solicitud.email, ignoreCase = true) }
+            ?: return 200 to MensajeResponse("Si ese correo tiene una cuenta, te enviamos un código de 6 dígitos.")
+        val nuevo = Codigo(cuenta.usuario.email, "%06d".format(SecureRandom().nextInt(1_000_000)), System.currentTimeMillis())
+        codigo = nuevo
+        return 200 to MensajeResponse("Esta demo no envía correos. Tu código es ${nuevo.valor}")
+    }
+
+    private fun restablecer(solicitud: RestablecerRequest, d: Datos): Pair<Int, Any?> {
+        val vigente = codigo?.takeIf {
+            it.email.equals(solicitud.email, ignoreCase = true) && it.intentos < 5 &&
+                System.currentTimeMillis() - it.creado < 15 * 60_000
+        }
+        if (vigente == null || vigente.valor != solicitud.codigo) {
+            codigo = vigente?.copy(intentos = vigente.intentos + 1)
+            return 400 to ErrorResponse("El código no es correcto o ya venció")
+        }
+        codigo = null
+        val clave = cifrar(LoginRequest(vigente.email, solicitud.password))
+        guardar(d.copy(cuentas = d.cuentas.map { if (it.usuario.email == vigente.email) it.copy(clave = clave) else it }))
+        return 200 to MensajeResponse("Tu contraseña cambió")
     }
 
     /** Suficiente para una demo local; el servidor real usa BCrypt. */

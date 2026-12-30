@@ -81,4 +81,17 @@ class DemoInterceptorTest {
         ventas.cambiarEstado(pedido.id, CambioEstadoRequest("ENTREGADO"))
         assertEquals("ENTREGADO", ventas.getTodas().body()!!.single().estado)
     }
+
+    @Test
+    fun `el codigo cambia la contrasena una sola vez`() = runBlocking {
+        usuarios.registrarUsuario(RegistroRequest("ana@example.com", "Ana", "antigua"))
+        val codigo = usuarios.pedirCodigo(RecuperarRequest("ana@example.com")).body()!!.mensaje.takeLast(6)
+
+        assertEquals(400, usuarios.restablecer(RestablecerRequest("ana@example.com", "x", "nueva123")).code())
+        assertEquals(200, usuarios.restablecer(RestablecerRequest("ana@example.com", codigo, "nueva123")).code())
+        assertEquals(400, usuarios.restablecer(RestablecerRequest("ana@example.com", codigo, "otra1234")).code())
+
+        assertEquals(401, usuarios.login(LoginRequest("ana@example.com", "antigua")).code())
+        assertEquals(200, usuarios.login(LoginRequest("ana@example.com", "nueva123")).code())
+    }
 }

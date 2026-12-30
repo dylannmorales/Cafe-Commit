@@ -225,7 +225,7 @@ fun ProductoItem(
                         modifier = Modifier.weight(1f)
                     )
                     if (esAdmin) {
-                        IconButton(onClick = { productoVm.eliminar(producto.id) }, modifier = Modifier.size(40.dp)) {
+                        IconButton(onClick = { productoVm.eliminar(producto.id) }) {
                             Icon(
                                 Icons.Default.Delete,
                                 contentDescription = "Eliminar ${producto.nombre}",

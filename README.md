@@ -5,6 +5,8 @@ Aplicación móvil desarrollada en Android Studio utilizando Jetpack Compose par
 
 ## 🎯 Qué se puede hacer
 **Como cliente**
+- Ver el menú y armar el carrito sin tener cuenta.
+- Recuperar la contraseña con un código que llega por correo.
 - Buscar y filtrar un menú de 20 productos, y guardar favoritos.
 - Personalizar las bebidas: tamaño, tipo de leche y extras, con el precio actualizado al momento.
 - Elegir retiro en el local, con la hora, o envío a domicilio.
@@ -91,6 +93,14 @@ export ADMIN_EMAIL=tu@correo.cl
 mvn spring-boot:run
 ```
 Luego vuelve a iniciar sesión en la app.
+
+**Enviar los códigos para recuperar la contraseña.** Define estas variables antes de iniciar Usuarios. Con Gmail, `MAIL_PASSWORD` es una [contraseña de aplicación](https://support.google.com/accounts/answer/185833?hl=es), no la de tu cuenta:
+```bash
+MAIL_HOST=smtp.gmail.com
+MAIL_USERNAME=tu@gmail.com
+MAIL_PASSWORD=la-contraseña-de-aplicación
+```
+Sin `MAIL_HOST` no se envía ningún correo y el código aparece en la consola del servicio. Eso sirve solo para probar en tu computador.
 
 **Si publicas los servicios** o los ejecutas en computadores distintos, define la misma `CLAVE_INTERNA` en Productos y Ventas: una clave larga y aleatoria que no se guarda en el repositorio.
 
