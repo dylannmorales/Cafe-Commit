@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,12 +13,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.inventario.R
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.components.formatPrecio
+import com.example.inventario.ui.components.coloresTarjeta
+import com.example.inventario.ui.components.BotonPrincipal
+import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.BottomNavigationBar
-import com.example.inventario.ui.components.CoffeeBackground
 import com.example.inventario.ui.components.ProductoImagen
 import com.example.inventario.ui.CarritoItem
 import com.example.inventario.network.RetrofitClient
@@ -52,29 +58,13 @@ fun CarritoScreen(navController: NavController) {
     
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        "Carrito",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = Color.White
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = Color.White
-                )
-            )
+            BarraSuperior("Carrito")
         },
         bottomBar = {
             BottomNavigationBar(navController)
         }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            // Fondo minimalista
-            CoffeeBackground()
-            
             // Contenido
             Column(
                 modifier = Modifier
@@ -129,6 +119,7 @@ fun CarritoScreen(navController: NavController) {
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
+                        modifier = Modifier.padding(horizontal = 48.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
@@ -138,18 +129,14 @@ fun CarritoScreen(navController: NavController) {
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            "Agrega productos desde la pantalla de Productos",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        BotonPrincipal("Ver productos", onClick = { navController.navigate(Routes.PRODUCTOS) })
                     }
                 }
             } else {
                 LazyColumn(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(16.dp),
+                        .weight(1f),
+                    contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(
@@ -175,15 +162,14 @@ fun CarritoScreen(navController: NavController) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    colors = coloresTarjeta()
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            "Subtotal / Envío / Total",
+                            "Resumen",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -194,7 +180,7 @@ fun CarritoScreen(navController: NavController) {
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Subtotal:", color = MaterialTheme.colorScheme.onSurface)
-                            Text("$${subtotal.toInt()}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+                            Text(formatPrecio(subtotal), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
                         }
                         
                         Row(
@@ -203,13 +189,13 @@ fun CarritoScreen(navController: NavController) {
                         ) {
                             Text("Envío:", color = MaterialTheme.colorScheme.onSurface)
                             Text(
-                                if (envio > 0) "$${envio.toInt()}" else "Gratis",
+                                if (envio > 0) formatPrecio(envio) else "Gratis",
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Medium
                             )
                         }
                         
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                         
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -222,7 +208,7 @@ fun CarritoScreen(navController: NavController) {
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                "$${total.toInt()}",
+                                formatPrecio(total),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp,
                                 color = MaterialTheme.colorScheme.primary
@@ -232,19 +218,19 @@ fun CarritoScreen(navController: NavController) {
                 }
                 
                 // Botón de pago
-                Button(
+                BotonPrincipal(
                     onClick = { 
                         errorMessage = null
                         showSuccessMessage = false
                         
                         if (sessionManager.getUserId() == null) {
                             errorMessage = "Debes iniciar sesión para realizar una compra"
-                            return@Button
+                            return@BotonPrincipal
                         }
                         
                         if (carritoItems.isEmpty()) {
                             errorMessage = "El carrito está vacío"
-                            return@Button
+                            return@BotonPrincipal
                         }
                         
                         isLoading = true
@@ -318,31 +304,13 @@ fun CarritoScreen(navController: NavController) {
                             }
                         }
                     },
+                    texto = "Pagar",
+                    enabled = !showSuccessMessage,
+                    cargando = isLoading,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF2D1B1A),
-                        contentColor = Color.White
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    enabled = !isLoading && !showSuccessMessage
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = Color.White
-                        )
-                    } else {
-                        Text(
-                            "Pagar",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-                }
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 16.dp)
+                )
             }
             }
         }
@@ -357,8 +325,7 @@ fun CarritoItemCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        colors = coloresTarjeta()
     ) {
         Row(
             modifier = Modifier
@@ -389,7 +356,7 @@ fun CarritoItemCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "$${item.precio.toInt()}",
+                    text = formatPrecio(item.precio),
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -398,7 +365,7 @@ fun CarritoItemCard(
             // Controles de cantidad
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.Center
             ) {
                 IconButton(
                     onClick = { 
@@ -406,10 +373,10 @@ fun CarritoItemCard(
                             onQuantityChange(item.cantidad - 1)
                         }
                     },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
-                        Icons.Default.KeyboardArrowDown,
+                        painterResource(R.drawable.ic_menos),
                         contentDescription = "Disminuir",
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -419,13 +386,14 @@ fun CarritoItemCard(
                     text = item.cantidad.toString(),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.width(24.dp),
+                    modifier = Modifier.widthIn(min = 24.dp),
+                    textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 
                 IconButton(
                     onClick = { onQuantityChange(item.cantidad + 1) },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
                         Icons.Default.Add,
@@ -435,12 +403,10 @@ fun CarritoItemCard(
                 }
             }
             
-            Spacer(modifier = Modifier.width(8.dp))
-            
             // Botón eliminar
             IconButton(
                 onClick = onRemove,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(40.dp)
             ) {
                 Icon(
                     Icons.Default.Delete,

@@ -32,9 +32,9 @@ class VentaCardTest {
         }
 
         listOf(
-            "Venta #20", "15/01/2026 10:30", "\$10000", "\$2000",
-            "Producto #10 x2", "\$5000", // sin subtotal del servidor: se calcula
-            "Té Compiler x3", "\$3000"
+            "Pedido #20", "15/01/2026 10:30", "\$10.000", "\$2.000",
+            "Producto #10 x2", "\$5.000", // sin subtotal del servidor: se calcula
+            "Té Compiler x3", "\$3.000"
         ).forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 

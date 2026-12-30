@@ -35,8 +35,8 @@ class CarritoScreenTest {
 
     @Test
     fun `aumentar la cantidad actualiza el resumen y el envio pasa a gratis`() {
-        compose.onNodeWithText("\$2000").assertIsDisplayed()
-        compose.onNodeWithText("\$8000").assertIsDisplayed()
+        compose.onNodeWithText("\$2.000").assertIsDisplayed()
+        compose.onNodeWithText("\$8.000").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Aumentar").performClick()
 
