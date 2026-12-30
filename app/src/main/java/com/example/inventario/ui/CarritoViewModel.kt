@@ -9,7 +9,9 @@ data class CarritoItem(
     val id: Int,
     val nombre: String,
     val precio: Double,
-    var cantidad: Int
+    var cantidad: Int,
+    val categoria: String? = null,
+    val imagenUri: String? = null
 )
 
 // Objeto singleton para compartir el carrito entre pantallas
@@ -21,7 +23,13 @@ object CarritoManager {
         get() = _carritoItems.value
         set(value) { _carritoItems.value = value }
     
-    fun agregarProducto(id: Int, nombre: String, precio: Double) {
+    fun agregarProducto(
+        id: Int,
+        nombre: String,
+        precio: Double,
+        categoria: String? = null,
+        imagenUri: String? = null
+    ) {
         val itemExistente = carritoItemsValue.find { it.id == id }
         
         if (itemExistente != null) {
@@ -32,7 +40,7 @@ object CarritoManager {
             }
         } else {
             // Si no existe, agregar nuevo
-            carritoItemsValue = carritoItemsValue + CarritoItem(id, nombre, precio, 1)
+            carritoItemsValue = carritoItemsValue + CarritoItem(id, nombre, precio, 1, categoria, imagenUri)
         }
     }
     
