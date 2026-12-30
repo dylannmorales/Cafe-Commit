@@ -1,6 +1,7 @@
 package com.koffelin.usuarios.controller;
 
 import com.koffelin.usuarios.entity.Usuario;
+import com.koffelin.usuarios.service.EliminacionService;
 import com.koffelin.usuarios.service.LimiteIntentos;
 import com.koffelin.usuarios.service.RecuperacionService;
 import com.koffelin.usuarios.service.SesionService;
@@ -38,6 +39,9 @@ class UsuarioControllerTest {
     
     @MockBean
     private SesionService sesiones;
+    
+    @MockBean
+    private EliminacionService eliminacion;
     
     @MockBean
     private RecuperacionService recuperacion;

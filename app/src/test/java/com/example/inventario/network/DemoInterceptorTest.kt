@@ -126,4 +126,33 @@ class DemoInterceptorTest {
         assertEquals(401, usuarios.login(LoginRequest("ana@example.com", "antigua")).code())
         assertEquals(200, usuarios.login(LoginRequest("ana@example.com", "nueva123")).code())
     }
+
+    @Test
+    fun `eliminar la cuenta pide la contrasena, espera los pedidos en curso y borra los datos`() = runBlocking {
+        val ana = LoginRequest("ana@example.com", "latte456")
+        usuarios.registrarUsuario(RegistroRequest(ana.email, "Ana", ana.password))
+        entrar(ana)
+        val pedido = comprar(1).body()!!
+
+        assertEquals(403, usuarios.eliminarCuenta(EliminarCuentaRequest("otra")).code())
+        assertEquals(409, usuarios.eliminarCuenta(EliminarCuentaRequest(ana.password)).code())
+        ventas.cancelar(pedido.id)
+        assertEquals(204, usuarios.eliminarCuenta(EliminarCuentaRequest(ana.password)).code())
+
+        assertEquals(401, ventas.getVentas().code())
+        assertEquals(401, usuarios.login(ana).code())
+        entrar(DemoInterceptor.ADMIN)
+        assertEquals(listOf(0L), ventas.getTodas().body()!!.map { it.idUsuario })
+        assertEquals(409, usuarios.eliminarCuenta(EliminarCuentaRequest(DemoInterceptor.ADMIN.password)).code())
+    }
+
+    @Test
+    fun `al eliminar la cuenta de prueba se puede volver a probar como cliente`() = runBlocking {
+        entrar(DemoInterceptor.CLIENTE)
+        ventas.cancelar(comprar(1).body()!!.id)
+        assertEquals(204, usuarios.eliminarCuenta(EliminarCuentaRequest(DemoInterceptor.CLIENTE.password)).code())
+
+        entrar(DemoInterceptor.CLIENTE)
+        assertTrue(ventas.getVentas().body()!!.isEmpty())
+    }
 }

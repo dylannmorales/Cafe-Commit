@@ -13,6 +13,11 @@ class Favoritos(context: Context) {
     var ids by mutableStateOf(prefs.getStringSet(clave, emptySet()).orEmpty().mapNotNull { it.toIntOrNull() }.toSet())
         private set
 
+    fun borrar() {
+        ids = emptySet()
+        prefs.edit().remove(clave).apply()
+    }
+
     fun alternar(id: Int) {
         ids = if (id in ids) ids - id else ids + id
         prefs.edit().putStringSet(clave, ids.map { it.toString() }.toSet()).apply()
