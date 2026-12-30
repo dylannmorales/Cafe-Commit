@@ -59,4 +59,14 @@ class ProductoRepositoryTest {
         assertThat(repository.descontarStock(id, 1)).isZero();
         assertThat(repository.findById(id).orElseThrow().getStock()).isZero();
     }
+
+    @Test
+    @DisplayName("Devolver stock suma lo descontado")
+    void sumarStock() {
+        Long id = repository.findByIdCategoria(2).get(0).getId();
+
+        repository.sumarStock(id, 3);
+
+        assertThat(repository.findById(id).orElseThrow().getStock()).isEqualTo(8);
+    }
 }

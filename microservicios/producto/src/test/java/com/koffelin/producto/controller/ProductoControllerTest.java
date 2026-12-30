@@ -2,6 +2,7 @@ package com.koffelin.producto.controller;
 
 import com.koffelin.producto.entity.Producto;
 import com.koffelin.producto.service.ProductoService;
+import com.koffelin.producto.sesion.AccesoInterno;
 import com.koffelin.producto.sesion.SesionClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -10,6 +11,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -28,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ProductoController.class)
+@Import(AccesoInterno.class)
 class ProductoControllerTest {
 
     @Autowired
@@ -41,7 +44,7 @@ class ProductoControllerTest {
 
     @BeforeEach
     void iniciarSesion() {
-        when(sesiones.idUsuario(any())).thenReturn(Optional.of(1L));
+        when(sesiones.usuario(any())).thenReturn(Optional.of(new SesionClient.UsuarioSesion(1L, "ADMIN")));
     }
 
     private static Producto cafe() {
