@@ -40,7 +40,7 @@ class ApiServiceTest {
 
     @Test
     fun `el login envia correo y clave y lee el usuario`() = runBlocking {
-        responder(200, """{"mensaje":"Login exitoso","usuario":{"id":7,"email":"ana@koffelin.cl","nombre":"Ana"}}""")
+        responder(200, """{"mensaje":"Login exitoso","usuario":{"id":7,"email":"ana@koffelin.cl","nombre":"Ana"},"token":"abc"}""")
 
         val respuesta = retrofit.create(UsuarioApiService::class.java).login(LoginRequest("ana@koffelin.cl", "secreta"))
 
@@ -51,6 +51,7 @@ class ApiServiceTest {
             leerJson(peticion.body.readUtf8())
         )
         assertEquals(7L, respuesta.body()?.usuario?.id)
+        assertEquals("abc", respuesta.body()?.token)
     }
 
     @Test
@@ -67,21 +68,34 @@ class ApiServiceTest {
     fun `la compra envia los detalles y lee el total del servidor`() = runBlocking {
         responder(
             201,
-            """{"id":20,"idUsuario":7,"fechaVenta":"2026-01-15T10:30:00","total":5000.0,"estado":"PENDIENTE",
+            """{"id":20,"idUsuario":7,"fechaVenta":"2026-01-15T10:30:00","envio":2000.0,"total":7000.0,"estado":"PENDIENTE",
                 "detalles":[{"id":1,"idProducto":10,"cantidad":2,"precioUnitario":2500.0,"subtotal":5000.0}]}"""
         )
 
         val venta = retrofit.create(VentaApiService::class.java)
-            .registrarVenta(VentaRequest(7, listOf(DetalleVentaRequest(10, 2, 2500.0)))).body()!!
+            .registrarVenta(VentaRequest(listOf(DetalleVentaRequest(10, 2)))).body()!!
 
         val peticion = servidor.takeRequest()
         assertEquals("POST /api/ventas", "${peticion.method} ${peticion.path}")
         assertEquals(
-            leerJson("""{"idUsuario":7,"detalles":[{"idProducto":10,"cantidad":2,"precio":2500.0}]}"""),
+            leerJson("""{"detalles":[{"idProducto":10,"cantidad":2}]}"""),
             leerJson(peticion.body.readUtf8())
         )
-        assertEquals(5000.0, venta.total, 0.0)
+        assertEquals(7000.0, venta.total, 0.0)
+        assertEquals(2000.0, venta.envio!!, 0.0)
         assertEquals(2500.0, venta.detalles!!.single().precioUnitario!!, 0.0)
+    }
+
+    @Test
+    fun `el error muestra el mensaje del servidor`() = runBlocking {
+        val api = retrofit.create(VentaApiService::class.java)
+
+        responder(409, """{"mensaje":"No hay stock"}""")
+        assertEquals("No hay stock", api.getVentas().mensajeDeError("Error"))
+        responder(401, """{"mensaje":"Debes iniciar sesión"}""")
+        assertEquals("Tu sesión venció. Inicia sesión de nuevo.", api.getVentas().mensajeDeError("Error"))
+        responder(500, "<html>")
+        assertEquals("Error", api.getVentas().mensajeDeError("Error"))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.example.inventario.utils
 
+import com.example.inventario.network.RetrofitClient
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,20 +29,22 @@ class SessionManagerTest {
 
     @Test
     fun `al iniciar sesion se recuerdan los datos del usuario`() {
-        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana")
+        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana", "abc")
 
         assertTrue(sesion.isLoggedIn())
         assertEquals(7L, sesion.getUserId())
         assertEquals("ana@koffelin.cl", sesion.getUserEmail())
         assertEquals("Ana", sesion.getUserName())
+        assertEquals("abc", RetrofitClient.token)
     }
 
     @Test
     fun `al cerrar sesion se borran los datos`() {
-        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana")
+        sesion.saveUserSession(7L, "ana@koffelin.cl", "Ana", "abc")
         sesion.logout()
 
         assertFalse(sesion.isLoggedIn())
         assertNull(sesion.getUserId())
+        assertNull(RetrofitClient.token)
     }
 }

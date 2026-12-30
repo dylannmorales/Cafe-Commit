@@ -1,5 +1,6 @@
 package com.koffelin.venta.controller;
 
+import com.koffelin.venta.entity.DetalleVenta;
 import com.koffelin.venta.entity.Venta;
 import com.koffelin.venta.producto.SinStockException;
 import com.koffelin.venta.service.CompraService;
@@ -82,6 +83,28 @@ class VentaSesionTest {
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
                 .andExpect(status().isCreated());
         verify(compras).comprar(eq(7L), any(), eq(ANA));
+    }
+    
+    @Test
+    void cadaDetalleNoRepiteLaVenta() throws Exception {
+        Venta venta = new Venta(7L, 7000.0);
+        DetalleVenta detalle = new DetalleVenta(10L, 2, 2500.0);
+        detalle.setVenta(venta);
+        venta.setDetalles(List.of(detalle));
+        when(ventas.obtenerVentaPorId(20L)).thenReturn(Optional.of(venta));
+        
+        mvc.perform(get("/api/ventas/20").header("Authorization", ANA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detalles[0].subtotal").value(5000.0))
+                .andExpect(jsonPath("$.detalles[0].venta").doesNotExist());
+    }
+    
+    @Test
+    void rechazaUnaCantidadQueNoEsNumero() throws Exception {
+        mvc.perform(post("/api/ventas").header("Authorization", ANA).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"detalles\":[{\"idProducto\":1,\"cantidad\":\"dos\"}]}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(compras);
     }
     
     @Test
