@@ -66,6 +66,15 @@ public class CompraService {
         }
     }
     
+    /** Cancela y repone el stock. Como el cambio de estado ocurre una sola vez, el stock también. */
+    public Venta cancelar(Long id, Long idUsuario, boolean esAdmin) {
+        Venta venta = ventaService.cancelar(id, idUsuario, esAdmin);
+        devolverStock(venta.getDetalles().stream()
+                .map(detalle -> new LineaCompra(detalle.getIdProducto(), detalle.getCantidad()))
+                .toList());
+        return venta;
+    }
+    
     private void validar(List<LineaCompra> lineas) {
         if (lineas == null || lineas.isEmpty()) {
             throw new IllegalArgumentException("La venta debe tener al menos un detalle");

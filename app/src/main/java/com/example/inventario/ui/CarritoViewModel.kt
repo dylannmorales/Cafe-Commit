@@ -77,6 +77,19 @@ object CarritoManager {
         items = items.filter { it.clave != clave }
     }
 
+    /** Deshace una eliminación, en el mismo lugar. */
+    fun restaurar(item: CarritoItem, posicion: Int) {
+        if (items.none { it.clave == item.clave }) {
+            items = items.toMutableList().apply { add(posicion.coerceIn(0, size), item) }
+        }
+    }
+
+    /** Lo que se cobra es el precio de hoy: así el carrito no muestra uno antiguo. */
+    fun actualizarPrecios(menu: Map<Int, Double>) {
+        val alDia = items.map { item -> menu[item.id]?.let { item.copy(precio = it + item.opciones.precio()) } ?: item }
+        if (alDia != items) items = alDia
+    }
+
     fun limpiarCarrito() {
         items = emptyList()
     }

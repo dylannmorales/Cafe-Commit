@@ -11,13 +11,14 @@ Aplicación móvil desarrollada en Android Studio utilizando Jetpack Compose par
 - Personalizar las bebidas: tamaño, tipo de leche y extras, con el precio actualizado al momento.
 - Elegir retiro en el local, con la hora, o envío a domicilio.
 - Seguir el estado del pedido: recibido, en preparación, listo y entregado.
+- Cancelar un pedido antes de que empiece a prepararse.
 - Repetir un pedido anterior con un toque.
 - Juntar puntos (1 por cada $100) y canjear 100 por un descuento de $1.000.
 - Ver el horario del local, si está abierto y cómo llegar.
 
 **Como administrador**
-- Agregar y eliminar productos.
-- Ver los pedidos de todos los clientes y avanzar su estado.
+- Agregar, editar y eliminar productos.
+- Ver los pedidos de todos los clientes y avanzar su estado o cancelarlos.
 
 El servidor calcula los precios, los puntos y el stock; la app nunca decide cuánto se cobra. No hay pagos reales.
 
@@ -46,7 +47,7 @@ docs/            Pruebas y origen de las fotos
 
 ### Probar la app en un teléfono, sin Android Studio
 GitHub Actions compila dos APK en cada push (pestaña **Actions**; los de `master` quedan también en **Releases**):
-- `cafe-commit-demo.apk`: funciona sin servidor. En la pantalla de inicio de sesión, **Probar como cliente** y **Probar como administrador** entran sin escribir nada. Los pedidos se guardan en el teléfono y avanzan solos hasta quedar listos, en menos de un minuto.
+- `cafe-commit-demo.apk`: funciona sin servidor. En la pantalla de inicio de sesión, **Probar como cliente** y **Probar como administrador** entran sin escribir nada. Los pedidos se guardan en el teléfono y avanzan solos hasta quedar listos, en unos dos minutos.
 - `cafe-commit-prueba.apk`: se conecta a los microservicios, como se explica abajo.
 
 ### Requisitos Previos

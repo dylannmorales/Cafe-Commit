@@ -39,6 +39,13 @@ class DemoInterceptorTest {
 
     private suspend fun entrar(datos: LoginRequest) { token = usuarios.login(datos).body()!!.token }
 
+    private suspend fun preparar(idVenta: Long) {
+        val cliente = token
+        entrar(DemoInterceptor.ADMIN)
+        assertEquals(200, ventas.cambiarEstado(idVenta, CambioEstadoRequest("EN_PREPARACION")).code())
+        token = cliente
+    }
+
     private suspend fun comprar(cantidad: Int, opciones: List<String>? = null, puntos: Boolean = false) =
         ventas.registrarVenta(VentaRequest(listOf(DetalleVentaRequest(4, cantidad, opciones)), EntregaRequest("RETIRO", 20), puntos))
 
@@ -53,6 +60,8 @@ class DemoInterceptorTest {
 
         assertEquals(stock - 3, productos.getProductoById(4).body()!!.stock)
         assertEquals(listOf(venta.id), ventas.getVentas().body()!!.map { it.id })
+        assertEquals(0, ventas.getPuntos().body()!!.disponibles)
+        preparar(venta.id)
         assertEquals(138, ventas.getPuntos().body()!!.disponibles)
     }
 
@@ -61,9 +70,32 @@ class DemoInterceptorTest {
         entrar(DemoInterceptor.CLIENTE)
         assertEquals("No tienes puntos suficientes", comprar(1, puntos = true).mensajeDeError(""))
 
-        comprar(4)
-        assertEquals(2100.0, comprar(1, puntos = true).body()!!.total, 0.0)
-        assertEquals(124 - 100 + 21, ventas.getPuntos().body()!!.disponibles)
+        preparar(comprar(4).body()!!.id)
+        val canje = comprar(1, puntos = true).body()!!
+        assertEquals(2100.0, canje.total, 0.0)
+        assertEquals(124 - 100, ventas.getPuntos().body()!!.disponibles)
+
+        ventas.cancelar(canje.id)
+        assertEquals(124, ventas.getPuntos().body()!!.disponibles)
+    }
+
+    @Test
+    fun `cancelar devuelve el stock una sola vez y no se puede si ya se prepara`() = runBlocking {
+        entrar(DemoInterceptor.CLIENTE)
+        val stock = productos.getProductoById(4).body()!!.stock!!
+        val pedido = comprar(3).body()!!
+
+        assertEquals("CANCELADO", ventas.cancelar(pedido.id).body()!!.estado)
+        assertEquals(409, ventas.cancelar(pedido.id).code())
+        assertEquals(stock, productos.getProductoById(4).body()!!.stock)
+
+        val otro = comprar(1).body()!!
+        preparar(otro.id)
+        assertEquals(409, ventas.cancelar(otro.id).code())
+
+        entrar(DemoInterceptor.ADMIN)
+        assertEquals(200, ventas.cancelar(otro.id).code())
+        assertEquals(409, ventas.cambiarEstado(otro.id, CambioEstadoRequest("LISTO")).code())
     }
 
     @Test

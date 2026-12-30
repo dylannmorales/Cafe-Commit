@@ -19,6 +19,7 @@ object Routes {
     const val PRODUCTOS = "productos"
     const val PRODUCTO = "producto"
     const val AGREGAR_PRODUCTO = "agregar_producto"
+    const val EDITAR_PRODUCTO = "editar_producto"
     const val CARRITO = "carrito"
     const val QUIENES_SOMOS = "quienes_somos"
     const val PEDIDOS = "pedidos"
@@ -29,6 +30,8 @@ object Routes {
         "$PRODUCTOS?categoria=${Uri.encode(categoria)}&buscar=${Uri.encode(buscar)}"
 
     fun recuperar(email: String) = "$RECUPERAR?email=${Uri.encode(email)}"
+
+    fun editarProducto(id: Int) = "$EDITAR_PRODUCTO/$id"
 
     fun producto(id: Int) = "$PRODUCTO/$id"
 }
@@ -64,7 +67,11 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
             "${Routes.PRODUCTO}/{id}",
             arguments = listOf(navArgument("id") { type = NavType.IntType })
         ) { entrada -> DetalleProductoScreen(navController, entrada.arguments?.getInt("id") ?: 0) }
-        composable(Routes.AGREGAR_PRODUCTO) { AgregarProductoScreen(navController) }
+        composable(Routes.AGREGAR_PRODUCTO) { ProductoFormScreen(navController) }
+        composable(
+            "${Routes.EDITAR_PRODUCTO}/{id}",
+            arguments = listOf(navArgument("id") { type = NavType.IntType })
+        ) { entrada -> ProductoFormScreen(navController, entrada.arguments?.getInt("id")) }
         composable(Routes.CARRITO) { CarritoScreen(navController) }
         composable(Routes.QUIENES_SOMOS) { QuienesSomosScreen(navController) }
         composable(Routes.PEDIDOS) { PedidosScreen(navController) }

@@ -77,4 +77,12 @@ class CarritoScreenTest {
         compose.onNodeWithText("Iniciar sesión").assertIsDisplayed()
         assertEquals(1, items.size)
     }
+
+    @Test
+    fun `un producto eliminado por error se puede recuperar`() {
+        compose.onNodeWithContentDescription("Eliminar").performClick()
+        compose.onNodeWithText("Deshacer").performClick()
+
+        compose.runOnIdle { assertEquals("Café Kotlin", items.single().nombre) }
+    }
 }

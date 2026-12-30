@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,6 +47,21 @@ fun BotonPedirDeNuevo(pedido: VentaResponse, vm: PedidosViewModel, navController
 fun PedidosScreen(navController: NavController) {
     val vm: PedidosViewModel = viewModel()
     val pedidos = vm.pedidos
+    val context = LocalContext.current
+    var porCancelar by remember { mutableStateOf<VentaResponse?>(null) }
+    fun avisar(texto: String) = Toast.makeText(context, texto, Toast.LENGTH_LONG).show()
+
+    porCancelar?.let { pedido ->
+        Confirmar(
+            titulo = "¿Cancelar el pedido #${pedido.id}?",
+            texto = if (vm.esAdmin) "El cliente lo verá cancelado y los productos vuelven al stock."
+            else "No lo prepararemos" + if ((pedido.puntosUsados ?: 0) > 0) " y te devolveremos los puntos que usaste." else ".",
+            accion = "Cancelar pedido",
+            volver = "Mantener pedido",
+            onConfirmar = { vm.cancelar(pedido) { avisar(it ?: "Pedido #${pedido.id} cancelado") } },
+            onCerrar = { porCancelar = null }
+        )
+    }
 
     // Mientras la pantalla está abierta, el estado de los pedidos se actualiza solo
     LaunchedEffect(Unit) {
@@ -87,14 +103,20 @@ fun PedidosScreen(navController: NavController) {
             }
             items(pedidos.orEmpty(), key = { it.id }) { pedido ->
                 PedidoCard(pedido) {
+                    val estado = EstadoPedido.de(pedido.estado)
                     val siguiente = EstadoPedido.de(pedido.estado).siguiente()
                     if (vm.esAdmin && siguiente != null) {
                         BotonPrincipal(
                             "Marcar: " + siguiente.nombrePara(pedido.esEnvio()).lowercase(),
-                            onClick = { vm.avanzar(pedido, siguiente) }
+                            onClick = { vm.avanzar(pedido, siguiente) { avisar(it ?: return@avanzar) } }
                         )
                     } else if (!vm.esAdmin) {
                         BotonPedirDeNuevo(pedido, vm, navController)
+                    }
+                    if (estado == EstadoPedido.PENDIENTE || (vm.esAdmin && !estado.esFinal)) {
+                        BotonPeligro("Cancelar pedido", onClick = { porCancelar = pedido })
+                    } else if (!vm.esAdmin && estado == EstadoPedido.EN_PREPARACION) {
+                        Text("Ya lo estamos preparando, así que no se puede cancelar.", fontSize = 14.sp)
                     }
                 }
             }
@@ -122,10 +144,14 @@ fun PedidoCard(pedido: VentaResponse, acciones: @Composable () -> Unit = {}) {
                 )
             }
 
-            Text(estado.nombrePara(pedido.esEnvio()), fontWeight = FontWeight.Bold)
-            if (estado != EstadoPedido.ENTREGADO) {
+            Text(
+                estado.nombrePara(pedido.esEnvio()),
+                fontWeight = FontWeight.Bold,
+                color = if (estado == EstadoPedido.CANCELADO) MaterialTheme.colorScheme.error else Color.Unspecified
+            )
+            if (!estado.esFinal) {
                 LinearProgressIndicator(
-                    progress = { (estado.ordinal + 1f) / EstadoPedido.entries.size },
+                    progress = { (estado.ordinal + 1f) / (EstadoPedido.ENTREGADO.ordinal + 1) },
                     trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                     modifier = Modifier.fillMaxWidth()
                 )

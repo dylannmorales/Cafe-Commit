@@ -50,6 +50,9 @@ interface VentaApiService {
     @PUT("api/ventas/{id}/estado")
     suspend fun cambiarEstado(@Path("id") id: Long, @Body request: CambioEstadoRequest): Response<VentaResponse>
 
+    @POST("api/ventas/{id}/cancelar")
+    suspend fun cancelar(@Path("id") id: Long): Response<VentaResponse>
+
     @GET("api/ventas/puntos")
     suspend fun getPuntos(): Response<PuntosResponse>
 }

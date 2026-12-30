@@ -1,5 +1,6 @@
 package com.example.inventario.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -57,7 +58,7 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        CantidadSelector(cantidad, onCambiar = { cantidad = it })
+                        CantidadSelector(cantidad, puedeSumar = cantidad < producto.stock, onCambiar = { cantidad = it })
                         BotonPrincipal(
                             texto = if (producto.stock > 0) {
                                 "Agregar · " + formatPrecio((producto.precio + opciones.precio()) * cantidad)
@@ -68,6 +69,7 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
                                     producto.id, producto.nombre, producto.precio,
                                     nombreDeCategoria(producto.idCategoria), producto.imagenUri, opciones, cantidad
                                 )
+                                Toast.makeText(context, "Agregado al carrito", Toast.LENGTH_SHORT).show()
                                 navController.popBackStack()
                             }
                         )

@@ -90,7 +90,7 @@ class VentaServiceTest {
         Long id = registrar(1L, new DetalleVenta(10L, 1, 1000.0)).getId();
         registrar(1L, new DetalleVenta(10L, 1, 1000.0));
 
-        service.actualizarEstadoVenta(id, "LISTO");
+        service.actualizarEstadoVenta(id, Estado.LISTO);
 
         assertThat(service.obtenerVentasPorEstado("LISTO")).extracting(Venta::getId).containsExactly(id);
         assertThat(service.obtenerVentasPorEstado("PENDIENTE")).hasSize(1);
@@ -99,7 +99,7 @@ class VentaServiceTest {
     @Test
     @DisplayName("Cambiar el estado de una venta que no existe falla")
     void estadoDeVentaInexistente() {
-        assertThatThrownBy(() -> service.actualizarEstadoVenta(999L, "LISTO"))
+        assertThatThrownBy(() -> service.actualizarEstadoVenta(999L, Estado.LISTO))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessage("Venta no encontrada");
     }
@@ -136,14 +136,44 @@ class VentaServiceTest {
     @DisplayName("Los puntos disponibles son los ganados menos los usados, por persona")
     void puntosDisponibles() {
         assertThat(service.puntosDisponibles(1L)).isZero();
-        registrar(1L, new DetalleVenta(10L, 1, 12000.0));
+        Long id = registrar(1L, new DetalleVenta(10L, 1, 12000.0)).getId();
+        assertThat(service.puntosDisponibles(1L)).isZero();
+        service.actualizarEstadoVenta(id, Estado.EN_PREPARACION);
         registrar(2L, new DetalleVenta(10L, 1, 5000.0));
         Venta canje = new Venta(1L, 0.0);
         canje.setDetalles(List.of(new DetalleVenta(10L, 1, 3000.0)));
         canje.setDescuento(1000.0);
         canje.setPuntosUsados(100);
-        service.registrarVenta(canje);
+        Long idCanje = service.registrarVenta(canje).getId();
 
-        assertThat(service.puntosDisponibles(1L)).isEqualTo(120 - 100 + 20);
+        assertThat(service.puntosDisponibles(1L)).isEqualTo(120 - 100);
+
+        service.cancelar(idCanje, 1L, false);
+        assertThat(service.puntosDisponibles(1L)).isEqualTo(120);
+    }
+
+    @Test
+    @DisplayName("El cliente cancela solo sus pedidos y antes de que se preparen")
+    void cancelaAntesDePreparar() {
+        Long id = registrar(1L, new DetalleVenta(10L, 1, 1000.0)).getId();
+        assertThatThrownBy(() -> service.cancelar(id, 2L, false)).hasMessage("Pedido no encontrado");
+
+        assertThat(service.cancelar(id, 1L, false).getEstado()).isEqualTo("CANCELADO");
+        assertThatThrownBy(() -> service.cancelar(id, 1L, false)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.actualizarEstadoVenta(id, Estado.LISTO))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("En preparación solo cancela un administrador, y un pedido entregado nadie")
+    void cancelaElAdministrador() {
+        Long id = registrar(1L, new DetalleVenta(10L, 1, 1000.0)).getId();
+        service.actualizarEstadoVenta(id, Estado.EN_PREPARACION);
+        assertThatThrownBy(() -> service.cancelar(id, 1L, false)).hasMessageContaining("preparando");
+        assertThat(service.cancelar(id, 9L, true).getEstado()).isEqualTo("CANCELADO");
+
+        Long entregado = registrar(1L, new DetalleVenta(10L, 1, 1000.0)).getId();
+        service.actualizarEstadoVenta(entregado, Estado.ENTREGADO);
+        assertThatThrownBy(() -> service.cancelar(entregado, 9L, true)).isInstanceOf(IllegalStateException.class);
     }
 }

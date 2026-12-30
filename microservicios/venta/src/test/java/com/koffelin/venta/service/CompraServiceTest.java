@@ -1,6 +1,7 @@
 package com.koffelin.venta.service;
 
 import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.entity.DetalleVenta;
 import com.koffelin.venta.producto.LineaCompra;
 import com.koffelin.venta.producto.ProductoClient;
 import com.koffelin.venta.producto.ProductoVendido;
@@ -12,12 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -58,6 +61,19 @@ class CompraServiceTest {
         assertThat(comprarUno(10000.0).getEnvio()).isEqualTo(2000.0);
         assertThat(comprarUno(10001.0).getEnvio()).isZero();
         assertThat(comprarUno(10001.0).getTotal()).isEqualTo(10001.0);
+    }
+    
+    @Test
+    void cancelarDevuelveElStockUnaSolaVez() {
+        Venta venta = new Venta(7L, 5000.0);
+        venta.setDetalles(List.of(new DetalleVenta(1L, 2, 2500.0)));
+        when(ventas.findById(1L)).thenReturn(Optional.of(venta));
+        when(ventas.cambiarEstado(1L, "PENDIENTE", "CANCELADO")).thenReturn(1, 0);
+        
+        service.cancelar(1L, 7L, false);
+        assertThatThrownBy(() -> service.cancelar(1L, 7L, false)).isInstanceOf(IllegalStateException.class);
+        
+        verify(productos, times(1)).devolverStock(List.of(new LineaCompra(1L, 2)));
     }
     
     @Test
