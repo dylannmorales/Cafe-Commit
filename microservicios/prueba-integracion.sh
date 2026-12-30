@@ -78,4 +78,16 @@ pedir GET 8081/api/usuarios/sesion 401
 entrar latte456
 echo "bien   Recuperar la contraseña cierra las sesiones anteriores y quita la espera"
 
+pedir POST "8083/api/ventas/usuarios/1/desvincular" 403
+pedir POST 8083/api/ventas 201 "{\"detalles\":[{\"idProducto\":$PRODUCTO,\"cantidad\":1}],\"entrega\":{\"tipo\":\"RETIRO\"}}"
+VENTA=$(dato .id)
+pedir POST 8081/api/usuarios/eliminar 403 '{"password":"incorrecta"}'
+pedir POST 8081/api/usuarios/eliminar 409 '{"password":"latte456"}'
+pedir POST "8083/api/ventas/$VENTA/cancelar" 200
+pedir POST 8081/api/usuarios/eliminar 204 '{"password":"latte456"}'
+pedir GET 8083/api/ventas 401
+TOKEN=""
+pedir POST 8081/api/usuarios/login 401 "{\"email\":\"$CORREO\",\"password\":\"latte456\"}"
+echo "bien   La cuenta se elimina con su contraseña y sin pedidos en curso"
+
 echo "Todo funciona."

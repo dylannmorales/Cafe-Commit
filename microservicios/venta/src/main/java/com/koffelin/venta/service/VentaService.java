@@ -19,6 +19,9 @@ public class VentaService {
     private static final double COSTO_ENVIO = 2000.0;
     private static final double ENVIO_GRATIS_DESDE = 10000.0;
     
+    private static final List<String> EN_CURSO =
+            List.of(Estado.PENDIENTE.name(), Estado.EN_PREPARACION.name(), Estado.LISTO.name());
+    
     @Autowired
     private VentaRepository ventaRepository;
     
@@ -97,6 +100,15 @@ public class VentaService {
             throw new IllegalStateException("Ya estamos preparando tu pedido, así que no se puede cancelar");
         }
         return actualizarEstadoVenta(id, Estado.CANCELADO);
+    }
+    
+    /** Quita los datos personales de los pedidos de una cuenta que se va a eliminar. */
+    @Transactional
+    public void desvincular(Long idUsuario) {
+        if (ventaRepository.existsByIdUsuarioAndEstadoIn(idUsuario, EN_CURSO)) {
+            throw new IllegalStateException("Tienes un pedido en curso. Cancélalo o espera a que se entregue");
+        }
+        ventaRepository.desvincular(idUsuario);
     }
     
     public void eliminarVenta(Long id) {

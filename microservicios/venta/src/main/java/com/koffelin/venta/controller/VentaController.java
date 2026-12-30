@@ -19,7 +19,7 @@ import org.springframework.web.client.RestClientException;
 import java.util.List;
 import java.util.Map;
 
-/** Todas las rutas exigen sesión. Cada persona ve solo sus ventas, salvo los administradores. */
+/** Todas las rutas exigen sesión, salvo la interna. Cada persona ve solo sus ventas, salvo los administradores. */
 @RestController
 @RequestMapping("/api/ventas")
 public class VentaController {
@@ -104,6 +104,17 @@ public class VentaController {
             @PathVariable Long id) {
         try {
             return ResponseEntity.ok(compraService.cancelar(id, idUsuario, esAdmin));
+        } catch (IllegalStateException e) {
+            return error(HttpStatus.CONFLICT, e.getMessage());
+        }
+    }
+    
+    /** Solo para el servicio de usuarios, antes de eliminar una cuenta. */
+    @PostMapping("/usuarios/{idUsuario}/desvincular")
+    public ResponseEntity<?> desvincular(@PathVariable Long idUsuario) {
+        try {
+            ventaService.desvincular(idUsuario);
+            return ResponseEntity.noContent().build();
         } catch (IllegalStateException e) {
             return error(HttpStatus.CONFLICT, e.getMessage());
         }

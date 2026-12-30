@@ -2,6 +2,8 @@ package com.koffelin.usuarios.service;
 
 import com.koffelin.usuarios.entity.Rol;
 import com.koffelin.usuarios.entity.Usuario;
+import com.koffelin.usuarios.repository.RecuperacionRepository;
+import com.koffelin.usuarios.repository.SesionRepository;
 import com.koffelin.usuarios.repository.UsuarioRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,10 +24,18 @@ public class UsuarioService {
     private static final Pattern HASH_BCRYPT = Pattern.compile("\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
     
     private final UsuarioRepository usuarioRepository;
+    private final SesionRepository sesionRepository;
+    private final RecuperacionRepository recuperacionRepository;
     private final PasswordEncoder passwordEncoder;
     
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public UsuarioService(
+            UsuarioRepository usuarioRepository,
+            SesionRepository sesionRepository,
+            RecuperacionRepository recuperacionRepository,
+            PasswordEncoder passwordEncoder) {
         this.usuarioRepository = usuarioRepository;
+        this.sesionRepository = sesionRepository;
+        this.recuperacionRepository = recuperacionRepository;
         this.passwordEncoder = passwordEncoder;
     }
     
@@ -88,6 +98,14 @@ public class UsuarioService {
             usuarioRepository.save(u);
         });
         return usuario.isPresent();
+    }
+    
+    /** Borra la cuenta con sus sesiones y códigos. Para eliminarla completa, usar EliminacionService. */
+    @Transactional
+    public void borrar(Long id) {
+        sesionRepository.deleteByIdUsuario(id);
+        recuperacionRepository.deleteByIdUsuario(id);
+        usuarioRepository.deleteById(id);
     }
     
     /** El mismo correo con mayúsculas o espacios es la misma cuenta. */

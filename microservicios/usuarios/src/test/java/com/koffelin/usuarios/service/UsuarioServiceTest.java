@@ -2,6 +2,8 @@ package com.koffelin.usuarios.service;
 
 import com.koffelin.usuarios.entity.Rol;
 import com.koffelin.usuarios.entity.Usuario;
+import com.koffelin.usuarios.repository.RecuperacionRepository;
+import com.koffelin.usuarios.repository.SesionRepository;
 import com.koffelin.usuarios.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +26,8 @@ class UsuarioServiceTest {
     
     private final UsuarioRepository repository = mock(UsuarioRepository.class);
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
-    private final UsuarioService service = new UsuarioService(repository, encoder);
+    private final UsuarioService service = new UsuarioService(
+            repository, mock(SesionRepository.class), mock(RecuperacionRepository.class), encoder);
     
     @BeforeEach
     void guardarDevuelveElMismoUsuario() {

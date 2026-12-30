@@ -1,5 +1,6 @@
 package com.example.inventario.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -18,6 +19,7 @@ import com.example.inventario.ui.PedidosViewModel
 import com.example.inventario.ui.components.*
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.nav.irAPestana
+import com.example.inventario.utils.Favoritos
 import com.example.inventario.utils.SessionManager
 
 @Composable
@@ -26,6 +28,7 @@ fun CuentaScreen(navController: NavController) {
     val context = LocalContext.current
     val sesion = remember { SessionManager.getInstance(context) }
     var confirmarSalida by remember { mutableStateOf(false) }
+    var eliminarCuenta by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.cargarPuntos() }
 
     fun salir() {
@@ -41,6 +44,18 @@ fun CuentaScreen(navController: NavController) {
             accion = "Cerrar sesión",
             onConfirmar = ::salir,
             onCerrar = { confirmarSalida = false }
+        )
+    }
+
+    if (eliminarCuenta) {
+        EliminarCuentaDialogo(
+            onEliminada = {
+                // Antes de salir, porque los favoritos se guardan por usuario
+                Favoritos(context).borrar()
+                Toast.makeText(context, "Tu cuenta se eliminó", Toast.LENGTH_LONG).show()
+                salir()
+            },
+            onCerrar = { eliminarCuenta = false }
         )
     }
 
@@ -70,6 +85,11 @@ fun CuentaScreen(navController: NavController) {
             if (vm.conSesion) BotonSecundario("Cerrar sesión", onClick = {
                 if (CarritoManager.cantidadTotal() > 0) confirmarSalida = true else salir()
             })
+            if (vm.conSesion) TextButton(
+                onClick = { eliminarCuenta = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) { Text("Eliminar cuenta", fontWeight = FontWeight.Bold) }
         }
     }
 }

@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -28,6 +29,13 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
                  - coalesce(sum(v.puntosUsados), 0)
             from Venta v where v.idUsuario = :idUsuario and v.estado <> 'CANCELADO'""")
     int puntosDisponibles(@Param("idUsuario") Long idUsuario);
+    
+    boolean existsByIdUsuarioAndEstadoIn(Long idUsuario, Collection<String> estados);
+    
+    /** El local conserva sus ventas, pero ya no se sabe de quién eran. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Venta v set v.idUsuario = null, v.direccion = null where v.idUsuario = :idUsuario")
+    void desvincular(@Param("idUsuario") Long idUsuario);
     
     /** Cambia el estado solo si nadie lo cambió antes. Devuelve 0 si ya era otro. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

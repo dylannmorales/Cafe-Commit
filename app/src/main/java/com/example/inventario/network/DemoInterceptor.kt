@@ -83,7 +83,7 @@ class DemoInterceptor : Interceptor {
         return when {
             guardados == null -> Datos(
                 cuentas = listOf(
-                    Cuenta(UsuarioResponse(1, CLIENTE.email, "Camila Demo", "CLIENTE"), cifrar(CLIENTE)),
+                    clienteDePrueba(),
                     Cuenta(UsuarioResponse(2, ADMIN.email, "Administración", "ADMIN"), cifrar(ADMIN))
                 )
             )
@@ -92,6 +92,9 @@ class DemoInterceptor : Interceptor {
             else -> guardados
         }
     }
+
+    private fun clienteDePrueba() =
+        Cuenta(UsuarioResponse(1, CLIENTE.email, "Camila Demo", "CLIENTE"), cifrar(CLIENTE))
 
     private fun guardar(nuevos: Datos) {
         datos = nuevos
@@ -116,6 +119,7 @@ class DemoInterceptor : Interceptor {
         }
         if (usuario == null) return 401 to ErrorResponse("Debes iniciar sesión")
         when (accion) {
+            "POST /api/usuarios/eliminar" -> return eliminarCuenta(request.leer(), usuario, d)
             "GET /api/ventas" -> return 200 to d.ventas.filter { it.idUsuario == usuario.id }.map(::alDia)
             "GET /api/ventas/puntos" -> return 200 to PuntosResponse(puntosDe(usuario.id, d))
             "POST /api/ventas/{id}/cancelar" -> return cancelar(id, usuario, esAdmin, d)
@@ -148,7 +152,7 @@ class DemoInterceptor : Interceptor {
         if (d.cuentas.any { it.usuario.email.equals(solicitud.email, ignoreCase = true) }) {
             return 400 to ErrorResponse("El email ya está registrado")
         }
-        val usuario = UsuarioResponse(d.cuentas.size + 1L, solicitud.email, solicitud.nombre, "CLIENTE")
+        val usuario = UsuarioResponse(d.cuentas.maxOf { it.usuario.id ?: 0 } + 1, solicitud.email, solicitud.nombre, "CLIENTE")
         val cuenta = Cuenta(usuario, cifrar(LoginRequest(solicitud.email, solicitud.password)))
         guardar(d.copy(cuentas = d.cuentas + cuenta))
         return 201 to usuario
@@ -186,6 +190,26 @@ class DemoInterceptor : Interceptor {
         val clave = cifrar(LoginRequest(vigente.email, solicitud.password))
         guardar(d.copy(cuentas = d.cuentas.map { if (it.usuario.email == vigente.email) it.copy(clave = clave) else it }))
         return 200 to MensajeResponse("Tu contraseña cambió")
+    }
+
+    private fun eliminarCuenta(solicitud: EliminarCuentaRequest, usuario: UsuarioResponse, d: Datos): Pair<Int, Any?> {
+        val cuenta = d.cuentas.first { it.usuario.id == usuario.id }
+        if (cuenta.clave != cifrar(LoginRequest(usuario.email, solicitud.password))) {
+            return 403 to ErrorResponse("La contraseña no es correcta")
+        }
+        if (usuario.rol == "ADMIN") {
+            return 409 to ErrorResponse("Eres la única cuenta administradora. Nombra otra antes de eliminar esta")
+        }
+        // El servidor también espera la entrega, pero en la demo nadie entrega los pedidos listos
+        val enCurso = d.ventas.any { it.idUsuario == usuario.id && EstadoPedido.de(alDia(it).estado) < EstadoPedido.LISTO }
+        if (enCurso) return 409 to ErrorResponse("Tienes un pedido en curso. Cancélalo o espera a que se entregue")
+        val otras = d.cuentas.filter { it.usuario.id != usuario.id }
+        guardar(d.copy(
+            // "Probar como cliente" debe seguir funcionando, así que esa cuenta vuelve a empezar vacía
+            cuentas = if (usuario.email == CLIENTE.email) otras + clienteDePrueba() else otras,
+            ventas = d.ventas.map { if (it.idUsuario == usuario.id) it.copy(idUsuario = 0, direccion = null) else it }
+        ))
+        return 204 to null
     }
 
     /** Suficiente para una demo local; el servidor real usa BCrypt. */
