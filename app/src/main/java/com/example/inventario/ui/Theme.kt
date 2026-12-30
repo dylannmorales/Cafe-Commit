@@ -7,7 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Paleta de colores inspirada en el logo de KoffeLin
+// Paleta de colores inspirada en el logo de Café Commit
 private val CoffeeBrown = Color(0xFF4A2C2A)      // Marrón oscuro del fondo del logo
 private val CoffeeLightBrown = Color(0xFF6B4E3D)  // Marrón medio
 private val CreamBeige = Color(0xFFF5E6D3)       // Beige claro/crema de la taza
@@ -15,7 +15,7 @@ private val LightCream = Color(0xFFFDF7F0)       // Beige muy claro
 private val MediumBeige = Color(0xFFD4C4B0)     // Beige medio de las líneas de código
 private val DarkBrown = Color(0xFF2D1B1A)       // Marrón muy oscuro para texto
 
-private val KoffeLinLightColorScheme = lightColorScheme(
+private val CafeCommitLightColorScheme = lightColorScheme(
     primary = CoffeeBrown,
     onPrimary = CreamBeige,
     primaryContainer = CoffeeLightBrown,
@@ -53,7 +53,7 @@ private val KoffeLinLightColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE5DED8)
 )
 
-private val KoffeLinDarkColorScheme = darkColorScheme(
+private val CafeCommitDarkColorScheme = darkColorScheme(
     primary = MediumBeige,
     onPrimary = DarkBrown,
     primaryContainer = CoffeeLightBrown,
@@ -97,9 +97,9 @@ fun InventarioTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) {
-        KoffeLinDarkColorScheme
+        CafeCommitDarkColorScheme
     } else {
-        KoffeLinLightColorScheme
+        CafeCommitLightColorScheme
     }
 
     MaterialTheme(

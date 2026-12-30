@@ -14,9 +14,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.models.LoginRequest
-import com.example.inventario.ui.components.PulseLogo
+import com.example.inventario.ui.components.LogoConNombre
 import com.example.inventario.utils.SessionManager
-import com.example.inventario.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,15 +62,10 @@ fun LoginScreen(navController: NavController) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Logo de KoffeLin animado
-            PulseLogo(
-                logoResId = R.drawable.koffelin_logo,
-                size = 150,
-                durationMillis = 1800,
-                minScale = 0.92f,
-                maxScale = 1.08f,
-                contentDescription = "Logo KoffeLin",
-                modifier = Modifier.padding(bottom = 32.dp)
+            // Logo de Café Commit animado
+            LogoConNombre(
+                size = 130,
+                modifier = Modifier.padding(bottom = 24.dp)
             )
             
             // Mensaje de error

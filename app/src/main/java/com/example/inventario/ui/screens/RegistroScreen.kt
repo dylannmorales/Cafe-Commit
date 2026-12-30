@@ -16,8 +16,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.models.RegistroRequest
-import com.example.inventario.ui.components.PulseLogo
-import com.example.inventario.R
+import com.example.inventario.ui.components.LogoConNombre
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -74,15 +73,10 @@ fun RegistroScreen(navController: NavController) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Logo de KoffeLin animado
-            PulseLogo(
-                logoResId = R.drawable.koffelin_logo,
-                size = 150,
-                durationMillis = 1800,
-                minScale = 0.92f,
-                maxScale = 1.08f,
-                contentDescription = "Logo KoffeLin",
-                modifier = Modifier.padding(bottom = 32.dp)
+            // Logo de Café Commit animado
+            LogoConNombre(
+                size = 110,
+                modifier = Modifier.padding(bottom = 24.dp)
             )
             
             // Mensaje de error
