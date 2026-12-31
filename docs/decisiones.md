@@ -83,6 +83,12 @@ La división en usuarios, productos y ventas viene del proyecto original en equi
 - **A favor:** cada parte tiene su base, sus pruebas y una responsabilidad clara.
 - **A cambio:** hay que resolver problemas que en una sola aplicación no existen, como devolver el stock o borrar una cuenta en dos lugares. Para una cafetería real de este tamaño, un solo servicio sería más simple.
 
+### La API se documenta en un archivo, no con anotaciones
+Los tres servicios están en un solo `openapi.yaml`, escrito a mano. Una prueba de cada servicio compara sus rutas y campos con el código.
+
+- **Por qué:** se puede leer sin levantar el servidor, y los controladores no se llenan de anotaciones.
+- **A cambio:** cada ruta nueva se escribe también en el archivo. Las pruebas avisan si falta, pero no revisan las descripciones ni los códigos de error.
+
 ### Las fotos se guardan en la base de datos
 - **Por qué:** no hace falta contratar otro servicio y todo se respalda junto. La app las achica a 1024 px antes de subirlas y el servidor acepta hasta 2 MB.
 - **A cambio:** la base crece con cada foto. Con un catálogo grande convendría un almacenamiento de archivos.

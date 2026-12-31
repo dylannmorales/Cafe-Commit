@@ -18,6 +18,9 @@ Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las 
 
 En la app todavía no tienen pruebas las pantallas de Inicio, Menú, detalle de producto, Cuenta y Nosotros.
 
+## Documentación de la API
+`DocumentacionTest`, en cada servicio, compara las rutas, los campos y los códigos con `docs/api/openapi.yaml`. Falla si algo cambia en el código y no en la documentación, o al revés.
+
 ## Recorrido por la app
 `RecorridoTest` abre la versión demo y la usa como una persona: toques dobles, cambio de pestaña con el servidor lento, teléfono girado, app minimizada, y los flujos de cliente y administrador. Cada prueba reproduce una falla que existió.
 

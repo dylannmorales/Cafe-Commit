@@ -1,0 +1,1154 @@
+openapi: 3.1.0
+info:
+  title: API de Café Commit
+  version: 1.0.0
+  description: |
+    API del servidor de Café Commit. La forman tres servicios, cada uno con su puerto y su base de datos:
+    **usuarios** (8081), **producto** (8082) y **venta** (8083).
+
+    ## Sesión
+    `POST /api/usuarios/login` entrega un `token` que dura 30 días. Se envía en cada petición que exige sesión:
+
+    ```
+    Authorization: Bearer <token>
+    ```
+
+    Hay dos roles, `CLIENTE` y `ADMIN`. Cada ruta indica quién puede usarla.
+
+    ## Errores
+    Los errores previstos responden con su código HTTP y un mensaje en español, listo para mostrar:
+
+    ```json
+    { "mensaje": "El correo no es válido" }
+    ```
+
+    Si la ruta o el método no existen, o falta un parámetro, la respuesta es el error estándar de Spring, sin `mensaje`.
+
+    ## Fechas y montos
+    Las fechas no llevan zona horaria (`2026-12-31T15:30:00`). Las de los pedidos y las horas de entrega son siempre hora
+    de Chile. Los montos están en pesos chilenos.
+
+servers:
+  - url: http://localhost:8081
+    description: Usuarios
+  - url: http://localhost:8082
+    description: Productos
+  - url: http://localhost:8083
+    description: Ventas
+
+tags:
+  - name: Cuenta
+    description: Registro, inicio de sesión y recuperación de la contraseña. Servicio de usuarios.
+  - name: Gestión de usuarios
+    description: Solo administradores. Servicio de usuarios.
+  - name: Menú
+    description: Consultas públicas, sin sesión. Servicio de productos.
+  - name: Gestión de productos
+    description: Solo administradores. Servicio de productos.
+  - name: Pedidos
+    description: Compras y puntos de quien inició sesión. Servicio de ventas.
+  - name: Gestión de pedidos
+    description: Solo administradores. Servicio de ventas.
+  - name: Entre servicios
+    description: |
+      La app no usa estas rutas. Exigen la cabecera `X-Clave-Interna`. Si el servidor no tiene una clave configurada,
+      solo aceptan peticiones del mismo computador.
+
+paths:
+  /api/usuarios/registro:
+    servers: &usuarios
+      - url: http://localhost:8081
+        description: Usuarios
+    post:
+      tags: [Cuenta]
+      operationId: registrarUsuario
+      summary: Crear una cuenta
+      description: La cuenta nueva siempre es de cliente. No abre una sesión.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Registro' }
+      responses:
+        '201':
+          description: Cuenta creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+
+  /api/usuarios/login:
+    servers: *usuarios
+    post:
+      tags: [Cuenta]
+      operationId: iniciarSesion
+      summary: Iniciar sesión
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, examples: [ana@example.com] }
+                password: { type: string, format: password, examples: [cafe123] }
+      responses:
+        '200':
+          description: Sesión abierta
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mensaje, usuario, token]
+                properties:
+                  mensaje: { type: string, examples: [Login exitoso] }
+                  token:
+                    type: string
+                    description: Dura 30 días. No se vuelve a mostrar.
+                  usuario: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401':
+          description: Correo o contraseña incorrectos
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '403':
+          description: La contraseña es correcta, pero la cuenta está desactivada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: Cinco contraseñas malas seguidas. Hay que esperar 15 minutos o recuperar la contraseña.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/usuarios/salir:
+    servers: *usuarios
+    post:
+      tags: [Cuenta]
+      operationId: cerrarSesion
+      summary: Cerrar la sesión
+      description: Anula el token enviado. Responde lo mismo si ya no era válido.
+      security:
+        - sesion: []
+        - {}
+      responses:
+        '204':
+          description: Sesión cerrada
+
+  /api/usuarios/sesion:
+    servers: *usuarios
+    get:
+      tags: [Cuenta]
+      operationId: obtenerSesion
+      summary: Saber de quién es la sesión
+      description: Los otros servicios la usan para saber quién hace cada petición.
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Cuenta dueña del token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+
+  /api/usuarios/recuperar:
+    servers: *usuarios
+    post:
+      tags: [Cuenta]
+      operationId: pedirCodigo
+      summary: Pedir un código para recuperar la contraseña
+      description: |
+        Envía por correo un código de 6 dígitos que vence en 15 minutos. Responde lo mismo exista o no la cuenta, para no
+        revelar quién está registrado. Se envía como máximo un código por minuto y cinco por hora.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, examples: [ana@example.com] }
+      responses:
+        '200':
+          description: Solicitud recibida
+          content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+
+  /api/usuarios/restablecer:
+    servers: *usuarios
+    post:
+      tags: [Cuenta]
+      operationId: restablecerPassword
+      summary: Cambiar la contraseña con el código
+      description: El código sirve una vez y admite 5 intentos. Cierra todas las sesiones de la cuenta y no abre una nueva.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, codigo, password]
+              properties:
+                email: { type: string, examples: [ana@example.com] }
+                codigo: { type: string, examples: ['048213'] }
+                password: { $ref: '#/components/schemas/PasswordNueva' }
+      responses:
+        '200':
+          description: Contraseña cambiada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Mensaje' } } }
+        '400':
+          description: La contraseña no cumple las reglas, o el código no es correcto o ya venció
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/usuarios/eliminar:
+    servers: *usuarios
+    post:
+      tags: [Cuenta]
+      operationId: eliminarCuenta
+      summary: Eliminar la cuenta propia
+      description: |
+        Borra la cuenta y sus sesiones, y quita los datos personales de sus pedidos. Pide la contraseña otra vez, aunque
+        haya sesión.
+      security:
+        - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, format: password, examples: [cafe123] }
+      responses:
+        '204':
+          description: Cuenta eliminada
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403':
+          description: La contraseña no es correcta
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: Tiene un pedido en curso o es la única cuenta administradora
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429':
+          description: Cinco contraseñas malas seguidas. Hay que esperar 15 minutos.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503':
+          description: El servicio de ventas no respondió. La cuenta sigue existiendo.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/usuarios/estado:
+    servers: *usuarios
+    get:
+      tags: [Cuenta]
+      operationId: obtenerEstadoServicio
+      summary: Comprobar que el servicio responde
+      security: []
+      responses:
+        '200':
+          description: El servicio está activo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estado]
+                properties:
+                  estado: { type: string, const: activo }
+
+  /api/usuarios:
+    servers: *usuarios
+    get:
+      tags: [Gestión de usuarios]
+      operationId: listarUsuarios
+      summary: Listar las cuentas
+      description: Ordenadas por nombre.
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Todas las cuentas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SoloAdministradores' }
+
+  /api/usuarios/{id}/rol:
+    servers: *usuarios
+    parameters:
+      - &idUsuario
+        name: id
+        in: path
+        required: true
+        description: Id de la cuenta
+        schema: { type: integer, format: int64 }
+    put:
+      tags: [Gestión de usuarios]
+      operationId: cambiarRol
+      summary: Dar o quitar el rol de administrador
+      description: Si el rol cambia, cierra las sesiones de esa cuenta.
+      security:
+        - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CambioRol' }
+      responses: &cambioDeCuenta
+        '200':
+          description: Cuenta actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SoloAdministradores' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409':
+          description: Es la cuenta propia, o quien hace el cambio dejó de ser administrador
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/usuarios/{id}/activo:
+    servers: *usuarios
+    parameters:
+      - *idUsuario
+    put:
+      tags: [Gestión de usuarios]
+      operationId: cambiarActivo
+      summary: Desactivar o reactivar una cuenta
+      description: Al desactivarla se cierran sus sesiones y no puede volver a entrar.
+      security:
+        - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CambioActivo' }
+      responses: *cambioDeCuenta
+
+  /api/productos:
+    servers: &productos
+      - url: http://localhost:8082
+        description: Productos
+    get:
+      tags: [Menú]
+      operationId: listarProductos
+      summary: Ver el menú completo
+      security: []
+      responses: &soloListaDeProductos
+        '200': &listaDeProductos
+          description: Lista de productos. Puede estar vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Producto' }
+    post:
+      tags: [Gestión de productos]
+      operationId: crearProducto
+      summary: Agregar un producto
+      security:
+        - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductoDatos' }
+      responses:
+        '201':
+          description: Producto creado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Producto' } } }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SoloAdministradores' }
+        '503': { $ref: '#/components/responses/SesionNoComprobada' }
+
+  /api/productos/activos:
+    servers: *productos
+    get:
+      tags: [Menú]
+      operationId: listarProductosActivos
+      summary: Ver los productos activos
+      security: []
+      responses: *soloListaDeProductos
+
+  /api/productos/categoria/{idCategoria}:
+    servers: *productos
+    parameters:
+      - name: idCategoria
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/IdCategoria' }
+    get:
+      tags: [Menú]
+      operationId: listarProductosPorCategoria
+      summary: Ver los productos de una categoría
+      security: []
+      responses:
+        '200': *listaDeProductos
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+
+  /api/productos/buscar:
+    servers: *productos
+    get:
+      tags: [Menú]
+      operationId: buscarProductos
+      summary: Buscar por nombre
+      description: Encuentra el texto en cualquier parte del nombre, sin distinguir mayúsculas.
+      security: []
+      parameters:
+        - name: nombre
+          in: query
+          required: true
+          schema: { type: string }
+          example: latte
+      responses:
+        '200': *listaDeProductos
+        '400':
+          description: Falta `nombre`. Responde sin `mensaje`.
+
+  /api/productos/{id}:
+    servers: *productos
+    parameters:
+      - &idProducto
+        name: id
+        in: path
+        required: true
+        description: Id del producto
+        schema: { type: integer, format: int64 }
+    get:
+      tags: [Menú]
+      operationId: obtenerProducto
+      summary: Ver un producto
+      security: []
+      responses:
+        '200':
+          description: El producto
+          content: { application/json: { schema: { $ref: '#/components/schemas/Producto' } } }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '404':
+          description: No existe. Responde sin cuerpo.
+    put:
+      tags: [Gestión de productos]
+      operationId: editarProducto
+      summary: Editar un producto
+      description: |
+        Reemplaza todos los datos. Con `stockAnterior`, el servidor suma la diferencia al stock actual, para no borrar lo
+        que se vendió mientras se editaba.
+      security:
+        - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/ProductoDatos'
+                - type: object
+                  properties:
+                    stockAnterior:
+                      type: [integer, 'null']
+                      description: Stock que se veía al empezar a editar
+                      examples: [20]
+      responses: &cambioDeProducto
+        '200':
+          description: Producto actualizado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Producto' } } }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SoloAdministradores' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '503': { $ref: '#/components/responses/SesionNoComprobada' }
+    delete:
+      tags: [Gestión de productos]
+      operationId: eliminarProducto
+      summary: Eliminar un producto
+      description: También borra su foto. Los pedidos anteriores conservan el nombre y el precio.
+      security:
+        - sesion: []
+      responses:
+        '204':
+          description: Producto eliminado
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SoloAdministradores' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '503': { $ref: '#/components/responses/SesionNoComprobada' }
+
+  /api/productos/{id}/stock:
+    servers: *productos
+    parameters:
+      - *idProducto
+    put:
+      tags: [Gestión de productos]
+      operationId: cambiarStock
+      summary: Sumar o restar stock
+      security:
+        - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cantidad]
+              properties:
+                cantidad:
+                  type: integer
+                  description: Unidades que se suman. Negativa, se restan. El stock no puede quedar bajo cero.
+                  examples: [12]
+      responses: *cambioDeProducto
+
+  /api/productos/{id}/agotado:
+    servers: *productos
+    parameters:
+      - *idProducto
+    put:
+      tags: [Gestión de productos]
+      operationId: marcarAgotado
+      summary: Marcar como agotado por hoy
+      description: No cambia el stock. Al día siguiente vuelve a estar disponible.
+      security:
+        - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Agotado' }
+      responses: *cambioDeProducto
+
+  /api/productos/fotos:
+    servers: *productos
+    post:
+      tags: [Gestión de productos]
+      operationId: subirFoto
+      summary: Subir la foto de un producto
+      description: La ruta que devuelve se envía como `imagenUri` al crear o editar un producto.
+      security:
+        - sesion: []
+      requestBody:
+        required: true
+        description: Imagen JPEG de hasta 2 MB
+        content:
+          image/jpeg: {}
+      responses:
+        '201':
+          description: Foto guardada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imagenUri]
+                properties:
+                  imagenUri: { $ref: '#/components/schemas/RutaFoto' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SoloAdministradores' }
+        '503': { $ref: '#/components/responses/SesionNoComprobada' }
+
+  /api/productos/fotos/{id}:
+    servers: *productos
+    get:
+      tags: [Menú]
+      operationId: verFoto
+      summary: Ver una foto
+      description: Se puede guardar en caché por un año, porque una foto nunca cambia.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: La imagen
+          content:
+            image/jpeg: {}
+        '404': { $ref: '#/components/responses/NoExiste' }
+
+  /api/productos/stock/descontar:
+    servers: *productos
+    post:
+      tags: [Entre servicios]
+      operationId: descontarStock
+      summary: Descontar el stock de una compra
+      description: Si un producto no alcanza, no se descuenta ninguno.
+      security: &interna
+        - claveInterna: []
+      requestBody: &lineasDeStock
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              items: { $ref: '#/components/schemas/LineaStock' }
+      responses:
+        '200':
+          description: Los productos, en el mismo orden de la compra
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Producto' }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '403': { $ref: '#/components/responses/SoloServicios' }
+        '409': { $ref: '#/components/responses/SinStock' }
+
+  /api/productos/stock/devolver:
+    servers: *productos
+    post:
+      tags: [Entre servicios]
+      operationId: devolverStock
+      summary: Devolver el stock de una compra cancelada o que falló
+      security: *interna
+      requestBody: *lineasDeStock
+      responses:
+        '204':
+          description: Stock devuelto
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '403': { $ref: '#/components/responses/SoloServicios' }
+
+  /api/ventas/horas:
+    servers: &ventas
+      - url: http://localhost:8083
+        description: Ventas
+    get:
+      tags: [Pedidos]
+      operationId: obtenerHoras
+      summary: Ver a qué horas se puede retirar
+      description: |
+        Hasta 12 horas, cada 10 minutos. Con el local cerrado, parten desde que vuelve a abrir. Atiende de lunes a
+        viernes de 8:00 a 20:00, y sábado y domingo de 10:00 a 18:00.
+      security: []
+      responses:
+        '200':
+          description: Horas disponibles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HorasDisponibles' }
+
+  /api/ventas:
+    servers: *ventas
+    get:
+      tags: [Pedidos]
+      operationId: listarMisPedidos
+      summary: Ver mis pedidos
+      security:
+        - sesion: []
+      responses:
+        '200': &listaDeVentas
+          description: Lista de pedidos. Puede estar vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Venta' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '503': { $ref: '#/components/responses/SesionNoComprobada' }
+    post:
+      tags: [Pedidos]
+      operationId: comprar
+      summary: Hacer un pedido
+      description: |
+        Se envía qué se pide, no cuánto cuesta. El servidor toma los precios del menú, suma las opciones y calcula el
+        envío, el descuento y los puntos:
+
+        - El envío cuesta $2.000. Es gratis si los productos suman más de $10.000.
+        - Cada $100 pagados en productos dan 1 punto. Con `usarPuntos`, 100 puntos descuentan $1.000.
+
+        Para reintentar sin crear otro pedido, repite la misma `clave`: responde con el pedido que ya existe.
+      security:
+        - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VentaRequest' }
+            examples:
+              retiro:
+                summary: Retiro en el local, lo antes posible
+                value:
+                  detalles:
+                    - { idProducto: 4, cantidad: 2, opciones: [GRANDE, AVENA] }
+                  entrega: { tipo: RETIRO }
+                  nota: Sin espuma
+                  clave: 6f1c2f0e-7a53-4b0e-9a55-0d3c1b1f8e21
+              envio:
+                summary: Envío a domicilio
+                value:
+                  detalles:
+                    - { idProducto: 4, cantidad: 1 }
+                  entrega:
+                    tipo: ENVIO
+                    direccion: Av. Providencia 1234
+                    comuna: Providencia
+                    telefono: '912345678'
+      responses:
+        '201':
+          description: Pedido creado, o el que ya existía con esa clave
+          content: { application/json: { schema: { $ref: '#/components/schemas/Venta' } } }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '409': { $ref: '#/components/responses/SinStock' }
+        '503':
+          description: No respondió el servicio de productos o el de usuarios. Se puede reintentar con la misma `clave`.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/ventas/{id}:
+    servers: *ventas
+    parameters:
+      - &idVenta
+        name: id
+        in: path
+        required: true
+        description: Id del pedido
+        schema: { type: integer, format: int64 }
+    get:
+      tags: [Pedidos]
+      operationId: obtenerPedido
+      summary: Ver uno de mis pedidos
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: El pedido
+          content: { application/json: { schema: { $ref: '#/components/schemas/Venta' } } }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404':
+          description: No existe o es de otra persona. Responde sin cuerpo.
+        '503': { $ref: '#/components/responses/SesionNoComprobada' }
+
+  /api/ventas/puntos:
+    servers: *ventas
+    get:
+      tags: [Pedidos]
+      operationId: obtenerMisPuntos
+      summary: Ver mis puntos
+      description: Los puntos de un pedido se suman cuando empieza su preparación.
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Puntos que se pueden usar
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [disponibles]
+                properties:
+                  disponibles: { type: integer, minimum: 0, examples: [135] }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '503': { $ref: '#/components/responses/SesionNoComprobada' }
+
+  /api/ventas/{id}/cancelar:
+    servers: *ventas
+    parameters:
+      - *idVenta
+    post:
+      tags: [Pedidos]
+      operationId: cancelarPedido
+      summary: Cancelar un pedido
+      description: |
+        Devuelve el stock y los puntos usados. Un cliente cancela los suyos mientras estén en `PENDIENTE`; un
+        administrador, cualquiera que no se haya entregado.
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Pedido cancelado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Venta' } } }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409':
+          description: Ya se está preparando, se entregó o estaba cancelado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503': { $ref: '#/components/responses/SesionNoComprobada' }
+
+  /api/ventas/todas:
+    servers: *ventas
+    get:
+      tags: [Gestión de pedidos]
+      operationId: listarTodosLosPedidos
+      summary: Ver los pedidos de todos los clientes
+      security:
+        - sesion: []
+      responses:
+        '200': *listaDeVentas
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SoloAdministradores' }
+        '503': { $ref: '#/components/responses/SesionNoComprobada' }
+
+  /api/ventas/{id}/estado:
+    servers: *ventas
+    parameters:
+      - *idVenta
+    put:
+      tags: [Gestión de pedidos]
+      operationId: cambiarEstado
+      summary: Avanzar un pedido
+      description: |
+        El orden es `PENDIENTE`, `EN_PREPARACION`, `LISTO` y `ENTREGADO`. Se puede saltar un paso, pero no retroceder, salvo
+        de `LISTO` a `EN_PREPARACION` enviando `desde`. Para cancelar se usa `/cancelar`.
+      security:
+        - sesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CambioEstado' }
+      responses:
+        '200':
+          description: Pedido actualizado
+          content: { application/json: { schema: { $ref: '#/components/schemas/Venta' } } }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SoloAdministradores' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409':
+          description: El pedido ya cambió, o ese cambio no está permitido
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '503': { $ref: '#/components/responses/SesionNoComprobada' }
+
+  /api/ventas/usuarios/{idUsuario}/desvincular:
+    servers: *ventas
+    post:
+      tags: [Entre servicios]
+      operationId: desvincularPedidos
+      summary: Quitar los datos personales de los pedidos de una cuenta
+      description: El servicio de usuarios la llama antes de eliminar una cuenta.
+      security: *interna
+      parameters:
+        - name: idUsuario
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '204':
+          description: Datos personales eliminados
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '403': { $ref: '#/components/responses/SoloServicios' }
+        '409':
+          description: La cuenta tiene un pedido en curso
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+components:
+  securitySchemes:
+    sesion:
+      type: http
+      scheme: bearer
+      description: El `token` que entrega `/api/usuarios/login`.
+    claveInterna:
+      type: apiKey
+      in: header
+      name: X-Clave-Interna
+      description: El valor de `CLAVE_INTERNA`, compartido por los tres servicios.
+
+  responses:
+    DatosInvalidos:
+      description: Los datos no cumplen las reglas o no tienen el formato esperado. El mensaje dice qué corregir.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    SinSesion:
+      description: Falta iniciar sesión, o la sesión venció o se cerró
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    SoloAdministradores:
+      description: La cuenta no es administradora
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    SoloServicios:
+      description: La clave interna falta o no es correcta
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NoExiste:
+      description: No existe
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    SinStock:
+      description: Un producto no tiene stock suficiente, se agotó por hoy o ya no existe. No se descuenta nada.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    SesionNoComprobada:
+      description: El servicio de usuarios no respondió
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  schemas:
+    Error:
+      type: object
+      required: [mensaje]
+      properties:
+        mensaje:
+          type: string
+          description: Texto en español para mostrar a la persona
+          examples: [Debes iniciar sesión]
+
+    Mensaje:
+      type: object
+      required: [mensaje]
+      properties:
+        mensaje: { type: string }
+
+    Fecha:
+      type: string
+      description: Fecha y hora sin zona horaria
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$'
+      examples: ['2026-12-31T15:30:00']
+
+    PasswordNueva:
+      type: string
+      format: password
+      minLength: 6
+      maxLength: 50
+      examples: [cafe123]
+
+    Registro:
+      type: object
+      required: [email, nombre, password]
+      properties:
+        email:
+          type: string
+          maxLength: 100
+          description: Se guarda en minúsculas. No puede repetirse.
+          examples: [ana@example.com]
+        nombre:
+          type: string
+          maxLength: 100
+          description: Al menos 2 letras, sin números ni símbolos
+          examples: [Ana Rojas]
+        password: { $ref: '#/components/schemas/PasswordNueva' }
+
+    Rol:
+      type: string
+      enum: [CLIENTE, ADMIN]
+
+    CambioRol:
+      type: object
+      required: [rol]
+      properties:
+        rol: { $ref: '#/components/schemas/Rol' }
+
+    CambioActivo:
+      type: object
+      required: [activo]
+      properties:
+        activo: { type: boolean }
+
+    Usuario:
+      type: object
+      description: Nunca incluye la contraseña.
+      required: [id, email, nombre, fechaRegistro, activo, rol]
+      properties:
+        id: { type: integer, format: int64, examples: [7] }
+        email: { type: string, examples: [ana@example.com] }
+        nombre: { type: string, examples: [Ana Rojas] }
+        fechaRegistro: { $ref: '#/components/schemas/Fecha' }
+        activo: { type: boolean }
+        rol: { $ref: '#/components/schemas/Rol' }
+
+    IdCategoria:
+      type: integer
+      enum: [1, 2, 3, 4]
+      description: 1 Café, 2 Té, 3 Postres, 4 Snacks
+
+    GrupoOpcion:
+      type: string
+      enum: [TAMANO, LECHE, DULZOR, SHOT, SABOR]
+      description: Lo que se puede personalizar en una bebida
+
+    RutaFoto:
+      type: string
+      description: Ruta de la foto dentro del servicio de productos
+      examples: [/api/productos/fotos/0b8f2a5e-3c1d-4f6a-9b7e-2d5c8a1e4f90]
+
+    ProductoDatos:
+      type: object
+      required: [nombre, precio, idCategoria, stock]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Debe tener letras. No puede repetirse.
+          examples: [Latte]
+        descripcion: { type: [string, 'null'], maxLength: 500, examples: [Espresso con leche vaporizada] }
+        precio: { type: number, exclusiveMinimum: 0, maximum: 999999, examples: [3100] }
+        idCategoria: { $ref: '#/components/schemas/IdCategoria' }
+        stock: { type: integer, minimum: 0, maximum: 99999, examples: [20] }
+        imagenUri:
+          type: [string, 'null']
+          description: La ruta que entrega la subida de una foto. Cualquier otra dirección se descarta.
+        opciones:
+          type: [array, 'null']
+          description: |
+            Grupos de opciones que admite. Sin este campo, un café admite todos y un té, `TAMANO`, `LECHE` y `DULZOR`. La
+            comida no se personaliza.
+          items: { $ref: '#/components/schemas/GrupoOpcion' }
+
+    Producto:
+      type: object
+      required: [id, nombre, descripcion, precio, idCategoria, imagenUri, stock, fechaRegistro, activo, agotado, opciones]
+      properties:
+        id: { type: integer, format: int64, examples: [4] }
+        nombre: { type: string, examples: [Latte] }
+        descripcion: { type: [string, 'null'], examples: [Espresso con leche vaporizada] }
+        precio: { type: number, examples: [3100] }
+        idCategoria: { type: [integer, 'null'], description: '1 Café, 2 Té, 3 Postres, 4 Snacks', examples: [1] }
+        imagenUri: { type: [string, 'null'], description: Ruta de la foto. Nula si no tiene. }
+        stock: { type: integer, examples: [20] }
+        fechaRegistro: { $ref: '#/components/schemas/Fecha' }
+        activo: { type: boolean }
+        agotado: { type: boolean, description: 'No se vende por hoy, aunque quede stock' }
+        opciones:
+          type: array
+          description: Grupos de opciones que admite. Vacío si no se personaliza.
+          items: { $ref: '#/components/schemas/GrupoOpcion' }
+
+    Agotado:
+      type: object
+      required: [agotado]
+      properties:
+        agotado: { type: boolean }
+
+    LineaStock:
+      type: object
+      required: [idProducto, cantidad]
+      properties:
+        idProducto: { type: integer, format: int64, examples: [4] }
+        cantidad: { type: integer, minimum: 1, examples: [2] }
+
+    Opcion:
+      type: string
+      enum: [MEDIANO, GRANDE, DESCREMADA, SIN_LACTOSA, AVENA, AZUCAR, ENDULZANTE, SHOT_EXTRA, VAINILLA, CARAMELO]
+      description: |
+        | Grupo | Opciones y precio |
+        |---|---|
+        | `TAMANO` | `MEDIANO` +$600, `GRANDE` +$1.000 |
+        | `LECHE` | `DESCREMADA` $0, `SIN_LACTOSA` +$300, `AVENA` +$500 |
+        | `DULZOR` | `AZUCAR` $0, `ENDULZANTE` $0 |
+        | `SHOT` | `SHOT_EXTRA` +$700 |
+        | `SABOR` | `VAINILLA` +$500, `CARAMELO` +$500 |
+
+        Se elige como máximo una por grupo, salvo los sabores, que se pueden sumar.
+
+    LineaCompra:
+      type: object
+      required: [idProducto, cantidad]
+      properties:
+        idProducto: { type: integer, format: int64, examples: [4] }
+        cantidad: { type: integer, minimum: 1, examples: [2] }
+        opciones:
+          type: [array, 'null']
+          description: Solo de los grupos que admite el producto
+          items: { $ref: '#/components/schemas/Opcion' }
+
+    Entrega:
+      type: object
+      required: [tipo]
+      description: El envío exige dirección, comuna y teléfono.
+      properties:
+        tipo: { type: string, enum: [RETIRO, ENVIO] }
+        hora:
+          type: [string, 'null']
+          description: Una de las que entrega `/api/ventas/horas`. Sin ella, lo antes posible.
+          examples: ['2026-12-31T15:30:00']
+        direccion: { type: [string, 'null'], minLength: 5, maxLength: 200, examples: [Av. Providencia 1234] }
+        comuna:
+          type: [string, 'null']
+          enum: [Santiago, Providencia, Ñuñoa, Recoleta, Independencia, Estación Central, null]
+        telefono:
+          type: [string, 'null']
+          description: Celular chileno de 9 dígitos que empieza con 9. Se aceptan espacios, guiones y el prefijo +56.
+          examples: ['912345678']
+
+    VentaRequest:
+      type: object
+      required: [detalles, entrega]
+      properties:
+        detalles:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/LineaCompra' }
+        entrega: { $ref: '#/components/schemas/Entrega' }
+        usarPuntos: { type: [boolean, 'null'], description: Canjea 100 puntos por $1.000 de descuento }
+        nota: { type: [string, 'null'], maxLength: 140, examples: [Sin espuma] }
+        clave:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 36
+          description: Identifica esta compra, por ejemplo con un UUID, para reintentarla sin crear otro pedido
+
+    Estado:
+      type: string
+      enum: [PENDIENTE, EN_PREPARACION, LISTO, ENTREGADO, CANCELADO]
+
+    CambioEstado:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [PENDIENTE, EN_PREPARACION, LISTO, ENTREGADO]
+          description: Estado nuevo
+        desde:
+          description: Estado que se veía al hacer el cambio. Si el pedido ya no está en ese estado, responde 409.
+          oneOf:
+            - $ref: '#/components/schemas/Estado'
+            - type: 'null'
+
+    HorasDisponibles:
+      type: object
+      required: [ahora, abierto, horas]
+      properties:
+        ahora: { $ref: '#/components/schemas/Fecha' }
+        abierto: { type: boolean, description: Si el local está atendiendo }
+        horas:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/Fecha' }
+
+    DetalleVenta:
+      type: object
+      required: [id, idProducto, nombreProducto, cantidad, precioUnitario, subtotal, opciones]
+      properties:
+        id: { type: integer, format: int64, examples: [31] }
+        idProducto: { type: [integer, 'null'], format: int64, examples: [4] }
+        nombreProducto: { type: [string, 'null'], description: Nombre al momento de la compra, examples: [Latte] }
+        cantidad: { type: integer, examples: [2] }
+        precioUnitario: { type: number, description: Con las opciones incluidas, examples: [4600] }
+        subtotal: { type: number, examples: [9200] }
+        opciones:
+          type: array
+          items: { $ref: '#/components/schemas/Opcion' }
+
+    Venta:
+      type: object
+      description: |
+        Los campos de entrega, envío y puntos son nulos en los pedidos anteriores a esas funciones. Los datos personales
+        son nulos si la cuenta se eliminó.
+      required: [id, idUsuario, fechaVenta, envio, total, estado, tipoEntrega, horaEntrega, direccion, comuna, telefono, nombreCliente, nota, descuento, puntosGanados, puntosUsados, detalles]
+      properties:
+        id: { type: integer, format: int64, examples: [12] }
+        idUsuario: { type: [integer, 'null'], format: int64, examples: [7] }
+        nombreCliente: { type: [string, 'null'], examples: [Ana Rojas] }
+        fechaVenta: { $ref: '#/components/schemas/Fecha' }
+        estado:
+          type: string
+          description: Los pedidos más antiguos pueden tener `COMPLETADA`, que equivale a `ENTREGADO`.
+          enum: [PENDIENTE, EN_PREPARACION, LISTO, ENTREGADO, CANCELADO, COMPLETADA]
+        tipoEntrega: { type: [string, 'null'], enum: [RETIRO, ENVIO, null] }
+        horaEntrega: { type: [string, 'null'], examples: ['2026-12-31T15:30:00'] }
+        direccion: { type: [string, 'null'], description: Solo en los envíos }
+        comuna: { type: [string, 'null'], description: Solo en los envíos }
+        telefono: { type: [string, 'null'], description: Solo en los envíos }
+        nota: { type: [string, 'null'], examples: [Sin espuma] }
+        envio: { type: [number, 'null'], examples: [0] }
+        descuento: { type: [number, 'null'], examples: [0] }
+        total: { type: number, examples: [9200] }
+        puntosGanados: { type: [integer, 'null'], examples: [92] }
+        puntosUsados: { type: [integer, 'null'], description: Nulo si no se canjearon }
+        detalles:
+          type: array
+          items: { $ref: '#/components/schemas/DetalleVenta' }

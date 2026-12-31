@@ -55,6 +55,8 @@ flowchart LR
 
 El servidor calcula los precios, los puntos y el stock; la app nunca decide cuánto se cobra. Cada servicio tiene su propia base de datos.
 
+Las rutas, con sus datos y errores, están en la [documentación de la API](docs/api/README.md).
+
 | Parte | Tecnologías |
 |---|---|
 | App | Kotlin, Jetpack Compose, Material 3, Room, Retrofit |
@@ -72,7 +74,7 @@ microservicios/
 ├── usuarios/    Cuentas, sesiones y roles
 ├── producto/    Menú y stock
 └── venta/       Pedidos, estados y puntos
-docs/            Decisiones, pruebas, imágenes y origen de las fotos
+docs/            API, decisiones, pruebas, imágenes y origen de las fotos
 ```
 
 ## Decisiones
