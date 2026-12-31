@@ -47,6 +47,15 @@ fun NavController.irAPestana(ruta: String) = navigate(ruta) {
     launchSingleTop = true
 }
 
+/**
+ * Cierra la pantalla [ruta] solo si es la que está abierta. Durante la animación de salida sus botones siguen
+ * respondiendo, y un segundo toque cerraba también la pantalla anterior. Devuelve false si ya estaba cerrada.
+ */
+fun NavController.cerrar(ruta: String): Boolean = estaEn(ruta) && popBackStack()
+
+fun NavController.estaEn(ruta: String): Boolean =
+    currentDestination?.route?.substringBefore('?')?.substringBefore('/') == ruta
+
 private const val DURACION_CAMBIO_MS = 200
 
 @Composable

@@ -1,7 +1,6 @@
 package com.example.inventario.ui.screens
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -28,7 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
 import com.example.inventario.R
+import com.example.inventario.network.direccionDeFoto
 import com.example.inventario.ui.PedidosViewModel
 import com.example.inventario.ui.ProductoViewModel
 import com.example.inventario.ui.nombreDeCategoria
@@ -130,7 +131,8 @@ fun InicioScreen(navController: NavController) {
                             TarjetaFoto(
                                 producto.nombre,
                                 imagenDeProducto(producto.nombre, nombreDeCategoria(producto.idCategoria)),
-                                Modifier.weight(1f).height(128.dp)
+                                Modifier.weight(1f).height(128.dp),
+                                direccionDeFoto(producto.imagenUri)
                             ) { navController.navigate(Routes.producto(producto.id)) }
                         }
                         if (fila.size == 1) Spacer(modifier = Modifier.weight(1f))
@@ -146,14 +148,17 @@ private fun Titulo(texto: String) {
     Text(texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
 }
 
-/** Foto con el nombre centrado abajo, sobre un degradado que lo mantiene legible. */
+/** La foto que subió el administrador o, si no hay, [imagen], con el nombre centrado abajo, sobre un degradado que lo mantiene legible. */
 @Composable
-private fun TarjetaFoto(nombre: String, @DrawableRes imagen: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun TarjetaFoto(nombre: String, @DrawableRes imagen: Int, modifier: Modifier, foto: String? = null, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = modifier) {
         Box(contentAlignment = Alignment.BottomCenter) {
-            Image(
-                painter = painterResource(imagen),
+            AsyncImage(
+                model = foto,
                 contentDescription = null,
+                placeholder = painterResource(imagen),
+                error = painterResource(imagen),
+                fallback = painterResource(imagen),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )

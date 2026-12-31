@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.Cobro
+import com.example.inventario.ui.EntregaElegida
 import com.example.inventario.ui.PedidosViewModel
 import com.example.inventario.ui.components.*
 import com.example.inventario.ui.nav.Routes
@@ -32,8 +33,9 @@ fun CuentaScreen(navController: NavController) {
     LaunchedEffect(Unit) { vm.cargarPuntos() }
 
     fun salir() {
-        sesion.logout()
+        sesion.cerrarSesion()
         CarritoManager.limpiarCarrito()
+        CarritoManager.entrega = EntregaElegida()
         navController.irAPestana(Routes.INICIO)
     }
 

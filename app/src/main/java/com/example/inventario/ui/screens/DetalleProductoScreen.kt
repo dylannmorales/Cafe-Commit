@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
 import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.GrupoOpcion
 import com.example.inventario.ui.Opcion
@@ -42,7 +44,7 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
 
     Scaffold(
         topBar = {
-            BarraSuperior(producto?.nombre.orEmpty(), onVolver = { navController.popBackStack() }) {
+            BarraSuperior(producto?.nombre.orEmpty(), onVolver = { navController.cerrar(Routes.PRODUCTO) }) {
                 val esFavorito = id in favoritos.ids
                 IconButton(onClick = { favoritos.alternar(id) }) {
                     Icon(
@@ -70,12 +72,13 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
                             },
                             enabled = producto.id > 0 && disponibles >= cantidad,
                             onClick = {
+                                // Un segundo toque mientras la pantalla se cierra no agrega otra vez
+                                if (!navController.cerrar(Routes.PRODUCTO)) return@BotonPrincipal
                                 CarritoManager.agregarProducto(
                                     producto.id, producto.nombre, producto.precio,
                                     nombreDeCategoria(producto.idCategoria), producto.imagenUri, opciones, cantidad
                                 )
                                 Toast.makeText(context, "Agregado al carrito", Toast.LENGTH_SHORT).show()
-                                navController.popBackStack()
                             }
                         )
                     }

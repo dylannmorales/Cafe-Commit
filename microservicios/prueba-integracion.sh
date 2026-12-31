@@ -60,6 +60,19 @@ igual "El pedido queda cancelado" CANCELADO "$(dato .estado)"
 pedir POST "8083/api/ventas/$VENTA/cancelar" 409
 igual "Cancelar devuelve el stock una sola vez" "$ANTES" "$(stock)"
 
+COMPRA="{\"detalles\":[{\"idProducto\":$PRODUCTO,\"cantidad\":1}],\"entrega\":{\"tipo\":\"RETIRO\"},\"clave\":\"reintento\"}"
+pedir POST 8083/api/ventas 201 "$COMPRA"
+VENTA=$(dato .id)
+pedir POST 8083/api/ventas 201 "$COMPRA"
+igual "Reintentar una compra no crea otro pedido" "$VENTA" "$(dato .id)"
+igual "Ni vuelve a descontar el stock" $((ANTES - 1)) "$(stock)"
+pedir POST "8083/api/ventas/$VENTA/cancelar" 200
+
+pedir POST 8081/api/usuarios/salir 204
+pedir GET 8083/api/ventas 401
+entrar cafe123
+echo "bien   Cerrar sesión la anula en el servidor"
+
 TOKEN_ANTERIOR=$TOKEN
 TOKEN=""
 for _ in 1 2 3 4 5; do

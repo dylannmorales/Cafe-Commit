@@ -24,6 +24,9 @@ import com.example.inventario.ui.components.*
 import com.example.inventario.ui.descripcion
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.nav.irAPestana
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -33,7 +36,10 @@ private const val ACTUALIZAR_CADA_MS = 5000L
 @Composable
 fun BotonPedirDeNuevo(pedido: VentaResponse, vm: PedidosViewModel, navController: NavController) {
     val context = LocalContext.current
+    // Al terminar se abre el carrito: un segundo toque durante la animación no debe agregar todo otra vez
+    val pantalla = remember { navController.currentDestination?.id }
     BotonSecundario("Pedir de nuevo", onClick = {
+        if (navController.currentDestination?.id != pantalla) return@BotonSecundario
         vm.repetir(pedido) { faltantes ->
             if (faltantes.isNotEmpty()) {
                 Toast.makeText(context, "No disponible: " + faltantes.joinToString(", "), Toast.LENGTH_LONG).show()
@@ -49,6 +55,7 @@ fun PedidosScreen(navController: NavController) {
     val pedidos = vm.pedidos
     val context = LocalContext.current
     var porCancelar by remember { mutableStateOf<VentaResponse?>(null) }
+    var porEntregar by remember { mutableStateOf<VentaResponse?>(null) }
     fun avisar(texto: String) = Toast.makeText(context, texto, Toast.LENGTH_LONG).show()
 
     porCancelar?.let { pedido ->
@@ -63,11 +70,26 @@ fun PedidosScreen(navController: NavController) {
         )
     }
 
-    // Mientras la pantalla está abierta, el estado de los pedidos se actualiza solo
-    LaunchedEffect(Unit) {
-        while (true) {
-            vm.cargarPedidos()
-            delay(ACTUALIZAR_CADA_MS)
+    fun mover(pedido: VentaResponse, estado: EstadoPedido) = vm.avanzar(pedido, estado) { avisar(it ?: return@avanzar) }
+
+    porEntregar?.let { pedido ->
+        Confirmar(
+            titulo = "¿Entregaste el pedido #${pedido.id}?",
+            texto = "Quedará cerrado y no se podrá cambiar ni cancelar.",
+            accion = "Marcar entregado",
+            onConfirmar = { mover(pedido, EstadoPedido.ENTREGADO) },
+            onCerrar = { porEntregar = null }
+        )
+    }
+
+    // Mientras la pantalla está a la vista, el estado de los pedidos se actualiza solo
+    val ciclo = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(ciclo) {
+        ciclo.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                vm.cargarPedidos()
+                delay(ACTUALIZAR_CADA_MS)
+            }
         }
     }
 
@@ -108,8 +130,12 @@ fun PedidosScreen(navController: NavController) {
                     if (vm.esAdmin && siguiente != null) {
                         BotonPrincipal(
                             "Marcar: " + siguiente.nombrePara(pedido.esEnvio()).lowercase(),
-                            onClick = { vm.avanzar(pedido, siguiente) { avisar(it ?: return@avanzar) } }
+                            cargando = vm.cambiando == pedido.id,
+                            onClick = { if (siguiente.esFinal) porEntregar = pedido else mover(pedido, siguiente) }
                         )
+                        estado.anterior()?.let { anterior ->
+                            BotonSecundario("Volver a: " + anterior.nombre.lowercase(), onClick = { mover(pedido, anterior) })
+                        }
                     } else if (!vm.esAdmin) {
                         BotonPedirDeNuevo(pedido, vm, navController)
                     }

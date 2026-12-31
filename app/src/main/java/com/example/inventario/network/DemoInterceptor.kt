@@ -56,7 +56,9 @@ class DemoInterceptor : Interceptor {
         val menu: Int = MENU_DEMO_VERSION,
         val cuentas: List<Cuenta> = emptyList(),
         val productos: List<ProductoResponse> = MENU_DEMO,
-        val ventas: List<VentaResponse> = emptyList()
+        val ventas: List<VentaResponse> = emptyList(),
+        /** Pedidos que movió el administrador: esos ya no avanzan solos. */
+        val atendidas: Set<Long> = emptySet()
     )
 
     private data class Codigo(val email: String, val valor: String, val creado: Long, val intentos: Int = 0)
@@ -154,6 +156,7 @@ class DemoInterceptor : Interceptor {
         val accion = "${request.method} ${ruta.replace("/$id", "/{id}")}"
 
         when (accion) {
+            "POST /api/usuarios/salir" -> return 204 to null
             "POST /api/usuarios/registro" -> return registrar(request.leer(), d)
             "POST /api/usuarios/login" -> return iniciarSesion(request.leer(), d)
             "POST /api/usuarios/recuperar" -> return pedirCodigo(request.leer(), d)
@@ -196,7 +199,10 @@ class DemoInterceptor : Interceptor {
     private fun actualizarProducto(id: Long?, solicitud: ProductoRequest, d: Datos): Pair<Int, Any?> {
         val actual = d.productos.find { it.id == id } ?: return 404 to ErrorResponse("Producto no encontrado")
         errorDeProducto(solicitud, actual, d)?.let { return 400 to ErrorResponse(it) }
-        val cambiado = solicitud.conId(actual.id)
+        // Como el servidor: se aplica la diferencia, para no borrar lo vendido mientras se editaba
+        val stock = solicitud.stockAnterior?.let { (actual.stock ?: 0) + solicitud.stock - it } ?: solicitud.stock
+        if (stock < 0) return 400 to ErrorResponse("Se vendieron unidades mientras editabas. Quedan ${actual.stock}")
+        val cambiado = solicitud.copy(stock = stock).conId(actual.id)
         guardar(d.copy(productos = d.productos.map { if (it.id == id) cambiado else it }))
         return 200 to cambiado
     }
@@ -379,11 +385,17 @@ class DemoInterceptor : Interceptor {
         }
         val venta = d.ventas.find { it.id == id } ?: return 404 to null
         val actual = EstadoPedido.de(alDia(venta).estado)
-        if (actual.esFinal || EstadoPedido.de(cambio.estado) <= actual) {
+        val nuevo = EstadoPedido.de(cambio.estado)
+        val vigente = cambio.desde == null || EstadoPedido.de(cambio.desde) == actual
+        val deshace = cambio.desde != null && nuevo == actual.anterior()
+        if (!vigente || actual.esFinal || !(nuevo > actual || deshace)) {
             return 409 to ErrorResponse("El pedido ya cambió. Revisa su estado actual")
         }
         val cambiada = venta.copy(estado = cambio.estado)
-        guardar(d.copy(ventas = d.ventas.map { if (it.id == id) cambiada else it }))
+        guardar(d.copy(
+            ventas = d.ventas.map { if (it.id == id) cambiada else it },
+            atendidas = d.atendidas + cambiada.id
+        ))
         return 200 to cambiada
     }
 
@@ -406,7 +418,7 @@ class DemoInterceptor : Interceptor {
     }
 
     private fun alDia(venta: VentaResponse): VentaResponse {
-        if (EstadoPedido.de(venta.estado).esFinal) return venta
+        if (EstadoPedido.de(venta.estado).esFinal || datos?.atendidas?.contains(venta.id) == true) return venta
         val inicio = venta.fechaVenta?.let { formato().parse(it) }?.time ?: return venta
         val segundos = (System.currentTimeMillis() - inicio) / 1000
         val automatico = when {

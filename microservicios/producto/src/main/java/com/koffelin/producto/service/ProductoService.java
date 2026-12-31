@@ -72,7 +72,7 @@ public class ProductoService {
         if (!Objects.equals(fotoAnterior, producto.getImagenUri())) {
             fotoService.borrar(fotoAnterior);
         }
-        producto.setStock(datos.getStock());
+        producto.setStock(stockEditado(producto, datos));
         return productoRepository.save(producto);
     }
     
@@ -117,6 +117,7 @@ public class ProductoService {
         return producto;
     }
     
+    @Transactional
     public Producto actualizarStock(Long id, Integer cantidad) {
         if (cantidad == null) {
             throw new IllegalArgumentException("Falta la cantidad");
@@ -129,8 +130,18 @@ public class ProductoService {
         return productoRepository.save(producto);
     }
     
+    /** Suma lo que cambió el administrador, para no borrar lo vendido mientras editaba. */
+    private int stockEditado(Producto producto, Producto datos) {
+        if (datos.getStockAnterior() == null) {
+            return datos.getStock();
+        }
+        int stock = producto.getStock() + datos.getStock() - datos.getStockAnterior();
+        exigir(stock >= 0, "Se vendieron unidades mientras editabas. Quedan " + producto.getStock());
+        return stock;
+    }
+    
     private Producto existente(Long id) {
-        return productoRepository.findById(id)
+        return productoRepository.buscarParaCambiar(id)
                 .orElseThrow(() -> new NoSuchElementException("Producto no encontrado"));
     }
     

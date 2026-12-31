@@ -7,6 +7,18 @@ import androidx.compose.runtime.setValue
 
 /** Productos favoritos de cada persona, guardados en el teléfono. */
 class Favoritos(context: Context) {
+    companion object {
+        /** Al iniciar sesión, suma los que se marcaron antes de tener una. */
+        fun conservarSinSesion(context: Context) {
+            val prefs = context.getSharedPreferences("favoritos", Context.MODE_PRIVATE)
+            val sinSesion = prefs.getStringSet("usuario_null", emptySet()).orEmpty()
+            val clave = "usuario_${SessionManager.getInstance(context).getUserId()}"
+            if (sinSesion.isEmpty() || clave == "usuario_null") return
+            val propios = prefs.getStringSet(clave, emptySet()).orEmpty()
+            prefs.edit().putStringSet(clave, propios + sinSesion).remove("usuario_null").apply()
+        }
+    }
+
     private val prefs = context.getSharedPreferences("favoritos", Context.MODE_PRIVATE)
     private val clave = "usuario_${SessionManager.getInstance(context).getUserId()}"
 

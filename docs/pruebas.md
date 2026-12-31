@@ -2,10 +2,10 @@
 
 | Parte | Pruebas | Líneas cubiertas | Ramas cubiertas |
 |---|---|---|---|
-| Servicio de usuarios | 35 | 89,1 % | 80,6 % |
-| Servicio de productos | 34 | 83,2 % | 67,5 % |
-| Servicio de ventas | 37 | 78,3 % | 74,6 % |
-| App Android | 62 | 53,0 % | 34,3 % |
+| Servicio de usuarios | 36 | 89,1 % | 80,6 % |
+| Servicio de productos | 35 | 83,2 % | 67,5 % |
+| Servicio de ventas | 39 | 78,3 % | 74,6 % |
+| App Android | 75 | 53,0 % | 34,3 % |
 
 Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las pruebas; las ramas, qué caminos de cada decisión se recorrieron.
 
@@ -17,6 +17,9 @@ Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las 
 - **App:** el carrito con sus opciones, el costo de envío y los puntos, el horario del local, las tarjetas de pedido, la sesión, la base de datos local, los formularios de login, registro y productos, las reglas de cada dato, el JSON que se intercambia con los servicios, y la demo completa, incluido que los datos se conserven al cerrarla.
 
 En la app todavía no tienen pruebas las pantallas de Inicio, Menú, detalle de producto, Cuenta y Nosotros.
+
+## Recorrido por la app
+`RecorridoTest` abre la versión demo y la usa como una persona: toques dobles, cambio de pestaña con el servidor lento, teléfono girado, app minimizada, y los flujos de cliente y administrador. Cada prueba reproduce una falla que existió.
 
 ## Compra completa
 `microservicios/prueba-integracion.sh` usa los tres servicios y MariaDB levantados con Docker. Se registra, compra, cancela, recupera la contraseña y elimina la cuenta, y revisa el stock en cada paso.
@@ -35,6 +38,7 @@ mvn test
 # App: desde la raíz, con el SDK de Android instalado
 bash gradlew testDebugUnitTest createDebugUnitTestCoverageReport
 # Reporte: app/build/reports/coverage/test/debug/index.html
+bash gradlew testDemoUnitTest --tests '*RecorridoTest'
 ```
 
 Productos y ventas usan una base H2 en memoria. Las pruebas de usuarios simulan la base, salvo la recuperación de contraseña, que usa H2 y simula solo el correo. La app usa Robolectric, que ejecuta código de Android en el computador.

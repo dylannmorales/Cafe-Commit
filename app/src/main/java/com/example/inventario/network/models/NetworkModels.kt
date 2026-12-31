@@ -30,7 +30,9 @@ data class ProductoRequest(
     val precio: Double,
     val idCategoria: Int,
     val stock: Int,
-    val imagenUri: String? = null
+    val imagenUri: String? = null,
+    /** Al editar, el stock que se veía al abrir. Se cambia la diferencia, por si hubo ventas entretanto. */
+    val stockAnterior: Int? = null
 )
 
 data class FotoResponse(val imagenUri: String)
@@ -65,14 +67,17 @@ data class EntregaRequest(
     }
 }
 
-data class CambioEstadoRequest(val estado: String)
+/** [desde] es el estado que se veía: si el pedido ya cambió, el servidor lo rechaza. */
+data class CambioEstadoRequest(val estado: String, val desde: String? = null)
 
 data class PuntosResponse(val disponibles: Int)
 
 data class VentaRequest(
     val detalles: List<DetalleVentaRequest>,
     val entrega: EntregaRequest? = null,
-    val usarPuntos: Boolean? = null
+    val usarPuntos: Boolean? = null,
+    /** Identifica la compra: si se reintenta con la misma clave, el servidor no crea otro pedido. */
+    val clave: String? = null
 )
 
 data class DetalleVentaResponse(

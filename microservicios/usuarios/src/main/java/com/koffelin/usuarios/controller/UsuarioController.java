@@ -70,6 +70,13 @@ public class UsuarioController {
         }
     }
     
+    @PostMapping("/salir")
+    public ResponseEntity<Void> salir(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String autorizacion) {
+        sesionService.cerrar(autorizacion);
+        return ResponseEntity.noContent().build();
+    }
+    
     /** Responde lo mismo exista o no la cuenta, para no revelar quién está registrado. */
     @PostMapping("/recuperar")
     public ResponseEntity<?> recuperar(@RequestBody Map<String, String> datos) {

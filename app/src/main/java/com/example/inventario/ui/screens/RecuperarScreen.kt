@@ -22,6 +22,7 @@ import com.example.inventario.network.models.RecuperarRequest
 import com.example.inventario.network.models.RestablecerRequest
 import com.example.inventario.ui.components.*
 import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
 import com.example.inventario.utils.SessionManager
 import com.example.inventario.utils.errorDeClave
 import com.example.inventario.utils.errorDeCodigo
@@ -97,7 +98,7 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
     }
 
     Scaffold(
-        topBar = { BarraSuperior("Recuperar contraseña", onVolver = { navController.popBackStack() }) }
+        topBar = { BarraSuperior("Recuperar contraseña", onVolver = { navController.cerrar(Routes.RECUPERAR) }) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -161,7 +162,7 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
                     BotonPrincipal("Iniciar sesión", onClick = {
                         // Desde Mi cuenta había una sesión abierta, que ya no sirve
                         SessionManager.getInstance(context).logout()
-                        navController.popBackStack()
+                        navController.cerrar(Routes.RECUPERAR)
                         if (navController.currentDestination?.route != Routes.LOGIN) navController.navigate(Routes.LOGIN)
                     })
                 }

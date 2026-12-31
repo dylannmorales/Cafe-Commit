@@ -15,8 +15,9 @@ object RetrofitClient {
     /** También descarga las fotos: así la demo responde por ellas igual que por los datos. */
     val okHttpClient = OkHttpClient.Builder()
         .addInterceptor { chain ->
-            val peticion = chain.request().newBuilder().apply {
-                token?.let { header("Authorization", "Bearer $it") }
+            val original = chain.request()
+            val peticion = original.newBuilder().apply {
+                if (original.header("Authorization") == null) token?.let { header("Authorization", "Bearer $it") }
             }.build()
             chain.proceed(peticion)
         }
