@@ -371,7 +371,7 @@ class RecorridoTest {
 
     /** Hasta el final de la pantalla. performScrollTo no termina con el reloj detenido si hay que desplazarse. */
     private fun bajar() {
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy))
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 5000f) }
         avanzar(1000)
     }
