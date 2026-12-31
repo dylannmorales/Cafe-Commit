@@ -145,6 +145,10 @@ dependencies {
     // Fotos de los productos
     implementation(libs.coil.compose)
 
+    // Avisos cuando un pedido está listo
+    implementation(libs.work.runtime)
+    testImplementation(libs.work.testing)
+
     // Tests / tooling
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
