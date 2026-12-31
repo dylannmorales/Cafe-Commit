@@ -31,6 +31,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.inventario.BuildConfig
+import com.example.inventario.R
 import com.example.inventario.avisos.AvisosDePedido
 import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.network.models.HorasResponse
@@ -196,7 +197,11 @@ fun CarritoScreen(navController: NavController) {
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Pago", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                    Selector(listOf(if (retiro) "En el local" else "Al recibir", "Webpay"), if (elegida.enLinea) 1 else 0) {
+                    Selector(
+                        listOf(if (retiro) "En el local" else "Al recibir", "Webpay"),
+                        if (elegida.enLinea) 1 else 0,
+                        logos = mapOf(1 to R.drawable.logo_webpay)
+                    ) {
                         CarritoManager.entrega = elegida.copy(enLinea = it == 1)
                     }
                     Text(

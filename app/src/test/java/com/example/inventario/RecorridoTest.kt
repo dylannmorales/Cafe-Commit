@@ -151,7 +151,7 @@ class RecorridoTest {
         val antes = pedidos().size
         fun irAPagar() {
             bajar()
-            tocar(boton("Webpay"))
+            tocar(compose.onNodeWithContentDescription("Webpay"))
             tocar(boton("Ir a pagar"))
             esperar()
         }

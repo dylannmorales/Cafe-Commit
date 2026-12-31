@@ -19,7 +19,7 @@ Es un proyecto de portafolio: el local, los contactos y los productos son de eje
 | **Seguimiento** | **Administrador** | **Modo oscuro** |
 | <img src="docs/imagenes/pedidos.png" width="240" alt="Detalle de un pedido visto por el cliente, con su avance y el botón para compartir el comprobante"> | <img src="docs/imagenes/admin-pedidos.png" width="240" alt="Pedidos por entregar, ordenados por hora, vistos por el administrador"> | <img src="docs/imagenes/menu-oscuro.png" width="240" alt="Menú en modo oscuro"> |
 
-Las fotos de los productos son de uso libre; sus autores están en [docs/fotos.md](docs/fotos.md).
+Las fotos de los productos son de uso libre; sus autores están en [docs/fotos.md](docs/fotos.md). El logo de Webpay es de Transbank y viene de sus [recursos gráficos](https://www.transbankdevelopers.cl/brand-assets) para integradores.
 
 ## Funciones
 

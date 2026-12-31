@@ -113,7 +113,7 @@ class CarritoScreenTest {
         compose.onNodeWithText("Envío").performScrollTo().performClick()
         compose.onNodeWithText("Pagas al recibirlo, en efectivo o con tarjeta.").performScrollTo().assertIsDisplayed()
 
-        compose.onNodeWithText("Webpay").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Webpay").performScrollTo().performClick()
         compose.onNodeWithText("La app no ve los datos de tu tarjeta.", substring = true).assertExists()
         compose.onNodeWithText("Ir a pagar").assertIsDisplayed()
     }
