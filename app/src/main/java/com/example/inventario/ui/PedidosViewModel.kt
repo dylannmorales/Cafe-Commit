@@ -1,7 +1,9 @@
 package com.example.inventario.ui
 
 import android.app.Application
+import android.widget.Toast
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -18,9 +20,13 @@ import com.example.inventario.network.models.VentaResponse
 import com.example.inventario.utils.SessionManager
 import com.example.inventario.utils.errorDeDireccion
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import retrofit2.Response
+import java.util.UUID
 
 /** Compras, historial y puntos de quien inició sesión; para un administrador, los pedidos de todos. */
 class PedidosViewModel(app: Application) : AndroidViewModel(app) {
@@ -38,8 +44,19 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var error by mutableStateOf<String?>(null)
         private set
-    var comprando by mutableStateOf(false)
+    val comprando get() = Compra.enCurso
+    val errorDeCompra get() = Compra.error
+    /** Aumenta con cada pedido confirmado. */
+    val comprasHechas get() = Compra.hechas
+    /** Pedido que se está cambiando: su botón espera, para que un doble toque no lo avance dos veces. */
+    var cambiando by mutableStateOf<Long?>(null)
         private set
+    private var repitiendo = false
+    private var cerrado = false
+
+    override fun onCleared() {
+        cerrado = true
+    }
 
     suspend fun cargarPedidos() {
         if (!conSesion) {
@@ -70,50 +87,94 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun avanzar(pedido: VentaResponse, estado: EstadoPedido, alTerminar: (error: String?) -> Unit) =
-        cambiar("No se pudo cambiar el pedido", alTerminar) {
-            api.cambiarEstado(pedido.id, CambioEstadoRequest(estado.name))
+        cambiar(pedido, "No se pudo cambiar el pedido", alTerminar) {
+            api.cambiarEstado(pedido.id, CambioEstadoRequest(estado.name, pedido.estado))
         }
 
     fun cancelar(pedido: VentaResponse, alTerminar: (error: String?) -> Unit) =
-        cambiar("No se pudo cancelar el pedido", alTerminar) { api.cancelar(pedido.id) }
+        cambiar(pedido, "No se pudo cancelar el pedido", alTerminar) { api.cancelar(pedido.id) }
 
-    private fun cambiar(porDefecto: String, alTerminar: (String?) -> Unit, llamada: suspend () -> Response<VentaResponse>) {
+    private fun cambiar(
+        pedido: VentaResponse,
+        porDefecto: String,
+        alTerminar: (String?) -> Unit,
+        llamada: suspend () -> Response<VentaResponse>
+    ) {
+        if (cambiando != null) return
+        cambiando = pedido.id
         viewModelScope.launch {
             pedir(porDefecto, llamada)
             val fallo = error
             // También si falló: suele ser porque el pedido avanzó y la lista quedó atrasada
             cargarPedidos()
+            cambiando = null
             alTerminar(fallo)
         }
     }
 
-    fun comprar(entrega: EntregaRequest, usarPuntos: Boolean, alTerminar: () -> Unit) {
-        error = when {
+    /** Sigue aunque se cambie de pantalla: si se cortara, el pedido existiría y el carrito seguiría lleno. */
+    fun comprar(entrega: EntregaRequest, usarPuntos: Boolean) {
+        if (comprando) return
+        Compra.error = when {
             sesion.getUserId() == null -> "Debes iniciar sesión para realizar una compra"
             entrega.tipo == EntregaRequest.ENVIO -> errorDeDireccion(entrega.direccion)
             else -> null
         }
-        if (error != null || comprando) return
-        comprando = true
-        viewModelScope.launch {
-            val detalles = CarritoManager.carritoItems.value.map { item ->
-                DetalleVentaRequest(
-                    item.id.toLong(), item.cantidad, item.opciones.map { it.name }.ifEmpty { null }
-                )
+        if (Compra.error != null) return
+        Compra.enCurso = true
+        val comprados = CarritoManager.carritoItems.value
+        val solicitud = Compra.identificar(
+            VentaRequest(
+                comprados.map { item ->
+                    DetalleVentaRequest(item.id.toLong(), item.cantidad, item.opciones.map { it.name }.ifEmpty { null })
+                },
+                entrega,
+                usarPuntos
+            )
+        )
+        Compra.scope.launch {
+            Compra.error = try {
+                val respuesta = api.registrarVenta(solicitud)
+                if (respuesta.code() == 401) sesion.logout()
+                // Con un error del servidor no se sabe si el pedido alcanzó a guardarse
+                if (respuesta.code() < 500) Compra.sinRespuesta = null
+                if (respuesta.isSuccessful) null else respuesta.mensajeDeError("No se pudo completar la compra")
+            } catch (e: Exception) {
+                e.mensajeDeConexion()
             }
-            val venta = pedir("No se pudo completar la compra") {
-                api.registrarVenta(VentaRequest(detalles, entrega, usarPuntos))
+            if (Compra.error == null) {
+                CarritoManager.quitar(comprados)
+                Compra.hechas++
             }
-            comprando = false
-            if (venta != null) {
-                CarritoManager.limpiarCarrito()
-                alTerminar()
+            Compra.enCurso = false
+            if (cerrado) {
+                val aviso = Compra.error?.let { "No se confirmó tu pedido. $it" } ?: "Tu pedido quedó confirmado"
+                Toast.makeText(getApplication(), aviso, Toast.LENGTH_LONG).show()
             }
+        }
+    }
+
+    /** La compra en curso, compartida entre pantallas. */
+    private object Compra {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        var enCurso by mutableStateOf(false)
+        var error by mutableStateOf<String?>(null)
+        var hechas by mutableIntStateOf(0)
+
+        /** Última solicitud de la que no se supo el resultado. */
+        var sinRespuesta: VentaRequest? = null
+
+        /** Reintentar lo mismo usa la misma clave, así el servidor no lo registra dos veces. */
+        fun identificar(solicitud: VentaRequest): VentaRequest {
+            val clave = sinRespuesta?.takeIf { it.copy(clave = null) == solicitud }?.clave ?: UUID.randomUUID().toString()
+            return solicitud.copy(clave = clave).also { sinRespuesta = it }
         }
     }
 
     /** Vuelve a poner el pedido en el carrito con los precios de hoy. Entrega los nombres que ya no están. */
     fun repetir(pedido: VentaResponse, alTerminar: (faltantes: List<String>) -> Unit) {
+        if (repitiendo) return
+        repitiendo = true
         viewModelScope.launch {
             val menu = productoDao.getAll().first().associateBy { it.id }
             val faltantes = mutableListOf<String>()
@@ -130,6 +191,7 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             alTerminar(faltantes)
+            repitiendo = false
         }
     }
 
@@ -157,6 +219,9 @@ enum class EstadoPedido(val nombre: String) {
     val esFinal get() = this == ENTREGADO || this == CANCELADO
 
     fun nombrePara(esEnvio: Boolean) = if (this == LISTO) (if (esEnvio) "En camino" else "Listo para retirar") else nombre
+
+    /** El único paso que se puede deshacer. Antes de eso el cliente todavía podría cancelar. */
+    fun anterior(): EstadoPedido? = if (this == LISTO) EN_PREPARACION else null
 
     fun siguiente(): EstadoPedido? = if (esFinal) null else entries[ordinal + 1]
 

@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.example.inventario.ui.CarritoManager
+import com.example.inventario.ui.EntregaElegida
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.utils.SessionManager
 import org.junit.Assert.assertEquals
@@ -34,6 +35,7 @@ class CarritoScreenTest {
     fun prepararCarrito() {
         SessionManager.getInstance(ApplicationProvider.getApplicationContext()).logout()
         CarritoManager.limpiarCarrito()
+        CarritoManager.entrega = EntregaElegida()
         CarritoManager.agregarProducto(1, "Café Kotlin", 6000.0)
         compose.setContent {
             val nav = rememberNavController()

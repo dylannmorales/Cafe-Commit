@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.mensajeDeAcceso
 import com.example.inventario.network.mensajeDeConexion
@@ -47,7 +49,7 @@ fun RegistroScreen(navController: NavController) {
     
     Scaffold(
         topBar = {
-            BarraSuperior("Crear cuenta", onVolver = { navController.popBackStack() })
+            BarraSuperior("Crear cuenta", onVolver = { navController.cerrar(Routes.REGISTRO) })
         }
     ) { innerPadding ->
         Column(
@@ -172,7 +174,7 @@ fun RegistroScreen(navController: NavController) {
                                     // Registro exitoso
                                     successMessage = "Cuenta creada. Ahora inicia sesión."
                                     delay(1500)
-                                    navController.popBackStack()
+                                    navController.cerrar(Routes.REGISTRO)
                                 } else {
                                     errorMessage = response.mensajeDeAcceso("No se pudo crear la cuenta")
                                 }
@@ -194,7 +196,7 @@ fun RegistroScreen(navController: NavController) {
             
             // Link para volver al login
             TextButton(
-                onClick = { navController.popBackStack() }
+                onClick = { navController.cerrar(Routes.REGISTRO) }
             ) {
                 Text(
                     "¿Ya tienes cuenta? Inicia sesión",

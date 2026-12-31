@@ -97,6 +97,22 @@ class VentaServiceTest {
     }
 
     @Test
+    @DisplayName("Solo un pedido listo vuelve a preparación, y solo si sigue como se veía")
+    void deshaceUnListoMarcadoPorError() {
+        Long id = registrar(1L, new DetalleVenta(10L, 1, 1000.0)).getId();
+        assertThatThrownBy(() -> service.actualizarEstadoVenta(id, Estado.EN_PREPARACION, Estado.LISTO))
+                .isInstanceOf(IllegalStateException.class);
+        service.actualizarEstadoVenta(id, Estado.PENDIENTE, Estado.LISTO);
+        assertThatThrownBy(() -> service.actualizarEstadoVenta(id, Estado.PENDIENTE, Estado.EN_PREPARACION))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(service.actualizarEstadoVenta(id, Estado.LISTO, Estado.EN_PREPARACION).getEstado())
+                .isEqualTo("EN_PREPARACION");
+        assertThatThrownBy(() -> service.actualizarEstadoVenta(id, Estado.EN_PREPARACION, Estado.PENDIENTE))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     @DisplayName("Cambiar el estado de una venta que no existe falla")
     void estadoDeVentaInexistente() {
         assertThatThrownBy(() -> service.actualizarEstadoVenta(999L, Estado.LISTO))

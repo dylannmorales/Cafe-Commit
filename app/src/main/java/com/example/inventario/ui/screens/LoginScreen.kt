@@ -26,6 +26,8 @@ import com.example.inventario.ui.components.CampoClave
 import com.example.inventario.ui.components.LogoConNombre
 import com.example.inventario.ui.components.MensajeError
 import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
+import com.example.inventario.utils.Favoritos
 import com.example.inventario.utils.SessionManager
 import com.example.inventario.utils.errorDeClave
 import com.example.inventario.utils.errorDeCorreo
@@ -75,8 +77,9 @@ fun LoginScreen(navController: NavController) {
                                     usuario.rol
                                 )
                             }
+                            Favoritos.conservarSinSesion(context)
                             // Vuelve a donde estaba, por ejemplo, al carrito
-                            navController.popBackStack()
+                            navController.cerrar(Routes.LOGIN)
                         } else {
                             errorMessage = loginResponse.mensaje ?: "Credenciales inválidas"
                         }
@@ -97,7 +100,7 @@ fun LoginScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            BarraSuperior("Iniciar sesión", onVolver = { navController.popBackStack() })
+            BarraSuperior("Iniciar sesión", onVolver = { navController.cerrar(Routes.LOGIN) })
         }
     ) { innerPadding ->
         Column(

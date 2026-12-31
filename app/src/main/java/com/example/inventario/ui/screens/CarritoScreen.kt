@@ -26,6 +26,7 @@ import com.example.inventario.ui.PedidosViewModel
 import com.example.inventario.ui.components.*
 import com.example.inventario.ui.descripcion
 import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.estaEn
 import com.example.inventario.ui.nav.irAPestana
 import com.example.inventario.utils.errorDeDireccion
 import kotlinx.coroutines.launch
@@ -35,9 +36,8 @@ import java.util.Calendar
 fun CarritoScreen(navController: NavController) {
     val vm: PedidosViewModel = viewModel()
     val items by CarritoManager.carritoItems
-    var retiro by rememberSaveable { mutableStateOf(true) }
-    var minutos by rememberSaveable { mutableIntStateOf(MINUTOS_RETIRO.first()) }
-    var direccion by rememberSaveable { mutableStateOf("") }
+    val elegida = CarritoManager.entrega
+    val (retiro, minutos, direccion) = elegida
     var canjear by rememberSaveable { mutableStateOf(false) }
 
     var revisar by rememberSaveable { mutableStateOf(false) }
@@ -48,6 +48,10 @@ fun CarritoScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) { vm.cargarPuntos() }
+    val comprasAlAbrir = remember { vm.comprasHechas }
+    LaunchedEffect(vm.comprasHechas) {
+        if (vm.comprasHechas != comprasAlAbrir && navController.estaEn(Routes.CARRITO)) navController.irAPestana(Routes.PEDIDOS)
+    }
     LaunchedEffect(menu) { CarritoManager.actualizarPrecios(menu.associate { it.id to it.precio }) }
 
     fun eliminar(item: CarritoItem) {
@@ -101,16 +105,16 @@ fun CarritoScreen(navController: NavController) {
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Entrega", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                    Selector(listOf("Retiro en el local", "Envío"), if (retiro) 0 else 1) { retiro = it == 0 }
+                    Selector(listOf("Retiro en el local", "Envío"), if (retiro) 0 else 1) { CarritoManager.entrega = elegida.copy(retiro = it == 0) }
                     if (!Horario.estaAbierto(Calendar.getInstance())) {
                         Text("Ahora el local está cerrado. Como es una app de ejemplo, puedes pedir igual.", style = MaterialTheme.typography.bodyMedium)
                     }
                     if (retiro) {
-                        ElegirHora(minutos, onElegir = { minutos = it })
+                        ElegirHora(minutos, onElegir = { CarritoManager.entrega = elegida.copy(minutos = it) })
                     } else {
                         OutlinedTextField(
                             value = direccion,
-                            onValueChange = { direccion = it.take(200) },
+                            onValueChange = { CarritoManager.entrega = elegida.copy(direccion = it.take(200)) },
                             label = { Text("Dirección") },
                             enabled = !vm.comprando,
                             isError = revisar && direccionError != null,
@@ -147,7 +151,7 @@ fun CarritoScreen(navController: NavController) {
                 modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                (if (revisar && pendiente != null) pendiente else vm.error)?.let { MensajeError(it) }
+                (if (revisar && pendiente != null) pendiente else vm.errorDeCompra)?.let { MensajeError(it) }
                 if (!vm.conSesion) Text("Para confirmar te pediremos iniciar sesión. Tu carrito se conserva.", style = MaterialTheme.typography.bodyMedium)
                 BotonPrincipal(
                     texto = "Confirmar pedido",
@@ -162,7 +166,7 @@ fun CarritoScreen(navController: NavController) {
                         }
                         val entrega = if (retiro) EntregaRequest(EntregaRequest.RETIRO, minutos = minutos)
                         else EntregaRequest(EntregaRequest.ENVIO, direccion = direccion.trim())
-                        vm.comprar(entrega, usarPuntos) { navController.irAPestana(Routes.PEDIDOS) }
+                        vm.comprar(entrega, usarPuntos)
                     }
                 )
             }

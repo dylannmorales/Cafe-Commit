@@ -37,7 +37,7 @@ class ProductoServiceTest {
     @DisplayName("Una cantidad positiva se suma al stock que ya había")
     void reponerStock() {
         Producto cafe = new Producto("Café Kotlin", "Espresso", 2500.0, 1, 10);
-        when(repository.findById(1L)).thenReturn(Optional.of(cafe));
+        when(repository.buscarParaCambiar(1L)).thenReturn(Optional.of(cafe));
         when(repository.save(cafe)).thenReturn(cafe);
 
         assertThat(service.actualizarStock(1L, 5).getStock()).isEqualTo(15);
@@ -48,7 +48,7 @@ class ProductoServiceTest {
     @DisplayName("Una cantidad negativa descuenta stock")
     void descontarStock() {
         Producto cafe = new Producto("Café Kotlin", "Espresso", 2500.0, 1, 10);
-        when(repository.findById(1L)).thenReturn(Optional.of(cafe));
+        when(repository.buscarParaCambiar(1L)).thenReturn(Optional.of(cafe));
         when(repository.save(cafe)).thenReturn(cafe);
 
         assertThat(service.actualizarStock(1L, -4).getStock()).isEqualTo(6);
@@ -57,7 +57,7 @@ class ProductoServiceTest {
     @Test
     @DisplayName("Cambiar el stock de un producto que no existe falla y no guarda nada")
     void stockDeProductoInexistente() {
-        when(repository.findById(99L)).thenReturn(Optional.empty());
+        when(repository.buscarParaCambiar(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.actualizarStock(99L, 1))
                 .isInstanceOf(RuntimeException.class)
@@ -68,7 +68,7 @@ class ProductoServiceTest {
     @Test
     @DisplayName("El stock no puede quedar bajo cero ni cambiar sin una cantidad")
     void stockInvalido() {
-        when(repository.findById(1L)).thenReturn(Optional.of(new Producto("Latte", "", 3100.0, 1, 3)));
+        when(repository.buscarParaCambiar(1L)).thenReturn(Optional.of(new Producto("Latte", "", 3100.0, 1, 3)));
 
         assertThatThrownBy(() -> service.actualizarStock(1L, -4)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.actualizarStock(1L, null)).isInstanceOf(IllegalArgumentException.class);
@@ -99,7 +99,7 @@ class ProductoServiceTest {
     void nombreRepetido() {
         Producto latte = new Producto("Latte", "", 3100.0, 1, 3);
         when(repository.existsByNombreIgnoreCase("Moka")).thenReturn(true);
-        when(repository.findById(7L)).thenReturn(Optional.of(latte));
+        when(repository.buscarParaCambiar(7L)).thenReturn(Optional.of(latte));
         when(repository.save(latte)).thenReturn(latte);
 
         assertThatThrownBy(() -> service.registrarProducto(new Producto(" Moka ", "", 3100.0, 1, 3)))
@@ -129,7 +129,7 @@ class ProductoServiceTest {
         Producto guardado = new Producto("Latte", "", 3100.0, 1, 3);
         guardado.setFechaRegistro(fecha);
         guardado.setActivo(false);
-        when(repository.findById(7L)).thenReturn(Optional.of(guardado));
+        when(repository.buscarParaCambiar(7L)).thenReturn(Optional.of(guardado));
         when(repository.save(guardado)).thenReturn(guardado);
         Producto datos = new Producto("Latte grande", "Más leche", 3500.0, 1, 8);
         datos.setId(7L);
@@ -140,6 +140,24 @@ class ProductoServiceTest {
                 .returns(8, Producto::getStock)
                 .returns(fecha, Producto::getFechaRegistro)
                 .returns(false, Producto::getActivo);
+    }
+
+    @Test
+    @DisplayName("Editar no borra lo vendido mientras el formulario estaba abierto")
+    void editarConservaLasVentas() {
+        Producto guardado = new Producto("Latte", "", 3100.0, 1, 30);
+        when(repository.buscarParaCambiar(7L)).thenReturn(Optional.of(guardado));
+        when(repository.save(guardado)).thenReturn(guardado);
+        Producto datos = new Producto("Latte", "Otra", 3100.0, 1, 35);
+        datos.setId(7L);
+        datos.setStockAnterior(35);
+        assertThat(service.actualizarProducto(datos).getStock()).isEqualTo(30);
+
+        datos.setStock(45);
+        assertThat(service.actualizarProducto(datos).getStock()).isEqualTo(40);
+
+        datos.setStockAnterior(90);
+        assertThatThrownBy(() -> service.actualizarProducto(datos)).hasMessageContaining("Quedan 40");
     }
 
     @Test

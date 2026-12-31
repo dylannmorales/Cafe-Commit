@@ -65,6 +65,10 @@ public class VentaService {
         return ventaRepository.findById(id);
     }
     
+    public Optional<Venta> buscarPorClave(Long idUsuario, String clave) {
+        return ventaRepository.findByIdUsuarioAndClave(idUsuario, clave);
+    }
+    
     public List<Venta> obtenerVentasPorUsuario(Long idUsuario) {
         return ventaRepository.findByIdUsuario(idUsuario);
     }
@@ -77,12 +81,21 @@ public class VentaService {
         return Math.max(0, ventaRepository.puntosDisponibles(idUsuario));
     }
     
-    /** Avanza un pedido. No retrocede ni cambia uno entregado o cancelado. */
+    /** Avanza un pedido. No cambia uno entregado o cancelado. */
     @Transactional
     public Venta actualizarEstadoVenta(Long id, Estado nuevo) {
+        return actualizarEstadoVenta(id, null, nuevo);
+    }
+    
+    /** Con {@code desde}, el estado que veía quien lo cambia, también se puede deshacer un "listo" marcado por error. */
+    @Transactional
+    public Venta actualizarEstadoVenta(Long id, Estado desde, Estado nuevo) {
         Venta venta = ventaRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Venta no encontrada"));
-        if (!Estado.de(venta.getEstado()).puedePasarA(nuevo)
+        Estado actual = Estado.de(venta.getEstado());
+        boolean permitido = desde == null ? actual.puedePasarA(nuevo)
+                : desde == actual && (actual.puedePasarA(nuevo) || actual.puedeVolverA(nuevo));
+        if (!permitido
                 || ventaRepository.cambiarEstado(id, venta.getEstado(), nuevo.name()) == 0) {
             throw new IllegalStateException("El pedido ya cambió. Revisa su estado actual");
         }

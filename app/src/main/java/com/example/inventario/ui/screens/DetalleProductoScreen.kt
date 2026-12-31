@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.inventario.data.entities.Producto
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
 import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.GrupoOpcion
 import com.example.inventario.ui.Opcion
@@ -73,12 +75,13 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
                             valor = formatPrecio((producto.precio + opciones.precio()) * cantidad).takeIf { disponibles > 0 },
                             enabled = producto.id > 0 && disponibles >= cantidad,
                             onClick = {
+                                // Un segundo toque mientras la pantalla se cierra no agrega otra vez
+                                if (!navController.cerrar(Routes.PRODUCTO)) return@BotonPrincipal
                                 CarritoManager.agregarProducto(
                                     producto.id, producto.nombre, producto.precio,
                                     nombreDeCategoria(producto.idCategoria), producto.imagenUri, opciones, cantidad
                                 )
                                 Toast.makeText(context, "Agregado al carrito", Toast.LENGTH_SHORT).show()
-                                navController.popBackStack()
                             }
                         )
                     }
@@ -91,7 +94,7 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
 
             // Sobre la foto y fijos: siempre se puede volver, aunque el producto no cargue
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                BotonSobreFoto(Icons.AutoMirrored.Filled.ArrowBack, "Volver") { navController.popBackStack() }
+                BotonSobreFoto(Icons.AutoMirrored.Filled.ArrowBack, "Volver") { navController.cerrar(Routes.PRODUCTO) }
                 val esFavorito = id in favoritos.ids
                 BotonSobreFoto(
                     if (esFavorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
