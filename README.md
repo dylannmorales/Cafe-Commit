@@ -15,9 +15,9 @@ Es un proyecto de portafolio: el local, los contactos y los productos son de eje
 
 | Inicio | Personalizar | Carrito |
 |:---:|:---:|:---:|
-| <img src="docs/imagenes/inicio.png" width="240" alt="Inicio con puntos, categorías y favoritos de la casa"> | <img src="docs/imagenes/personalizar.png" width="240" alt="Cappuccino con tamaño, leche y extras a elección"> | <img src="docs/imagenes/carrito.png" width="240" alt="Carrito con dos productos y la hora de retiro"> |
+| <img src="docs/imagenes/inicio.png" width="240" alt="Inicio con el pedido en curso, puntos, categorías y favoritos de la casa"> | <img src="docs/imagenes/personalizar.png" width="240" alt="Cappuccino con tamaño, leche y dulzor a elección"> | <img src="docs/imagenes/carrito.png" width="240" alt="Carrito con dos productos, la hora de retiro y una nota para el local"> |
 | **Seguimiento** | **Administrador** | **Modo oscuro** |
-| <img src="docs/imagenes/pedidos.png" width="240" alt="Pedido en preparación visto por el cliente"> | <img src="docs/imagenes/admin-pedidos.png" width="240" alt="El mismo pedido visto por el administrador, con el botón para avanzarlo"> | <img src="docs/imagenes/menu-oscuro.png" width="240" alt="Menú en modo oscuro"> |
+| <img src="docs/imagenes/pedidos.png" width="240" alt="Pedido en preparación visto por el cliente"> | <img src="docs/imagenes/admin-pedidos.png" width="240" alt="Pedidos por entregar, ordenados por hora, vistos por el administrador"> | <img src="docs/imagenes/menu-oscuro.png" width="240" alt="Menú en modo oscuro"> |
 
 Las fotos de los productos son de uso libre; sus autores están en [docs/fotos.md](docs/fotos.md).
 
