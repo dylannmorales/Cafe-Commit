@@ -1,5 +1,7 @@
 package com.example.inventario
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -103,10 +105,42 @@ class RecorridoTest {
         tocar(boton("Confirmar pedido"))
         esperar()
         assertEquals(0, CarritoManager.cantidadTotal())
-        boton("Pedir de nuevo").assertExists()
+        repeat(2) { tocar(boton("Pedido #"), espera = false) }
+        esperar()
+        bajar()
         repeat(2) { tocar(boton("Pedir de nuevo"), espera = false) }
         esperar()
         assertEquals(1, CarritoManager.cantidadTotal())
+    }
+
+    @Test
+    fun `un pedido se abre, se comparte su comprobante y se cancela desde el detalle`() {
+        val id = unicoPedido()
+        entrar("cliente")
+        fun estadoVisto() = pedidos().first { it.id == id }.estado
+        pestana("Pedidos")
+        repeat(2) { tocar(boton("Pedido #$id"), espera = false) }
+        esperar()
+        bajar()
+        repeat(2) { tocar(boton("Compartir comprobante"), espera = false) }
+        esperar()
+        val aplicacion = Shadows.shadowOf(RuntimeEnvironment.getApplication())
+        val enviar = aplicacion.nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertEquals("image/png", enviar.type)
+        assertTrue(enviar.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!.path!!.endsWith("cafe-commit-pedido-$id.png"))
+        assertNull("Un doble toque comparte una vez", aplicacion.nextStartedActivity)
+
+        bajar()
+        compose.onNodeWithText("Puedes cancelarlo hasta que empecemos a prepararlo.").assertExists()
+        tocar(boton("Cancelar pedido"))
+        assertEquals("PENDIENTE", estadoVisto())
+        tocar(compose.onAllNodes(hasText("Cancelar pedido") and hasClickAction()).onLast())
+        assertEquals("CANCELADO", estadoVisto())
+        compose.onNodeWithText("Compartir comprobante").assertDoesNotExist()
+
+        repeat(2) { tocar(compose.onNodeWithContentDescription("Volver"), espera = false) }
+        esperar()
+        compose.onNodeWithText("Anteriores").assertExists()
     }
 
     @Test
@@ -296,6 +330,13 @@ class RecorridoTest {
         boton("Probar como $como").performScrollTo()
         avanzar(200)
         tocar(boton("Probar como $como"))
+    }
+
+    /** Hasta el final de la pantalla. performScrollTo no termina con el reloj detenido si hay que desplazarse. */
+    private fun bajar() {
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy))
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 5000f) }
+        avanzar(1000)
     }
 
     private fun avanzar(ms: Int) = repeat(ms / 16) {

@@ -30,6 +30,7 @@ object Routes {
     const val CARRITO = "carrito"
     const val QUIENES_SOMOS = "quienes_somos"
     const val PEDIDOS = "pedidos"
+    const val PEDIDO = "pedido"
     const val CUENTA = "cuenta"
     const val USUARIOS = "usuarios"
 
@@ -38,6 +39,8 @@ object Routes {
         "$PRODUCTOS?categoria=${Uri.encode(categoria)}&buscar=${Uri.encode(buscar)}"
 
     fun recuperar(email: String) = "$RECUPERAR?email=${Uri.encode(email)}"
+
+    fun pedido(id: Long) = "$PEDIDO/$id"
 
     fun editarProducto(id: Int) = "$EDITAR_PRODUCTO/$id"
 
@@ -118,6 +121,10 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable(Routes.CARRITO) { CarritoScreen(navController) }
         composable(Routes.QUIENES_SOMOS) { QuienesSomosScreen(navController) }
         composable(Routes.PEDIDOS) { PedidosScreen(navController) }
+        composable(
+            "${Routes.PEDIDO}/{id}",
+            arguments = listOf(navArgument("id") { type = NavType.LongType })
+        ) { entrada -> DetallePedidoScreen(navController, entrada.arguments?.getLong("id") ?: 0) }
         composable(Routes.CUENTA) { CuentaScreen(navController) }
         composable(Routes.USUARIOS) { UsuariosScreen(navController) }
     }

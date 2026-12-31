@@ -39,6 +39,7 @@ import com.example.inventario.ui.Cobro
 import com.example.inventario.ui.EntregaElegida
 import com.example.inventario.ui.ProductoViewModel
 import com.example.inventario.ui.PedidosViewModel
+import com.example.inventario.ui.formaDePago
 import com.example.inventario.ui.components.*
 import com.example.inventario.ui.cuando
 import com.example.inventario.ui.descripcion
