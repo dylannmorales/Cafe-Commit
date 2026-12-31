@@ -7,6 +7,10 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
+import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.example.inventario.avisos.AvisosDePedido
+import com.example.inventario.avisos.RevisarPedidos
 import com.example.inventario.network.DemoInterceptor
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.models.*
@@ -42,6 +46,7 @@ class RecorridoTest {
         SessionManager.getInstance(RuntimeEnvironment.getApplication()).logout()
         CarritoManager.limpiarCarrito()
         CarritoManager.entrega = EntregaElegida()
+        WorkManagerTestInitHelper.initializeTestWorkManager(RuntimeEnvironment.getApplication())
         compose.mainClock.autoAdvance = false
         app = ActivityScenario.launch(MainActivity::class.java)
         esperar()
@@ -110,10 +115,10 @@ class RecorridoTest {
         CarritoManager.agregarProducto(11, "Cheesecake", 3900.0, "Postres")
         pestana("Carrito")
         tocar(boton("Envío"))
-        compose.onNode(hasSetTextAction()).performTextInput("Los Aromos 123, Ñuñoa")
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Los Aromos 123")
         pestana("Menú")
         pestana("Carrito")
-        assertEquals(listOf("Los Aromos 123, Ñuñoa"), campos())
+        assertEquals("Los Aromos 123", campos().first())
         pestana("Cuenta")
         tocar(boton("Cerrar sesión"))
         tocar(compose.onAllNodes(hasText("Cerrar sesión") and hasClickAction()).onLast())
@@ -136,7 +141,7 @@ class RecorridoTest {
     fun `girar el telefono conserva lo escrito y guardar no borra lo vendido`() {
         entrar("administrador")
         pestana("Menú")
-        tocar(compose.onNodeWithContentDescription("Editar Cappuccino"))
+        tocar(boton("Cappuccino"))
         val stock = stockDe(3)
         compose.onAllNodes(hasSetTextAction())[1].performTextReplacement("Con canela")
         avanzar(200)
@@ -152,7 +157,7 @@ class RecorridoTest {
 
     @Test
     fun `entregar se confirma y un listo por error se deshace`() {
-        val id = comoCliente { comprar(14, 1).id }
+        val id = unicoPedido()
         entrar("administrador")
         pestana("Pedidos")
         repeat(2) { tocar(boton("Empezar a preparar"), espera = false) }
@@ -167,6 +172,47 @@ class RecorridoTest {
         // El de la confirmación, no el del pedido
         tocar(compose.onAllNodes(hasText("Marcar entregado") and hasClickAction()).onLast())
         assertEquals("ENTREGADO", estado(id))
+    }
+
+    @Test
+    fun `una bebida se cambia desde el carrito`() {
+        CarritoManager.agregarProducto(4, "Latte", 3100.0, "Café", cantidad = 2)
+        pestana("Carrito")
+        tocar(boton("Latte"))
+        tocar(boton("Grande"))
+        tocar(boton("Guardar"))
+        assertEquals(listOf("4:GRANDE" to 2), CarritoManager.carritoItems.value.map { it.clave to it.cantidad })
+        boton("Confirmar pedido").assertExists()
+    }
+
+    @Test
+    fun `lo que el administrador marca agotado no se puede agregar`() {
+        entrar("administrador")
+        pestana("Menú")
+        tocar(compose.onAllNodes(isToggleable()).onFirst())
+        val agotado = runBlocking { RetrofitClient.productoApiService.getProductos().body()!!.single { it.agotado == true } }
+        tocar(compose.onAllNodes(isToggleable()).onFirst())
+        assertFalse(runBlocking { RetrofitClient.productoApiService.getProductoById(agotado.id).body()!!.agotado!! })
+    }
+
+    @Test
+    fun `avisa una sola vez cuando el pedido esta listo`() {
+        val contexto = RuntimeEnvironment.getApplication()
+        Shadows.shadowOf(contexto).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val avisos = Shadows.shadowOf(contexto.getSystemService(android.app.NotificationManager::class.java))
+        entrar("cliente")
+        val pedido = comprar(14, 1)
+        AvisosDePedido.seguir(contexto, pedido)
+        fun revisar() = runBlocking { TestListenableWorkerBuilder<RevisarPedidos>(contexto).build().doWork() }
+
+        revisar()
+        assertEquals("Todavía no hay nada que avisar", 0, avisos.size())
+        assertEquals(setOf(pedido.id), AvisosDePedido.seguidos(contexto))
+
+        comoAdministrador { RetrofitClient.ventaApiService.cambiarEstado(pedido.id, CambioEstadoRequest("LISTO")) }
+        revisar()
+        assertEquals("Tu pedido está listo", avisos.allNotifications.single().extras.getString("android.title"))
+        assertTrue(AvisosDePedido.seguidos(contexto).isEmpty())
     }
 
     @Test
@@ -239,8 +285,24 @@ class RecorridoTest {
     private fun estado(id: Long) = runBlocking { RetrofitClient.ventaApiService.getTodas().body()!!.first { it.id == id }.estado }
     private fun stockDe(id: Long) = runBlocking { RetrofitClient.productoApiService.getProductoById(id).body()!!.stock!! }
     private fun comprar(id: Long, cantidad: Int) = runBlocking {
-        val solicitud = VentaRequest(listOf(DetalleVentaRequest(id, cantidad)), EntregaRequest(EntregaRequest.RETIRO, minutos = 10))
+        val solicitud = VentaRequest(listOf(DetalleVentaRequest(id, cantidad)), EntregaRequest(EntregaRequest.RETIRO))
         RetrofitClient.ventaApiService.registrarVenta(solicitud).body()!!
+    }
+
+    /** Deja un solo pedido por entregar, porque la demo se comparte entre pruebas. */
+    private fun unicoPedido(): Long {
+        comoAdministrador {
+            RetrofitClient.ventaApiService.getTodas().body()!!.filter { it.estado !in setOf("ENTREGADO", "CANCELADO") }
+                .forEach { RetrofitClient.ventaApiService.cancelar(it.id) }
+        }
+        return comoCliente { comprar(14, 1).id }
+    }
+
+    private fun comoAdministrador(accion: suspend () -> Unit) {
+        val anterior = RetrofitClient.token
+        RetrofitClient.token = "demo-2"
+        runBlocking { accion() }
+        RetrofitClient.token = anterior
     }
 
     private fun <T> comoCliente(accion: () -> T): T {

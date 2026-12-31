@@ -1,5 +1,6 @@
 package com.example.inventario.utils
 
+import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.network.models.ProductoRequest
 
 /*
@@ -53,11 +54,29 @@ fun errorDeDireccion(direccion: String?): String? {
     val limpia = direccion.orEmpty().trim()
     return when {
         limpia.isEmpty() -> "Escribe la dirección de envío"
-        limpia.length < 5 || limpia.none(Char::isLetter) -> "Escribe la dirección completa: calle, número y comuna"
+        limpia.length < 5 || limpia.none(Char::isLetter) -> "Escribe la dirección completa: calle y número"
         limpia.length > LARGO_DIRECCION -> "La dirección no puede tener más de $LARGO_DIRECCION caracteres"
         else -> null
     }
 }
+
+/** Comunas a las que llega el envío. El servidor acepta las mismas. */
+val COMUNAS_CON_ENVIO = listOf("Santiago", "Providencia", "Ñuñoa", "Recoleta", "Independencia", "Estación Central")
+
+fun errorDeComuna(comuna: String?): String? =
+    if (comuna in COMUNAS_CON_ENVIO) null else "Elige una comuna con envío"
+
+/** Deja los 9 dígitos de un celular chileno, aunque se escriba con +56, espacios o guiones. */
+fun soloCelular(telefono: String): String =
+    telefono.filter(Char::isDigit).let { if (it.length == 11 && it.startsWith("56")) it.drop(2) else it }
+
+fun errorDeTelefono(telefono: String?): String? =
+    if (soloCelular(telefono.orEmpty()).matches(Regex("9\\d{8}"))) null
+    else "Escribe un celular de 9 dígitos que empiece con 9"
+
+fun EntregaRequest.errorDeEnvio(): String? = errorDeDireccion(direccion) ?: errorDeComuna(comuna) ?: errorDeTelefono(telefono)
+
+const val LARGO_NOTA = 140
 
 fun errorDeNombreDeProducto(nombre: String): String? {
     val limpio = nombre.trim()

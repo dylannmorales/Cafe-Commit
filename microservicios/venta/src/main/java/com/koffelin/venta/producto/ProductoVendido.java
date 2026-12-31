@@ -1,12 +1,13 @@
 package com.koffelin.venta.producto;
 
-/** Nombre, precio y categoría vigentes del producto, según el servicio de productos. */
-public record ProductoVendido(Long id, String nombre, Double precio, Integer idCategoria) {
+import com.koffelin.venta.service.Opcion;
+
+import java.util.List;
+
+/** Nombre, precio y grupos de opciones vigentes del producto, según el servicio de productos. */
+public record ProductoVendido(Long id, String nombre, Double precio, List<String> opciones) {
     
-    private static final int CAFE = 1;
-    private static final int TE = 2;
-    
-    public boolean esBebida() {
-        return idCategoria != null && (idCategoria == CAFE || idCategoria == TE);
+    public boolean admite(Opcion opcion) {
+        return opciones != null && opciones.contains(opcion.grupo().name());
     }
 }

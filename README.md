@@ -26,15 +26,17 @@ Las fotos de los productos son de uso libre; sus autores están en [docs/fotos.m
 **Cliente**
 - Ver el menú y armar el carrito sin tener cuenta.
 - Buscar, filtrar y guardar favoritos.
-- Personalizar las bebidas: tamaño, leche y extras, con el precio al momento.
-- Elegir retiro en el local, con la hora, o envío a domicilio.
+- Personalizar cada bebida con las opciones que admite, con el precio al momento, y cambiarla desde el carrito.
+- Elegir la hora de retiro o el envío a domicilio, y dejar una nota para el local.
 - Seguir el pedido, cancelarlo antes de que se prepare o repetirlo.
+- Recibir un aviso en el teléfono cuando está listo.
 - Juntar puntos (1 por cada $100) y canjear 100 por $1.000 de descuento.
 - Recuperar la contraseña con un código por correo y eliminar la cuenta.
 
 **Administrador**
 - Agregar, editar y eliminar productos.
-- Ver todos los pedidos, avanzar su estado y cancelarlos.
+- Marcar un producto como agotado por hoy.
+- Ver los pedidos por entregar, ordenados por hora y con el nombre del cliente, avanzar su estado y cancelarlos.
 
 ## Arquitectura
 
@@ -61,6 +63,7 @@ El servidor calcula los precios, los puntos y el stock; la app nunca decide cuá
 ```
 app/src/main/java/com/example/inventario/
 ├── data/        Base de datos local (Room)
+├── avisos/      Notificación de pedido listo
 ├── network/     Conexión con los servicios y servidor simulado de la demo
 ├── ui/          Reglas de la app, navegación, componentes y pantallas
 └── utils/       Sesión y favoritos

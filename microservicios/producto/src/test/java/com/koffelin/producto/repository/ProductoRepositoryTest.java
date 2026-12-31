@@ -7,10 +7,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 
+import java.time.LocalDate;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 class ProductoRepositoryTest {
+
+    private static final LocalDate HOY = LocalDate.now(Producto.ZONA);
 
     @Autowired
     private ProductoRepository repository;
@@ -54,10 +58,31 @@ class ProductoRepositoryTest {
     void descontarStock() {
         Long id = repository.findByIdCategoria(2).get(0).getId();
 
-        assertThat(repository.descontarStock(id, 6)).isZero();
-        assertThat(repository.descontarStock(id, 5)).isEqualTo(1);
-        assertThat(repository.descontarStock(id, 1)).isZero();
+        assertThat(repository.descontarStock(id, 6, HOY)).isZero();
+        assertThat(repository.descontarStock(id, 5, HOY)).isEqualTo(1);
+        assertThat(repository.descontarStock(id, 1, HOY)).isZero();
         assertThat(repository.findById(id).orElseThrow().getStock()).isZero();
+    }
+
+    @Test
+    @DisplayName("Lo agotado por hoy no se vende aunque quede stock, y mañana sí")
+    void agotadoPorHoy() {
+        Producto te = repository.findByIdCategoria(2).get(0);
+        te.marcarAgotado(true);
+        repository.saveAndFlush(te);
+
+        assertThat(repository.descontarStock(te.getId(), 1, HOY)).isZero();
+        assertThat(repository.descontarStock(te.getId(), 1, HOY.plusDays(1))).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Editar un producto no pisa lo que se vendió mientras tanto")
+    void editarNoPisaElStock() {
+        Producto te = repository.findByIdCategoria(2).get(0);
+        repository.descontarStock(te.getId(), 2, HOY);
+        assertThat(repository.sumarStock(te.getId(), -4)).isZero();
+        assertThat(repository.sumarStock(te.getId(), 10)).isEqualTo(1);
+        assertThat(repository.findById(te.getId()).orElseThrow().getStock()).isEqualTo(13);
     }
 
     @Test

@@ -33,6 +33,19 @@ class CarritoManagerTest {
     }
 
     @Test
+    fun `cambiar las opciones conserva el lugar y junta las lineas que quedan iguales`() {
+        CarritoManager.agregarProducto(1, "Latte", 3100.0)
+        CarritoManager.agregarProducto(2, "Té", 2000.0)
+        CarritoManager.agregarProducto(1, "Latte", 3100.0, opciones = listOf(Opcion.GRANDE), cantidad = 2)
+
+        CarritoManager.cambiar("1:", 3100.0, listOf(Opcion.AVENA), 1)
+        assertEquals(listOf(3600.0, 2000.0, 4100.0), items.map { it.precio })
+
+        CarritoManager.cambiar("1:AVENA", 3100.0, listOf(Opcion.GRANDE), 1)
+        assertEquals(listOf(1 to 3, 2 to 1), items.map { it.id to it.cantidad })
+    }
+
+    @Test
     fun `una cantidad de cero o menos quita el producto`() {
         CarritoManager.agregarProducto(1, "Café Kotlin", 2500.0)
         CarritoManager.agregarProducto(2, "Té Compiler", 1800.0)

@@ -3,15 +3,20 @@ package com.example.inventario.network
 import com.example.inventario.network.models.*
 import com.example.inventario.ui.Cobro
 import com.example.inventario.ui.EstadoPedido
+import com.example.inventario.ui.GrupoOpcion
+import com.example.inventario.ui.Horario
 import com.example.inventario.ui.Opcion
+import com.example.inventario.ui.comoTexto
 import com.example.inventario.ui.esBebida
 import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.ui.precio
 import com.example.inventario.utils.error
 import com.example.inventario.utils.errorDeClave
 import com.example.inventario.utils.errorDeCorreo
-import com.example.inventario.utils.errorDeDireccion
+import com.example.inventario.utils.LARGO_NOTA
+import com.example.inventario.utils.errorDeEnvio
 import com.example.inventario.utils.errorDeNombre
+import com.example.inventario.utils.soloCelular
 import com.google.gson.Gson
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -24,9 +29,10 @@ import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.UUID
+
+private fun hoy() = Horario.ahora().comoTexto().take(10)
 
 /**
  * Responde como los microservicios, pero con datos de ejemplo guardados en el teléfono.
@@ -44,8 +50,6 @@ class DemoInterceptor : Interceptor {
         private const val SEGUNDOS_EN_PREPARACION = 60
         private const val SEGUNDOS_LISTO = 120
 
-        private const val MINUTOS_PREPARACION = 10
-        private const val MINUTOS_MAXIMO = 120
         private const val TAMANO_MAXIMO_FOTO = 2 * 1024 * 1024
         private const val FORMATO_FECHA = "yyyy-MM-dd'T'HH:mm:ss"
     }
@@ -58,8 +62,13 @@ class DemoInterceptor : Interceptor {
         val productos: List<ProductoResponse> = MENU_DEMO,
         val ventas: List<VentaResponse> = emptyList(),
         /** Pedidos que movió el administrador: esos ya no avanzan solos. */
-        val atendidas: Set<Long> = emptySet()
-    )
+        val atendidas: Set<Long> = emptySet(),
+        /** Día en que se marcó agotado cada producto. Al día siguiente vuelve a estar disponible. */
+        val agotados: Map<Long, String> = emptyMap()
+    ) {
+        fun estaAgotado(id: Long?) = agotados[id] == hoy()
+        fun menuDeHoy() = productos.map { it.copy(agotado = estaAgotado(it.id)) }
+    }
 
     private data class Codigo(val email: String, val valor: String, val creado: Long, val intentos: Int = 0)
 
@@ -161,8 +170,9 @@ class DemoInterceptor : Interceptor {
             "POST /api/usuarios/login" -> return iniciarSesion(request.leer(), d)
             "POST /api/usuarios/recuperar" -> return pedirCodigo(request.leer(), d)
             "POST /api/usuarios/restablecer" -> return restablecer(request.leer(), d)
-            "GET /api/productos" -> return 200 to d.productos
-            "GET /api/productos/{id}" -> return d.productos.find { it.id == id }?.let { 200 to it } ?: (404 to null)
+            "GET /api/productos" -> return 200 to d.menuDeHoy()
+            "GET /api/productos/{id}" -> return d.menuDeHoy().find { it.id == id }?.let { 200 to it } ?: (404 to null)
+            "GET /api/ventas/horas" -> return 200 to horas()
         }
         if (usuario == null) return 401 to ErrorResponse("Debes iniciar sesión")
         when (accion) {
@@ -179,6 +189,7 @@ class DemoInterceptor : Interceptor {
             "POST /api/productos/fotos" -> subirFoto(request)
             "POST /api/productos" -> crearProducto(request.leer(), d)
             "PUT /api/productos/{id}" -> actualizarProducto(id, request.leer(), d)
+            "PUT /api/productos/{id}/agotado" -> marcarAgotado(id, request.leer(), d)
             "DELETE /api/productos/{id}" -> {
                 if (d.productos.none { it.id == id }) return 404 to ErrorResponse("Producto no encontrado")
                 guardar(d.copy(productos = d.productos.filter { it.id != id }))
@@ -205,6 +216,19 @@ class DemoInterceptor : Interceptor {
         val cambiado = solicitud.copy(stock = stock).conId(actual.id)
         guardar(d.copy(productos = d.productos.map { if (it.id == id) cambiado else it }))
         return 200 to cambiado
+    }
+
+    private fun marcarAgotado(id: Long?, cambio: AgotadoRequest, d: Datos): Pair<Int, Any?> {
+        val producto = d.productos.find { it.id == id } ?: return 404 to ErrorResponse("Producto no encontrado")
+        guardar(d.copy(agotados = if (cambio.agotado) d.agotados + (producto.id to hoy()) else d.agotados - producto.id))
+        return 200 to producto.copy(agotado = cambio.agotado)
+    }
+
+    private fun horas(): HorasResponse {
+        val ahora = Horario.ahora()
+        return HorasResponse(
+            ahora.comoTexto(), Horario.estaAbierto(ahora), Horario.horasDisponibles(ahora).map { it.comoTexto() }
+        )
     }
 
     private fun errorDeProducto(solicitud: ProductoRequest, actual: ProductoResponse?, d: Datos): String? {
@@ -279,10 +303,13 @@ class DemoInterceptor : Interceptor {
         guardar(d.copy(
             // "Probar como cliente" debe seguir funcionando, así que esa cuenta vuelve a empezar vacía
             cuentas = if (usuario.email == CLIENTE.email) otras + clienteDePrueba() else otras,
-            ventas = d.ventas.map { if (it.idUsuario == usuario.id) it.copy(idUsuario = 0, direccion = null) else it }
+            ventas = d.ventas.map { if (it.idUsuario == usuario.id) it.sinDatosPersonales() else it }
         ))
         return 204 to null
     }
+
+    private fun VentaResponse.sinDatosPersonales() =
+        copy(idUsuario = 0, direccion = null, comuna = null, telefono = null, nombreCliente = null, nota = null)
 
     /** Suficiente para una demo local; el servidor real usa BCrypt. */
     private fun cifrar(datos: LoginRequest): String =
@@ -309,19 +336,23 @@ class DemoInterceptor : Interceptor {
                 return "Las opciones elegidas no se pueden combinar"
             }
             val producto = d.productos.find { it.id == linea.idProducto }
-            if (producto != null && opciones.isNotEmpty() && !esBebida(nombreDeCategoria(producto.idCategoria ?: 0))) {
-                return "${producto.nombre} no se puede personalizar"
+            if (producto != null && opciones.any { it.grupo.name !in producto.gruposAdmitidos() }) {
+                return "${producto.nombre} no admite esas opciones"
             }
         }
-        val entrega = solicitud.entrega ?: return null
-        return when (entrega.tipo) {
-            EntregaRequest.ENVIO -> errorDeDireccion(entrega.direccion)
-            EntregaRequest.RETIRO ->
-                if ((entrega.minutos ?: MINUTOS_PREPARACION) in MINUTOS_PREPARACION..MINUTOS_MAXIMO) null
-                else "La hora de retiro no es válida"
+        if (solicitud.nota.orEmpty().trim().length > LARGO_NOTA) return "La nota admite hasta $LARGO_NOTA caracteres"
+        val entrega = solicitud.entrega
+        val error = when (entrega?.tipo) {
+            EntregaRequest.ENVIO -> entrega.errorDeEnvio()
+            EntregaRequest.RETIRO -> null
             else -> "Elige retiro en el local o envío"
         }
+        return error ?: "Esa hora ya no está disponible. Elige otra"
+            .takeIf { entrega?.hora != null && entrega.hora !in horas().horas }
     }
+
+    private fun ProductoResponse.gruposAdmitidos(): List<String> =
+        opciones ?: GrupoOpcion.porDefecto(nombreDeCategoria(idCategoria ?: 0)).map { it.name }
 
     /** Las mismas reglas del servidor: stock, precio del menú, opciones, entrega y puntos. */
     private fun registrarVenta(solicitud: VentaRequest, usuario: UsuarioResponse, d: Datos): Pair<Int, Any?> {
@@ -334,6 +365,9 @@ class DemoInterceptor : Interceptor {
         pedidas.forEach { (idProducto, cantidad) ->
             val producto = d.productos.find { it.id == idProducto }
                 ?: return 409 to ErrorResponse("Un producto del carrito ya no existe")
+            if (d.estaAgotado(idProducto)) {
+                return 409 to ErrorResponse("${producto.nombre} se agotó por hoy. Quítalo del carrito para continuar")
+            }
             val stock = producto.stock ?: 0
             if (stock < cantidad) {
                 return 409 to ErrorResponse("No hay stock suficiente de ${producto.nombre}. Quedan $stock")
@@ -352,21 +386,25 @@ class DemoInterceptor : Interceptor {
                 subtotal = precio * linea.cantidad
             )
         }
-        val entrega = solicitud.entrega ?: EntregaRequest(EntregaRequest.ENVIO)
+        val entrega = solicitud.entrega ?: return 400 to ErrorResponse("Elige retiro en el local o envío")
+        val esEnvio = entrega.tipo == EntregaRequest.ENVIO
         val cobro = Cobro.calcular(
-            detalles.sumOf { it.subtotal ?: 0.0 }, entrega.tipo == EntregaRequest.RETIRO, usarPuntos
+            detalles.sumOf { it.subtotal ?: 0.0 }, !esEnvio, usarPuntos
         )
-        val ahora = System.currentTimeMillis()
         val venta = VentaResponse(
             id = (d.ventas.maxOfOrNull { it.id } ?: 0L) + 1L,
             idUsuario = usuario.id ?: 0,
-            fechaVenta = formato().format(Date(ahora)),
+            fechaVenta = Horario.ahora().comoTexto(),
             envio = cobro.envio,
             total = cobro.total,
             estado = EstadoPedido.PENDIENTE.name,
             tipoEntrega = entrega.tipo,
-            horaEntrega = formato().format(Date(ahora + (entrega.minutos ?: MINUTOS_PREPARACION) * 60_000L)),
-            direccion = entrega.direccion?.trim(),
+            horaEntrega = entrega.hora ?: horas().horas.first(),
+            direccion = entrega.direccion?.trim().takeIf { esEnvio },
+            comuna = entrega.comuna.takeIf { esEnvio },
+            telefono = entrega.telefono?.let(::soloCelular).takeIf { esEnvio },
+            nombreCliente = usuario.nombre,
+            nota = solicitud.nota?.trim()?.ifEmpty { null },
             descuento = cobro.descuento,
             puntosGanados = cobro.puntosGanados,
             puntosUsados = if (usarPuntos) Cobro.PUNTOS_POR_CANJE else null,
@@ -429,10 +467,14 @@ class DemoInterceptor : Interceptor {
         return venta.copy(estado = maxOf(automatico, EstadoPedido.de(venta.estado)).name)
     }
 
-    private fun formato() = SimpleDateFormat(FORMATO_FECHA, Locale.US)
+    private fun formato() = SimpleDateFormat(FORMATO_FECHA, Locale.US).apply { timeZone = Horario.ahora().timeZone }
 
-    private fun ProductoRequest.conId(id: Long) =
-        ProductoResponse(id, nombre.trim(), descripcion.trim(), precio, idCategoria, stock, imagenUri)
+    private fun ProductoRequest.conId(id: Long): ProductoResponse {
+        val categoria = nombreDeCategoria(idCategoria)
+        // La comida no se personaliza, aunque el producto haya sido antes una bebida
+        val grupos = if (esBebida(categoria)) opciones ?: GrupoOpcion.porDefecto(categoria).map { it.name } else emptyList()
+        return ProductoResponse(id, nombre.trim(), descripcion.trim(), precio, idCategoria, stock, imagenUri, opciones = grupos)
+    }
 
     private inline fun <reified T> Request.leer(): T {
         val buffer = Buffer()

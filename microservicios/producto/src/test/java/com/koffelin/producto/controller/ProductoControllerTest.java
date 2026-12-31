@@ -154,4 +154,18 @@ class ProductoControllerTest {
         mvc.perform(delete("/api/productos/7")).andExpect(status().isNoContent());
         verify(service).eliminarProducto(7L);
     }
+
+    @Test
+    @DisplayName("Marcar como agotado, y el menú lo informa con las opciones de cada bebida")
+    void agotado() throws Exception {
+        Producto cafe = cafe();
+        cafe.marcarAgotado(true);
+        when(service.marcarAgotado(7L, true)).thenReturn(cafe);
+
+        mvc.perform(put("/api/productos/7/agotado").contentType(MediaType.APPLICATION_JSON).content("{\"agotado\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.agotado").value(true))
+                .andExpect(jsonPath("$.opciones.length()").value(5))
+                .andExpect(jsonPath("$.stockAnterior").doesNotExist());
+    }
 }

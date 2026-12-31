@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -15,6 +16,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.inventario.ui.screens.*
+import com.example.inventario.utils.SessionManager
 
 object Routes {
     const val INICIO = "inicio"
@@ -38,7 +40,8 @@ object Routes {
 
     fun editarProducto(id: Int) = "$EDITAR_PRODUCTO/$id"
 
-    fun producto(id: Int) = "$PRODUCTO/$id"
+    /** Con la clave de una [linea] del carrito, se abre para cambiarla. */
+    fun producto(id: Int, linea: String = "") = "$PRODUCTO/$id?linea=${Uri.encode(linea)}"
 }
 
 /** Volver atrás desde cualquier pestaña lleva a Inicio. */
@@ -72,7 +75,11 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         popEnterTransition = { EnterTransition.None },
         popExitTransition = { fadeOut(tween(DURACION_CAMBIO_MS)) }
     ) {
-        composable(Routes.INICIO) { InicioScreen(navController) }
+        composable(Routes.INICIO) {
+            // Quien administra no viene a comprar: su inicio son los pedidos por entregar
+            if (SessionManager.getInstance(LocalContext.current).esAdmin()) PedidosScreen(navController)
+            else InicioScreen(navController)
+        }
         composable(Routes.LOGIN) { LoginScreen(navController) }
         composable(Routes.REGISTRO) { RegistroScreen(navController) }
         composable(
@@ -90,9 +97,18 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
             )
         }
         composable(
-            "${Routes.PRODUCTO}/{id}",
-            arguments = listOf(navArgument("id") { type = NavType.IntType })
-        ) { entrada -> DetalleProductoScreen(navController, entrada.arguments?.getInt("id") ?: 0) }
+            "${Routes.PRODUCTO}/{id}?linea={linea}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.IntType },
+                navArgument("linea") { defaultValue = "" }
+            )
+        ) { entrada ->
+            DetalleProductoScreen(
+                navController,
+                entrada.arguments?.getInt("id") ?: 0,
+                linea = entrada.arguments?.getString("linea").orEmpty()
+            )
+        }
         composable(Routes.AGREGAR_PRODUCTO) { ProductoFormScreen(navController) }
         composable(
             "${Routes.EDITAR_PRODUCTO}/{id}",

@@ -31,6 +31,7 @@ data class ProductoRequest(
     val idCategoria: Int,
     val stock: Int,
     val imagenUri: String? = null,
+    val opciones: List<String>? = null,
     /** Al editar, el stock que se veía al abrir. Se cambia la diferencia, por si hubo ventas entretanto. */
     val stockAnterior: Int? = null
 )
@@ -46,7 +47,11 @@ data class ProductoResponse(
     val stock: Int? = null,
     val imagenUri: String? = null,
     val fechaRegistro: String? = null,
-    val activo: Boolean? = null
+    val activo: Boolean? = null,
+    /** Marcado por el administrador: hoy no se vende, aunque quede stock. */
+    val agotado: Boolean? = null,
+    /** Códigos de GrupoOpcion que admite. */
+    val opciones: List<String>? = null
 )
 
 data class DetalleVentaRequest(
@@ -55,11 +60,18 @@ data class DetalleVentaRequest(
     val opciones: List<String>? = null
 )
 
-/** [minutos] indica en cuánto rato pasa a retirar; [direccion], dónde recibir el envío. */
+/** Qué horas ofrece el local. Las calcula el servidor, en la hora de Chile. */
+data class HorasResponse(val ahora: String, val abierto: Boolean, val horas: List<String>)
+
+data class AgotadoRequest(val agotado: Boolean)
+
+/** [hora] es una de [HorasResponse]; sin ella, lo antes posible. Lo demás es solo para el envío. */
 data class EntregaRequest(
     val tipo: String,
-    val minutos: Int? = null,
-    val direccion: String? = null
+    val hora: String? = null,
+    val direccion: String? = null,
+    val comuna: String? = null,
+    val telefono: String? = null
 ) {
     companion object {
         const val RETIRO = "RETIRO"
@@ -76,6 +88,7 @@ data class VentaRequest(
     val detalles: List<DetalleVentaRequest>,
     val entrega: EntregaRequest? = null,
     val usarPuntos: Boolean? = null,
+    val nota: String? = null,
     /** Identifica la compra: si se reintenta con la misma clave, el servidor no crea otro pedido. */
     val clave: String? = null
 )
@@ -102,6 +115,10 @@ data class VentaResponse(
     val tipoEntrega: String? = null,
     val horaEntrega: String? = null,
     val direccion: String? = null,
+    val comuna: String? = null,
+    val telefono: String? = null,
+    val nombreCliente: String? = null, // Nulo en ventas antiguas
+    val nota: String? = null,
     val descuento: Double? = null,
     val puntosGanados: Int? = null,
     val puntosUsados: Int? = null,

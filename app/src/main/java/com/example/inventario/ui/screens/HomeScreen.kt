@@ -40,7 +40,7 @@ import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.nav.irAPestana
 import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.utils.SessionManager
-import java.util.Calendar
+import kotlinx.coroutines.delay
 
 private val DESTACADOS = setOf("Latte helado", "Cheesecake", "Chai latte", "Tostada con palta")
 
@@ -54,10 +54,14 @@ fun InicioScreen(navController: NavController) {
     val productos by productoVm.productos.collectAsState()
     LaunchedEffect(Unit) {
         pedidosVm.cargarPuntos()
-        if (!pedidosVm.esAdmin) pedidosVm.cargarPedidos()
+        // Con un pedido en curso, su avance se actualiza solo
+        do {
+            pedidosVm.cargarPedidos()
+            delay(ACTUALIZAR_CADA_MS)
+        } while (pedidosVm.pedidos.orEmpty().any { !EstadoPedido.de(it.estado).esFinal })
     }
 
-    val pedidos = pedidosVm.pedidos.orEmpty().takeIf { !pedidosVm.esAdmin }.orEmpty()
+    val pedidos = pedidosVm.pedidos.orEmpty()
     val enCurso = pedidos.firstOrNull { !EstadoPedido.de(it.estado).esFinal }
 
     Scaffold(bottomBar = { BottomNavigationBar(navController) }) { innerPadding ->
@@ -89,7 +93,7 @@ fun InicioScreen(navController: NavController) {
 
             Categorias(margen) { navController.navigate(Routes.productos(categoria = it)) }
 
-            val destacados = productos.filter { it.nombre in DESTACADOS && it.stock > 0 }
+            val destacados = productos.filter { it.nombre in DESTACADOS && it.disponible > 0 }
             if (destacados.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
@@ -113,7 +117,7 @@ fun InicioScreen(navController: NavController) {
 
 @Composable
 private fun Saludo(nombre: String?, modifier: Modifier) {
-    val ahora = Calendar.getInstance()
+    val ahora = Horario.ahora()
     val horario = Horario.del(ahora).texto
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {

@@ -1,43 +1,44 @@
 package com.koffelin.venta.service;
 
-/** Cómo recibe el pedido: retiro en el local, en los minutos indicados, o envío a una dirección. */
-public record Entrega(Tipo tipo, Integer minutos, String direccion) {
-    
-    public Entrega {
-        direccion = direccion == null ? null : direccion.trim();
-    }
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Cómo recibe el pedido: retiro en el local o envío. {@code hora} es la de retiro; sin ella, lo antes posible.
+ * El envío necesita dirección, comuna y un teléfono para quien reparte.
+ */
+public record Entrega(Tipo tipo, LocalDateTime hora, String direccion, String comuna, String telefono) {
     
     public enum Tipo { RETIRO, ENVIO }
     
-    private static final int MINUTOS_PREPARACION = 10;
-    private static final int MINUTOS_MAXIMO = 120;
+    /** Comunas a las que llega el envío. La app muestra las mismas. */
+    static final List<String> COMUNAS = List.of(
+            "Santiago", "Providencia", "Ñuñoa", "Recoleta", "Independencia", "Estación Central");
     
-    /** Las versiones anteriores de la app no indican la entrega: siempre era envío. */
-    public static Entrega porDefecto() {
-        return new Entrega(Tipo.ENVIO, null, null);
+    public Entrega {
+        direccion = direccion == null ? null : direccion.trim();
+        telefono = telefono == null ? null : telefono.replaceAll("[\\s-]", "").replaceFirst("^(\\+?56)(?=9\\d{8}$)", "");
+    }
+    
+    public static Entrega retiro(LocalDateTime hora) {
+        return new Entrega(Tipo.RETIRO, hora, null, null, null);
     }
     
     public void validar() {
-        if (tipo == null) {
-            throw new IllegalArgumentException("Elige retiro en el local o envío");
+        exigir(tipo != null, "Elige retiro en el local o envío");
+        if (tipo == Tipo.RETIRO) {
+            return;
         }
-        if (minutos != null && (minutos < MINUTOS_PREPARACION || minutos > MINUTOS_MAXIMO)) {
-            throw new IllegalArgumentException("La hora de retiro no es válida");
-        }
-        if (direccion != null && direccion.length() > 200) {
-            throw new IllegalArgumentException("La dirección es demasiado larga");
-        }
+        exigir(direccion != null && direccion.length() >= 5 && direccion.chars().anyMatch(Character::isLetter),
+                "Escribe la dirección completa: calle y número");
+        exigir(direccion.length() <= 200, "La dirección es demasiado larga");
+        exigir(COMUNAS.contains(comuna), "Elige una comuna con envío");
+        exigir(telefono != null && telefono.matches("9\\d{8}"), "Escribe un celular de 9 dígitos que empiece con 9");
     }
     
-    /** Aparte de validar(), porque la entrega por defecto no trae dirección. */
-    public void exigirDireccion() {
-        if (tipo == Tipo.ENVIO && (direccion == null || direccion.length() < 5
-                || direccion.chars().noneMatch(Character::isLetter))) {
-            throw new IllegalArgumentException("Escribe la dirección completa: calle, número y comuna");
+    private static void exigir(boolean condicion, String mensaje) {
+        if (!condicion) {
+            throw new IllegalArgumentException(mensaje);
         }
-    }
-    
-    public int minutosOPreparacion() {
-        return minutos == null ? MINUTOS_PREPARACION : minutos;
     }
 }

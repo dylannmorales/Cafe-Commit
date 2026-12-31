@@ -2,10 +2,10 @@
 
 | Parte | Pruebas | Líneas cubiertas | Ramas cubiertas |
 |---|---|---|---|
-| Servicio de usuarios | 36 | 89,1 % | 80,6 % |
-| Servicio de productos | 35 | 83,2 % | 67,5 % |
-| Servicio de ventas | 39 | 78,3 % | 74,6 % |
-| App Android | 75 | 53,0 % | 34,3 % |
+| Servicio de usuarios | 36 | 89,3 % | 80,5 % |
+| Servicio de productos | 39 | 83,6 % | 69,0 % |
+| Servicio de ventas | 46 | 82,4 % | 80,5 % |
+| App Android | 88 | 61,7 % | 36,6 % |
 
 Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las pruebas; las ramas, qué caminos de cada decisión se recorrieron.
 
@@ -14,7 +14,7 @@ Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las 
 - **Usuarios:** registro, inicio de sesión, contraseñas cifradas, sesiones vencidas, roles y la recuperación de contraseña: código de un solo uso, vencimiento y límite de intentos. También los datos inválidos y la espera tras cinco contraseñas malas, y que eliminar la cuenta borre todo o nada.
 - **Productos:** sumar y descontar stock, permisos de administrador, búsquedas y filtros, y las respuestas de la API, incluidos los errores y los datos inválidos. También el recorrido de una foto: subirla, verla sin sesión, cambiarla y borrarla.
 - **Ventas:** el total calculado con opciones, envío y puntos; que cada persona vea solo sus pedidos; que solo un administrador avance el estado; que cancelar devuelva el stock y los puntos una sola vez, y el rechazo de compras incompletas o sin stock.
-- **App:** el carrito con sus opciones, el costo de envío y los puntos, el horario del local, las tarjetas de pedido, la sesión, la base de datos local, los formularios de login, registro y productos, las reglas de cada dato, el JSON que se intercambia con los servicios, y la demo completa, incluido que los datos se conserven al cerrarla.
+- **App:** el carrito con sus opciones, el costo de envío y los puntos, las horas de retiro, el orden de los pedidos por entregar, los avisos, las tarjetas de pedido, la sesión, la base de datos local, los formularios de login, registro y productos, las reglas de cada dato, el JSON que se intercambia con los servicios, y la demo completa, incluido que los datos se conserven al cerrarla.
 
 En la app todavía no tienen pruebas las pantallas de Inicio, Menú, detalle de producto, Cuenta y Nosotros.
 

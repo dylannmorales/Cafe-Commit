@@ -6,6 +6,7 @@ import com.koffelin.venta.producto.SinStockException;
 import com.koffelin.venta.service.CompraService;
 import com.koffelin.venta.service.Entrega;
 import com.koffelin.venta.service.Estado;
+import com.koffelin.venta.service.Horario;
 import com.koffelin.venta.service.VentaService;
 import com.koffelin.venta.sesion.SesionInterceptor;
 import org.slf4j.Logger;
@@ -16,10 +17,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClientException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-/** Todas las rutas exigen sesión, salvo la interna. Cada persona ve solo sus ventas, salvo los administradores. */
+/** Todas las rutas exigen sesión, salvo la interna y la de horas. Cada persona ve solo sus ventas, salvo los administradores. */
 @RestController
 @RequestMapping("/api/ventas")
 public class VentaController {
@@ -32,18 +34,31 @@ public class VentaController {
     @Autowired
     private CompraService compraService;
     
+    @Autowired
+    private Horario horario;
+    
+    /** A qué horas se puede retirar. Lo calcula el servidor para no depender del reloj de cada teléfono. */
+    @GetMapping("/horas")
+    public HorasDisponibles obtenerHoras() {
+        LocalDateTime ahora = horario.ahora();
+        return new HorasDisponibles(ahora, horario.estaAbierto(ahora), horario.disponibles());
+    }
+    
+    public record HorasDisponibles(LocalDateTime ahora, boolean abierto, List<LocalDateTime> horas) {
+    }
+    
     @PostMapping
     public ResponseEntity<?> registrarVenta(
             @RequestAttribute(SesionInterceptor.ID_USUARIO) Long idUsuario,
+            @RequestAttribute(value = SesionInterceptor.NOMBRE_USUARIO, required = false) String nombre,
             @RequestBody VentaRequest request) {
-        if (request.entrega() != null) {
-            request.entrega().exigirDireccion();
-        }
         try {
             Venta venta = compraService.comprar(
                     idUsuario,
+                    nombre,
                     request.detalles(),
-                    request.entrega() == null ? Entrega.porDefecto() : request.entrega(),
+                    request.entrega(),
+                    request.nota(),
                     Boolean.TRUE.equals(request.usarPuntos()),
                     request.clave());
             return ResponseEntity.status(HttpStatus.CREATED).body(venta);
@@ -131,6 +146,7 @@ public class VentaController {
         return ResponseEntity.status(estado).body(Map.of("mensaje", mensaje));
     }
     
-    public record VentaRequest(List<LineaCompra> detalles, Entrega entrega, Boolean usarPuntos, String clave) {
+    public record VentaRequest(
+            List<LineaCompra> detalles, Entrega entrega, Boolean usarPuntos, String nota, String clave) {
     }
 }

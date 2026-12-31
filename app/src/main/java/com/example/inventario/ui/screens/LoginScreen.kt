@@ -26,6 +26,7 @@ import com.example.inventario.ui.components.CampoClave
 import com.example.inventario.ui.components.LogoConNombre
 import com.example.inventario.ui.components.MensajeError
 import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.irAPestana
 import com.example.inventario.ui.nav.cerrar
 import com.example.inventario.utils.Favoritos
 import com.example.inventario.utils.SessionManager
@@ -79,7 +80,8 @@ fun LoginScreen(navController: NavController) {
                             }
                             Favoritos.conservarSinSesion(context)
                             // Vuelve a donde estaba, por ejemplo, al carrito
-                            navController.cerrar(Routes.LOGIN)
+                            if (usuario.rol == "ADMIN") navController.irAPestana(Routes.INICIO)
+                            else navController.cerrar(Routes.LOGIN)
                         } else {
                             errorMessage = loginResponse.mensaje ?: "Credenciales inválidas"
                         }

@@ -1,5 +1,7 @@
 <resources>
     <color name="logo_fondo">#F5E6D3</color>
+    <!-- El primary de Theme.kt, para los avisos -->
+    <color name="marca">#A8500F</color>
     <!-- Iguales a los de Theme.kt: el fondo de las pantallas y el de la barra inferior -->
     <color name="fondo">#F8F6F4</color>
     <!-- Antes de Android 8.1 los íconos del sistema son siempre claros y necesitan una barra oscura -->

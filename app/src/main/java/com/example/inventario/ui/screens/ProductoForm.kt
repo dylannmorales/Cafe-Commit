@@ -1,42 +1,44 @@
 package com.example.inventario.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.nav.cerrar
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.layout.ContentScale
-import android.net.Uri
 import coil.compose.AsyncImage
-import com.example.inventario.ui.ProductoViewModel
-import com.example.inventario.ui.components.*
 import com.example.inventario.data.CATEGORIAS
-import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.network.direccionDeFoto
 import com.example.inventario.network.models.ProductoRequest
+import com.example.inventario.ui.GrupoOpcion
+import com.example.inventario.ui.ProductoViewModel
+import com.example.inventario.ui.components.*
+import com.example.inventario.ui.esBebida
+import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.utils.errorDeCategoria
 import com.example.inventario.utils.errorDeNombreDeProducto
 import com.example.inventario.utils.errorDePrecio
 import com.example.inventario.utils.errorDeStock
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProductoFormScreen(navController: NavController, id: Int? = null) {
     val productoViewModel: ProductoViewModel = viewModel()
@@ -53,6 +55,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
     val original = productos.find { it.id == id }
     var expanded by remember { mutableStateOf(false) }
     var imagenUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var grupos by rememberSaveable { mutableStateOf(emptyList<GrupoOpcion>()) }
     // Elegida en este teléfono; se sube al guardar
     var fotoNueva by rememberSaveable { mutableStateOf<Uri?>(null) }
 
@@ -70,6 +73,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
             stock = it.stock.toString()
             categoria = nombreDeCategoria(it.idCategoria)
             imagenUri = it.imagenUri
+            grupos = it.grupos
         }
     }
 
@@ -201,6 +205,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                         DropdownMenuItem(
                             text = { Text(cat) },
                             onClick = {
+                                if (cat != categoria) grupos = GrupoOpcion.porDefecto(cat)
                                 categoria = cat
                                 expanded = false
                             }
@@ -209,6 +214,19 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 }
             }
             
+            if (esBebida(categoria)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Qué puede elegir el cliente", style = MaterialTheme.typography.titleMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GrupoOpcion.entries.forEach { grupo ->
+                            ChipOpcion(grupo.titulo, grupo in grupos, onClick = {
+                                if (!guardando) grupos = if (grupo in grupos) grupos - grupo else grupos + grupo
+                            })
+                        }
+                    }
+                }
+            }
+
             Surface(
                 onClick = { elegirFoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
                 enabled = !guardando,
@@ -260,6 +278,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                                 idCategoria = idCategoria,
                                 stock = stock.toInt(),
                                 imagenUri = imagenUri,
+                                opciones = grupos.map { it.name },
                                 stockAnterior = stockAnterior
                             ),
                             fotoNueva,

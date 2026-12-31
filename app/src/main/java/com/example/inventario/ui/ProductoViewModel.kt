@@ -10,6 +10,7 @@ import com.example.inventario.data.entities.Producto
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.mensajeDeConexion
 import com.example.inventario.network.mensajeDeError
+import com.example.inventario.network.models.AgotadoRequest
 import com.example.inventario.network.models.ProductoRequest
 import com.example.inventario.network.models.ProductoResponse
 import com.example.inventario.network.prepararFoto
@@ -93,6 +94,11 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
         }
     }
 
+    fun marcarAgotado(id: Int, agotado: Boolean, alTerminar: (error: String?) -> Unit) = cambiar(alTerminar) {
+        val respuesta = RetrofitClient.productoApiService.marcarAgotado(id.toLong(), AgotadoRequest(agotado))
+        respuesta.body()?.let { dao.upsert(it.aLocal()); null } ?: respuesta.mensajeDeError("No se pudo cambiar el producto")
+    }
+
     fun eliminar(id: Int, alTerminar: (error: String?) -> Unit) = cambiar(alTerminar) {
         val respuesta = if (id > 0) RetrofitClient.productoApiService.eliminarProducto(id.toLong()) else null
         if (respuesta != null && !respuesta.isSuccessful) {
@@ -124,7 +130,9 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
         precio = precio,
         stock = stock ?: 0,
         idCategoria = idCategoria ?: 1,
-        imagenUri = imagenUri
+        imagenUri = imagenUri,
+        agotado = agotado == true,
+        opciones = opciones.orEmpty().joinToString(",")
     )
 
     private companion object {

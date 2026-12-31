@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.inventario.avisos.AvisosDePedido
 import com.example.inventario.data.AppDatabase
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.mensajeDeConexion
@@ -16,9 +17,10 @@ import com.example.inventario.network.models.CambioEstadoRequest
 import com.example.inventario.network.models.DetalleVentaRequest
 import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.network.models.VentaRequest
+import com.example.inventario.network.models.HorasResponse
 import com.example.inventario.network.models.VentaResponse
 import com.example.inventario.utils.SessionManager
-import com.example.inventario.utils.errorDeDireccion
+import com.example.inventario.utils.errorDeEnvio
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +43,9 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
     var pedidos by mutableStateOf<List<VentaResponse>?>(null)
         private set
     var puntos by mutableStateOf<Int?>(null)
+        private set
+    /** Horas para retirar o despachar. Nulo mientras no se cargan. */
+    var horas by mutableStateOf<HorasResponse?>(null)
         private set
     var error by mutableStateOf<String?>(null)
         private set
@@ -65,15 +70,12 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
         }
         pedir("Error al cargar los pedidos") { if (esAdmin) api.getTodas() else api.getVentas() }
             ?.let { lista ->
-                // Quien atiende ve primero lo que falta por entregar
-                pedidos = lista.sortedWith(
-                    compareBy<VentaResponse> { esAdmin && EstadoPedido.de(it.estado).esFinal }.thenByDescending { it.id }
-                )
+                pedidos = if (esAdmin) lista.enOrdenDeEntrega() else lista.sortedByDescending { it.id }
             }
     }
 
     fun cargarPuntos() {
-        if (!conSesion) puntos = null
+        if (!conSesion || esAdmin) puntos = null
         else viewModelScope.launch {
             // Los puntos son un complemento: si no cargan, no se muestran
             puntos = try {
@@ -86,13 +88,26 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Devuelve false si no se pudo. Sin horas, se puede pedir igual para lo antes posible. */
+    suspend fun cargarHoras(): Boolean = try {
+        api.getHoras().body()?.let { horas = it } != null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        false
+    }
+
     fun avanzar(pedido: VentaResponse, estado: EstadoPedido, alTerminar: (error: String?) -> Unit) =
         cambiar(pedido, "No se pudo cambiar el pedido", alTerminar) {
             api.cambiarEstado(pedido.id, CambioEstadoRequest(estado.name, pedido.estado))
         }
 
     fun cancelar(pedido: VentaResponse, alTerminar: (error: String?) -> Unit) =
-        cambiar(pedido, "No se pudo cancelar el pedido", alTerminar) { api.cancelar(pedido.id) }
+        cambiar(pedido, "No se pudo cancelar el pedido", alTerminar) {
+            api.cancelar(pedido.id).also {
+                if (it.isSuccessful && !esAdmin) AvisosDePedido.dejarDeSeguir(getApplication(), pedido.id)
+            }
+        }
 
     private fun cambiar(
         pedido: VentaResponse,
@@ -113,11 +128,11 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Sigue aunque se cambie de pantalla: si se cortara, el pedido existiría y el carrito seguiría lleno. */
-    fun comprar(entrega: EntregaRequest, usarPuntos: Boolean) {
+    fun comprar(entrega: EntregaRequest, usarPuntos: Boolean, nota: String = "") {
         if (comprando) return
         Compra.error = when {
             sesion.getUserId() == null -> "Debes iniciar sesión para realizar una compra"
-            entrega.tipo == EntregaRequest.ENVIO -> errorDeDireccion(entrega.direccion)
+            entrega.tipo == EntregaRequest.ENVIO -> entrega.errorDeEnvio()
             else -> null
         }
         if (Compra.error != null) return
@@ -129,7 +144,8 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
                     DetalleVentaRequest(item.id.toLong(), item.cantidad, item.opciones.map { it.name }.ifEmpty { null })
                 },
                 entrega,
-                usarPuntos
+                usarPuntos,
+                nota.trim().ifEmpty { null }
             )
         )
         Compra.scope.launch {
@@ -138,12 +154,14 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
                 if (respuesta.code() == 401) sesion.logout()
                 // Con un error del servidor no se sabe si el pedido alcanzó a guardarse
                 if (respuesta.code() < 500) Compra.sinRespuesta = null
+                if (respuesta.isSuccessful) respuesta.body()?.let { AvisosDePedido.seguir(getApplication(), it) }
                 if (respuesta.isSuccessful) null else respuesta.mensajeDeError("No se pudo completar la compra")
             } catch (e: Exception) {
                 e.mensajeDeConexion()
             }
             if (Compra.error == null) {
                 CarritoManager.quitar(comprados)
+                CarritoManager.entrega = CarritoManager.entrega.copy(hora = null, nota = "")
                 Compra.hechas++
             }
             Compra.enCurso = false
@@ -180,13 +198,13 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
             val faltantes = mutableListOf<String>()
             pedido.detalles.orEmpty().forEach { detalle ->
                 val producto = menu[detalle.idProducto?.toInt()]
-                if (producto == null || producto.stock <= 0) {
+                if (producto == null || producto.disponible <= 0) {
                     faltantes += detalle.nombreProducto ?: "Un producto"
                 } else {
                     CarritoManager.agregarProducto(
                         producto.id, producto.nombre, producto.precio,
                         nombreDeCategoria(producto.idCategoria), producto.imagenUri,
-                        Opcion.desdeCodigos(detalle.opciones), detalle.cantidad ?: 1
+                        Opcion.desdeCodigos(detalle.opciones).filter { it.grupo in producto.grupos }, detalle.cantidad ?: 1
                     )
                 }
             }
@@ -207,6 +225,12 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
         error = e.mensajeDeConexion()
         null
     }
+}
+
+/** Quien atiende ve primero lo que se retira antes; los terminados quedan al final, del más nuevo al más antiguo. */
+fun List<VentaResponse>.enOrdenDeEntrega(): List<VentaResponse> {
+    val (terminados, porEntregar) = partition { EstadoPedido.de(it.estado).esFinal }
+    return porEntregar.sortedWith(compareBy({ it.horaEntrega.orEmpty() }, { it.id })) + terminados.sortedByDescending { it.id }
 }
 
 enum class EstadoPedido(val nombre: String) {

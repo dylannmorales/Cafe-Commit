@@ -15,6 +15,9 @@ public class SesionConfig implements WebMvcConfigurer {
     
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(sesionInterceptor).addPathPatterns("/api/**");
+        registry.addInterceptor(sesionInterceptor)
+                .addPathPatterns("/api/**")
+                // El carrito se arma sin iniciar sesión, y muestra a qué hora se puede retirar
+                .excludePathPatterns("/api/ventas/horas");
     }
 }

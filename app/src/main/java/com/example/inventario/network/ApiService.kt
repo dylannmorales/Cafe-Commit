@@ -43,6 +43,9 @@ interface ProductoApiService {
     @PUT("api/productos/{id}")
     suspend fun actualizarProducto(@Path("id") id: Long, @Body request: ProductoRequest): Response<ProductoResponse>
 
+    @PUT("api/productos/{id}/agotado")
+    suspend fun marcarAgotado(@Path("id") id: Long, @Body request: AgotadoRequest): Response<ProductoResponse>
+
     @DELETE("api/productos/{id}")
     suspend fun eliminarProducto(@Path("id") id: Long): Response<Unit>
 }
@@ -50,6 +53,10 @@ interface ProductoApiService {
 interface VentaApiService {
     @POST("api/ventas")
     suspend fun registrarVenta(@Body request: VentaRequest): Response<VentaResponse>
+
+    /** No necesita sesión: el carrito se arma sin cuenta. */
+    @GET("api/ventas/horas")
+    suspend fun getHoras(): Response<HorasResponse>
 
     @GET("api/ventas")
     suspend fun getVentas(): Response<List<VentaResponse>>

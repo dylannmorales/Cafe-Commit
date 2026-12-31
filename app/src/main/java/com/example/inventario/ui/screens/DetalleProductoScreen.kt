@@ -37,28 +37,32 @@ import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.GrupoOpcion
 import com.example.inventario.ui.Opcion
 import com.example.inventario.ui.ProductoViewModel
+import com.example.inventario.ui.alternar
 import com.example.inventario.ui.components.*
-import com.example.inventario.ui.esBebida
 import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.ui.precio
 import com.example.inventario.utils.Favoritos
 
 @Composable
-fun DetalleProductoScreen(navController: NavController, id: Int) {
+fun DetalleProductoScreen(navController: NavController, id: Int, linea: String = "") {
     val productoVm: ProductoViewModel = viewModel()
     val productos by productoVm.productos.collectAsState()
     val producto = productos.find { it.id == id }
     val context = LocalContext.current
     val favoritos = remember { Favoritos(context) }
-    var opciones by rememberSaveable { mutableStateOf(emptyList<Opcion>()) }
-    // Se cuenta al abrir: al agregar, la pantalla se cierra y no debe cambiar mientras tanto
-    val enCarrito = remember { CarritoManager.cantidadDe(id) }
-    var cantidad by rememberSaveable { mutableIntStateOf(1) }
+    // Se leen al abrir: al guardar, la pantalla se cierra y no deben cambiar mientras tanto
+    val porCambiar = remember { CarritoManager.carritoItems.value.find { it.clave == linea } }
+    val enCarrito = remember { CarritoManager.cantidadDe(id) - (porCambiar?.cantidad ?: 0) }
+    var opciones by rememberSaveable { mutableStateOf(porCambiar?.opciones.orEmpty()) }
+    var cantidad by rememberSaveable { mutableIntStateOf(porCambiar?.cantidad ?: 1) }
+
+    // El administrador pudo quitar una opción después de que se agregó al carrito
+    val elegidas = opciones.filter { producto == null || it.grupo in producto.grupos }
 
     Scaffold(
         bottomBar = {
             if (producto != null) {
-                val disponibles = producto.stock - enCarrito
+                val disponibles = producto.disponible - enCarrito
                 Surface(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -68,20 +72,25 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
                         CantidadSelector(cantidad, puedeSumar = cantidad < disponibles, onCambiar = { cantidad = it })
                         BotonPrincipal(
                             texto = when {
-                                producto.stock <= 0 -> "Agotado"
+                                producto.disponible <= 0 -> "Agotado"
                                 disponibles <= 0 -> "Ya tienes todo el stock"
+                                porCambiar != null -> "Guardar"
                                 else -> "Agregar"
                             },
-                            valor = formatPrecio((producto.precio + opciones.precio()) * cantidad).takeIf { disponibles > 0 },
+                            valor = formatPrecio((producto.precio + elegidas.precio()) * cantidad).takeIf { disponibles > 0 },
                             enabled = producto.id > 0 && disponibles >= cantidad,
                             onClick = {
                                 // Un segundo toque mientras la pantalla se cierra no agrega otra vez
                                 if (!navController.cerrar(Routes.PRODUCTO)) return@BotonPrincipal
-                                CarritoManager.agregarProducto(
-                                    producto.id, producto.nombre, producto.precio,
-                                    nombreDeCategoria(producto.idCategoria), producto.imagenUri, opciones, cantidad
-                                )
-                                Toast.makeText(context, "Agregado al carrito", Toast.LENGTH_SHORT).show()
+                                if (porCambiar != null) {
+                                    CarritoManager.cambiar(linea, producto.precio, elegidas, cantidad)
+                                } else {
+                                    CarritoManager.agregarProducto(
+                                        producto.id, producto.nombre, producto.precio,
+                                        nombreDeCategoria(producto.idCategoria), producto.imagenUri, elegidas, cantidad
+                                    )
+                                    Toast.makeText(context, "Agregado al carrito", Toast.LENGTH_SHORT).show()
+                                }
                             }
                         )
                     }
@@ -90,7 +99,7 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
         }
     ) { innerPadding ->
         Box(Modifier.padding(innerPadding).fillMaxSize()) {
-            if (producto != null) Contenido(producto, opciones, onCambiar = { opciones = it })
+            if (producto != null) Contenido(producto, elegidas, onCambiar = { opciones = it })
 
             // Sobre la foto y fijos: siempre se puede volver, aunque el producto no cargue
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -142,25 +151,20 @@ private fun Contenido(producto: Producto, opciones: List<Opcion>, onCambiar: (Li
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (producto.stock in 1..5) {
-                    Text("Quedan ${producto.stock}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                if (producto.disponible in 1..5) {
+                    Text("Quedan ${producto.disponible}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 }
             }
-            if (esBebida(categoria)) GrupoOpcion.entries.forEach { GrupoDeOpciones(it, opciones, onCambiar) }
+            producto.grupos.forEach { GrupoDeOpciones(it, opciones, onCambiar) }
         }
     }
 }
 
-/** Un tamaño y una leche como máximo; los extras se pueden sumar. */
+/** Un tamaño y una leche como máximo; los sabores se pueden sumar. */
 @Composable
 private fun GrupoDeOpciones(grupo: GrupoOpcion, opciones: List<Opcion>, onCambiar: (List<Opcion>) -> Unit) {
-    val otras = opciones.filter { it.grupo != grupo }
     // Sin elegir nada queda la versión de la receta, que no cuesta más
-    val base = when (grupo) {
-        GrupoOpcion.TAMANO -> "Chico"
-        GrupoOpcion.LECHE -> "De la receta"
-        GrupoOpcion.EXTRA -> null
-    }
+    val base = grupo.base
     val delGrupo = Opcion.entries.filter { it.grupo == grupo }
     val alternativas = if (base != null) listOf(null) + delGrupo else delGrupo
     val porFila = if (grupo == GrupoOpcion.TAMANO) 3 else 2
@@ -173,17 +177,10 @@ private fun GrupoDeOpciones(grupo: GrupoOpcion, opciones: List<Opcion>, onCambia
                     val elegida = if (opcion == null) opciones.none { it.grupo == grupo } else opcion in opciones
                     TarjetaOpcion(
                         elegida = elegida,
-                        rol = if (grupo == GrupoOpcion.EXTRA) Role.Checkbox else Role.RadioButton,
+                        rol = if (base == null) Role.Checkbox else Role.RadioButton,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         onClick = {
-                            onCambiar(
-                                when {
-                                    opcion == null -> otras
-                                    grupo != GrupoOpcion.EXTRA -> otras + opcion
-                                    elegida -> opciones - opcion
-                                    else -> opciones + opcion
-                                }
-                            )
+                            onCambiar(if (opcion == null) opciones.filter { it.grupo != grupo } else opciones.alternar(opcion))
                         }
                     ) {
                         val nombre = opcion?.nombre ?: base.orEmpty()

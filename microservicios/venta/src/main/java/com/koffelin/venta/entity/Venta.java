@@ -39,6 +39,19 @@ public class Venta {
     @Column(name = "direccion")
     private String direccion;
     
+    @Column(name = "comuna", length = 50)
+    private String comuna;
+    
+    @Column(name = "telefono", length = 20)
+    private String telefono;
+    
+    // Para llamar al cliente por su nombre en el mesón. Se guarda aquí porque las cuentas están en otro servicio
+    @Column(name = "nombre_cliente", length = 100)
+    private String nombreCliente;
+    
+    @Column(name = "nota", length = 140)
+    private String nota;
+    
     @Column(name = "descuento")
     private Double descuento;
     
@@ -140,6 +153,38 @@ public class Venta {
     
     public void setDireccion(String direccion) {
         this.direccion = direccion;
+    }
+    
+    public String getComuna() {
+        return comuna;
+    }
+    
+    public void setComuna(String comuna) {
+        this.comuna = comuna;
+    }
+    
+    public String getTelefono() {
+        return telefono;
+    }
+    
+    public void setTelefono(String telefono) {
+        this.telefono = telefono;
+    }
+    
+    public String getNombreCliente() {
+        return nombreCliente;
+    }
+    
+    public void setNombreCliente(String nombreCliente) {
+        this.nombreCliente = nombreCliente;
+    }
+    
+    public String getNota() {
+        return nota;
+    }
+    
+    public void setNota(String nota) {
+        this.nota = nota;
     }
     
     public Double getDescuento() {

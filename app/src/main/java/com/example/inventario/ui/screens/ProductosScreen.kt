@@ -1,5 +1,6 @@
 package com.example.inventario.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.LaunchedEffect
@@ -17,30 +17,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
-import com.example.inventario.ui.components.formatPrecio
-import com.example.inventario.ui.components.Buscador
-import com.example.inventario.ui.components.BarraSuperior
-import com.example.inventario.ui.components.BottomNavigationBar
-import com.example.inventario.ui.components.ProductoImagen
-import com.example.inventario.ui.nav.Routes
-import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import com.example.inventario.data.CATEGORIAS
 import com.example.inventario.ui.CarritoManager
-import com.example.inventario.ui.ProductoViewModel
-import com.example.inventario.ui.sinTildes
-import com.example.inventario.ui.components.ChipOpcion
 import com.example.inventario.ui.EstadoMenu
-import com.example.inventario.ui.esBebida
+import com.example.inventario.ui.ProductoViewModel
+import com.example.inventario.ui.components.BarraSuperior
+import com.example.inventario.ui.components.BottomNavigationBar
+import com.example.inventario.ui.components.Buscador
+import com.example.inventario.ui.components.ChipOpcion
+import com.example.inventario.ui.components.ProductoImagen
+import com.example.inventario.ui.components.formatPrecio
+import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.nombreDeCategoria
+import com.example.inventario.ui.sinTildes
 import com.example.inventario.utils.Favoritos
 import com.example.inventario.utils.SessionManager
+import kotlinx.coroutines.delay
 
 // Modelo de datos para la UI (diferente al de BD)
 data class Producto(
@@ -50,8 +50,12 @@ data class Producto(
     val precio: Double,
     val categoria: String,
     val stock: Int = 0,
-    val imagenUri: String? = null
-)
+    val imagenUri: String? = null,
+    val agotado: Boolean = false,
+    val personalizable: Boolean = false
+) {
+    val disponible: Int get() = if (agotado) 0 else stock
+}
 
 const val CATEGORIA_FAVORITOS = "Favoritos"
 
@@ -80,7 +84,9 @@ fun ProductosScreen(
                 precio = p.precio,
                 categoria = nombreDeCategoria(p.idCategoria),
                 stock = p.stock,
-                imagenUri = p.imagenUri
+                imagenUri = p.imagenUri,
+                agotado = p.agotado,
+                personalizable = p.grupos.isNotEmpty()
             )
         }
     }
@@ -107,7 +113,7 @@ fun ProductosScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(listOf("") + CATEGORIAS + CATEGORIA_FAVORITOS) { opcion ->
+                items(listOf("") + CATEGORIAS + listOfNotNull(CATEGORIA_FAVORITOS.takeIf { !esAdmin })) { opcion ->
                     ChipOpcion(opcion.ifEmpty { "Todos" }, categoria == opcion, onClick = { categoria = opcion })
                 }
             }
@@ -121,6 +127,15 @@ fun ProductosScreen(
                     (categoria.isEmpty() || it.categoria == categoria ||
                         (categoria == CATEGORIA_FAVORITOS && it.id in favoritos.ids)) &&
                         "${it.nombre} ${it.categoria} ${it.descripcion}".sinTildes().contains(buscado)
+                }
+                if (esAdmin) {
+                    item {
+                        Text(
+                            "Apaga lo que se acabe: queda agotado por hoy y mañana vuelve solo.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 if (estadoMenu == EstadoMenu.FALLO) {
                     item {
@@ -176,8 +191,16 @@ fun ProductosScreen(
                             mostrarAgregado = agregado,
                             esAdmin = esAdmin,
                             enCarrito = CarritoManager.cantidadDe(producto.id),
-                            onEditar = { navController.navigate(Routes.editarProducto(producto.id)) },
-                            onAbrir = { navController.navigate(Routes.producto(producto.id)) },
+                            onAbrir = {
+                                navController.navigate(
+                                    if (esAdmin) Routes.editarProducto(producto.id) else Routes.producto(producto.id)
+                                )
+                            },
+                            onDisponible = { disponible ->
+                                productoVm.marcarAgotado(producto.id, !disponible) { error ->
+                                    error?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                                }
+                            },
                             onAddToCart = {
                                 CarritoManager.agregarProducto(
                                     producto.id,
@@ -203,18 +226,20 @@ fun ProductoItem(
     mostrarAgregado: Boolean = false,
     esAdmin: Boolean = false,
     enCarrito: Int = 0,
-    onEditar: () -> Unit = {},
+    onDisponible: (Boolean) -> Unit = {},
     onAbrir: () -> Unit,
     onAddToCart: () -> Unit
 ) {
     // Un producto creado sin conexión no existe en el servidor, así que no se puede vender
     val sincronizado = producto.id > 0
-    val personalizable = esBebida(producto.categoria)
-    val sinMas = !personalizable && producto.stock > 0 && enCarrito >= producto.stock
-    val puedeAgregar = sincronizado && producto.stock > 0 && !sinMas
+    val personalizable = producto.personalizable
+    val sinMas = !personalizable && producto.disponible > 0 && enCarrito >= producto.disponible
+    val puedeAgregar = sincronizado && producto.disponible > 0 && !sinMas
     val estado = when {
         !sincronizado -> "Sin conexión"
+        producto.agotado -> "Agotado hoy"
         producto.stock <= 0 -> "Agotado"
+        esAdmin -> "Stock: ${producto.stock}"
         sinMas -> "Ya tienes todo el stock"
         producto.stock <= 5 -> "Quedan ${producto.stock}"
         else -> null
@@ -255,11 +280,13 @@ fun ProductoItem(
                 }
             }
             if (esAdmin) {
-                IconButton(onClick = onEditar) {
-                    Icon(Icons.Default.Edit, contentDescription = "Editar ${producto.nombre}")
-                }
-            }
-            FilledTonalIconButton(
+                Switch(
+                    checked = !producto.agotado,
+                    onCheckedChange = onDisponible,
+                    enabled = sincronizado,
+                    modifier = Modifier.semantics { contentDescription = "${producto.nombre} disponible hoy" }
+                )
+            } else FilledTonalIconButton(
                 onClick = if (personalizable) onAbrir else onAddToCart,
                 enabled = puedeAgregar,
                 modifier = Modifier.size(44.dp),

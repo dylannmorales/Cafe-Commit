@@ -34,7 +34,6 @@ import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.FilaPrecio
 import com.example.inventario.ui.components.LogoConNombre
 import com.example.inventario.ui.components.Seccion
-import java.util.Calendar
 
 @Composable
 fun QuienesSomosScreen(navController: NavController) {
@@ -63,7 +62,7 @@ fun QuienesSomosScreen(navController: NavController) {
             }
 
             Seccion("Nuestro local") {
-                val abierto = Horario.estaAbierto(Calendar.getInstance())
+                val abierto = Horario.estaAbierto(Horario.ahora())
                 Text(
                     if (abierto) "Abierto ahora" else "Cerrado ahora",
                     fontWeight = FontWeight.Bold,

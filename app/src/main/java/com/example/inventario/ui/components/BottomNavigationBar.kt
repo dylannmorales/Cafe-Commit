@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -16,14 +17,21 @@ import com.example.inventario.R
 import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.nav.irAPestana
+import com.example.inventario.utils.SessionManager
 
 private class Destino(val nombre: String, val ruta: String, @DrawableRes val icono: Int)
 
-private val DESTINOS = listOf(
+private val DE_CLIENTE = listOf(
     Destino("Inicio", Routes.INICIO, R.drawable.ic_inicio),
     Destino("Menú", Routes.PRODUCTOS, R.drawable.ic_taza),
     Destino("Carrito", Routes.CARRITO, R.drawable.ic_carrito),
     Destino("Pedidos", Routes.PEDIDOS, R.drawable.ic_pedidos),
+    Destino("Cuenta", Routes.CUENTA, R.drawable.ic_cuenta)
+)
+
+private val DE_ADMINISTRADOR = listOf(
+    Destino("Pedidos", Routes.INICIO, R.drawable.ic_pedidos),
+    Destino("Menú", Routes.PRODUCTOS, R.drawable.ic_taza),
     Destino("Cuenta", Routes.CUENTA, R.drawable.ic_cuenta)
 )
 
@@ -33,6 +41,7 @@ private const val ESCALA_MAXIMA = 1.2f
 @Composable
 fun BottomNavigationBar(navController: NavController) {
     val rutaActual = navController.currentDestination?.route?.substringBefore('?')
+    val destinos = if (SessionManager.getInstance(LocalContext.current).esAdmin()) DE_ADMINISTRADOR else DE_CLIENTE
     val colores = NavigationBarItemDefaults.colors(
         selectedIconColor = MaterialTheme.colorScheme.primary,
         selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -47,7 +56,7 @@ fun BottomNavigationBar(navController: NavController) {
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-            DESTINOS.forEach { destino ->
+            destinos.forEach { destino ->
                 val elegido = rutaActual == destino.ruta
                 NavigationBarItem(
                     icon = {

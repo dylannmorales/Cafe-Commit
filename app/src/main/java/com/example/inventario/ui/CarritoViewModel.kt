@@ -20,7 +20,15 @@ data class CarritoItem(
     val clave: String get() = "$id:" + opciones.sorted().joinToString(",")
 }
 
-data class EntregaElegida(val retiro: Boolean = true, val minutos: Int = 10, val direccion: String = "")
+/** [hora] es nula para "lo antes posible". */
+data class EntregaElegida(
+    val retiro: Boolean = true,
+    val hora: String? = null,
+    val direccion: String = "",
+    val comuna: String? = null,
+    val telefono: String = "",
+    val nota: String = ""
+)
 
 /** Carrito compartido entre pantallas. Se conserva al cerrar la app. */
 object CarritoManager {
@@ -78,6 +86,16 @@ object CarritoManager {
             eliminarProducto(clave)
         } else {
             items = items.map { if (it.clave == clave) it.copy(cantidad = nuevaCantidad) else it }
+        }
+    }
+
+    /** Cambia las opciones o la cantidad de una línea. Si queda igual a otra, se juntan. */
+    fun cambiar(clave: String, precio: Double, opciones: List<Opcion>, cantidad: Int) {
+        val anterior = items.find { it.clave == clave } ?: return
+        val nuevo = anterior.copy(precio = precio + opciones.precio(), opciones = opciones, cantidad = cantidad)
+        val igual = items.find { it.clave == nuevo.clave && it.clave != clave }
+        items = items.filter { it !== igual }.map {
+            if (it.clave == clave) nuevo.copy(cantidad = cantidad + (igual?.cantidad ?: 0)) else it
         }
     }
 

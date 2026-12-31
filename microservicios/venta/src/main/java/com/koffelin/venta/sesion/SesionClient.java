@@ -33,7 +33,7 @@ public class SesionClient {
         }
     }
     
-    public record UsuarioSesion(Long id, String rol) {
+    public record UsuarioSesion(Long id, String nombre, String rol) {
         
         public boolean esAdmin() {
             return "ADMIN".equals(rol);

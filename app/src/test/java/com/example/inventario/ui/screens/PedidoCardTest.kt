@@ -7,6 +7,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import com.example.inventario.network.models.DetalleVentaResponse
 import com.example.inventario.network.models.VentaResponse
+import com.example.inventario.ui.Horario
+import com.example.inventario.ui.comoTexto
+import com.example.inventario.ui.enOrdenDeEntrega
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -18,6 +21,19 @@ class PedidoCardTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    private val hoy = Horario.ahora().comoTexto().take(10)
+
+    @Test
+    fun `quien atiende ve primero lo que se retira antes y los terminados al final`() {
+        fun pedido(id: Long, hora: String, estado: String) =
+            VentaResponse(id = id, idUsuario = 7, total = 1.0, horaEntrega = "${hoy}T$hora:00", estado = estado)
+        val cola = listOf(
+            pedido(1, "18:00", "PENDIENTE"), pedido(2, "12:00", "ENTREGADO"), pedido(3, "15:40", "LISTO"),
+            pedido(4, "15:40", "PENDIENTE"), pedido(5, "11:00", "CANCELADO")
+        )
+        assertEquals(listOf(3L, 4L, 1L, 5L, 2L), cola.enOrdenDeEntrega().map { it.id })
+    }
 
     @Test
     fun `muestra fecha, total y detalle de la venta`() {
@@ -51,7 +67,7 @@ class PedidoCardTest {
         compose.setContent {
             PedidoCard(
                 VentaResponse(
-                    id = 3, idUsuario = 7, fechaVenta = "2026-01-15T10:30:00", horaEntrega = "2026-01-15T10:50:00",
+                    id = 3, idUsuario = 7, fechaVenta = "2026-01-15T10:30:00", horaEntrega = "${hoy}T10:50:00",
                     total = 4600.0, estado = "LISTO", tipoEntrega = "RETIRO",
                     detalles = listOf(
                         DetalleVentaResponse(idProducto = 1, nombreProducto = "Latte", cantidad = 1, subtotal = 4600.0, opciones = listOf("GRANDE", "AVENA"))
@@ -68,7 +84,7 @@ class PedidoCardTest {
 
     @Test
     fun `mientras se prepara, el titulo dice a que hora estara`() {
-        val pedido = VentaResponse(id = 3, idUsuario = 7, horaEntrega = "2026-01-15T10:50:00", total = 4600.0, estado = "EN_PREPARACION")
+        val pedido = VentaResponse(id = 3, idUsuario = 7, horaEntrega = "${hoy}T10:50:00", total = 4600.0, estado = "EN_PREPARACION")
 
         assertEquals("Retira a las 10:50", pedido.copy(tipoEntrega = "RETIRO").titular())
         assertEquals("Sale a las 10:50", pedido.copy(tipoEntrega = "ENVIO").titular())

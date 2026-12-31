@@ -82,8 +82,10 @@ fun CuentaScreen(navController: NavController) {
             }
             vm.puntos?.let { AvancePuntos(it) }
             Tarjeta {
-                Enlace("Mis favoritos") { navController.navigate(Routes.productos(categoria = CATEGORIA_FAVORITOS)) }
-                Separador()
+                if (!vm.esAdmin) {
+                    Enlace("Mis favoritos") { navController.navigate(Routes.productos(categoria = CATEGORIA_FAVORITOS)) }
+                    Separador()
+                }
                 Enlace("Nosotros y nuestro local") { navController.navigate(Routes.QUIENES_SOMOS) }
                 if (vm.conSesion) {
                     Separador()

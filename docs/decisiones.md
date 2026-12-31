@@ -28,6 +28,23 @@ Mientras el pedido está recibido, se cancela y vuelven el stock y los puntos us
 ### Los puntos se ganan al empezar la preparación
 - **Por qué:** si se ganaran al comprar, alguien podría canjearlos en otro pedido y luego cancelar la compra que se los dio.
 
+### El servidor ofrece las horas de retiro, en la hora de Chile
+La app muestra las horas que entrega el servicio de ventas y este vuelve a revisar la elegida al comprar. Con el local cerrado, el pedido queda para cuando abra.
+
+- **Por qué:** antes se elegían minutos y se podía retirar después del cierre. Además, un teléfono con la hora mala o un servidor en otro país calculaban mal.
+- **A cambio:** el carrito necesita una consulta más. Si falla, se puede pedir igual para lo antes posible.
+
+### El aviso de pedido listo lo busca el teléfono
+Mientras hay un pedido en curso, la app consulta su estado cada cierto rato, aunque esté cerrada, y muestra una notificación.
+
+- **Por qué:** los avisos enviados por el servidor necesitan un servicio externo, como Firebase, con su cuenta y sus claves.
+- **A cambio:** con la pantalla apagada, Android puede atrasar la consulta varios minutos. Para una cafetería real convendría Firebase.
+
+### "Agotado hoy" es distinto del stock
+El administrador apaga un producto sin tocar sus unidades, y al día siguiente vuelve solo.
+
+- **Por qué:** si se acaba la leche de avena o se quema una bandeja, poner el stock en cero obliga a recordar el número anterior.
+
 ## Cuentas y seguridad
 
 ### El menú se ve sin cuenta
@@ -47,7 +64,7 @@ La respuesta es la misma exista o no el correo. El código sirve una vez, vence 
 - **Por qué:** así nadie puede usar el formulario para averiguar qué correos están registrados ni probar códigos sin límite. Sigue la [guía de OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
 
 ### Al eliminar una cuenta, los pedidos quedan sin nombre
-Se borran los datos personales y las sesiones. El local conserva sus ventas, sin saber de quién eran ni a qué dirección fueron.
+Se borran los datos personales y las sesiones. El local conserva sus ventas, sin saber de quién eran, a qué dirección fueron ni qué nota tenían.
 
 - **Por qué se empieza por los pedidos:** si algo falla a mitad de camino, la cuenta sigue existiendo y se puede intentar otra vez. Al revés, quedarían datos de alguien que ya no puede pedir que se borren.
 
