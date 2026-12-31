@@ -26,6 +26,7 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -89,12 +90,12 @@ class VentaSesionTest {
     
     @Test
     void compraANombreDeQuienInicioSesion() throws Exception {
-        when(compras.comprar(any(), any(), any(), anyBoolean())).thenReturn(new Venta(7L, 7000.0));
+        when(compras.comprar(any(), any(), any(), anyBoolean(), any())).thenReturn(new Venta(7L, 7000.0));
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
                 .andExpect(status().isCreated());
-        verify(compras).comprar(eq(7L), any(), eq(Entrega.porDefecto()), eq(false));
+        verify(compras).comprar(eq(7L), any(), eq(Entrega.porDefecto()), eq(false), isNull());
     }
     
     @Test
@@ -121,7 +122,7 @@ class VentaSesionTest {
     
     @Test
     void sinStockResponde409ConElMotivo() throws Exception {
-        when(compras.comprar(any(), any(), any(), anyBoolean())).thenThrow(new SinStockException("No hay stock"));
+        when(compras.comprar(any(), any(), any(), anyBoolean(), any())).thenThrow(new SinStockException("No hay stock"));
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
@@ -131,7 +132,7 @@ class VentaSesionTest {
     
     @Test
     void soloUnAdministradorCambiaElEstado() throws Exception {
-        String listo = "{\"estado\":\"LISTO\"}";
+        String listo = "{\"estado\":\"LISTO\",\"desde\":\"EN_PREPARACION\"}";
         
         mvc.perform(put("/api/ventas/1/estado").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(listo))
@@ -139,7 +140,7 @@ class VentaSesionTest {
         mvc.perform(get("/api/ventas/todas").header("Authorization", ANA)).andExpect(status().isForbidden());
         verifyNoInteractions(ventas);
         
-        when(ventas.actualizarEstadoVenta(1L, Estado.LISTO)).thenReturn(new Venta(7L, 5000.0));
+        when(ventas.actualizarEstadoVenta(1L, Estado.EN_PREPARACION, Estado.LISTO)).thenReturn(new Venta(7L, 5000.0));
         mvc.perform(put("/api/ventas/1/estado").header("Authorization", JEFA)
                         .contentType(MediaType.APPLICATION_JSON).content(listo))
                 .andExpect(status().isOk());
@@ -160,7 +161,7 @@ class VentaSesionTest {
                             + "\"entrega\":{\"tipo\":\"ENVIO\",\"direccion\":" + direccion + "}}"))
                     .andExpect(status().isBadRequest());
         }
-        verify(compras, never()).comprar(any(), any(), any(), anyBoolean());
+        verify(compras, never()).comprar(any(), any(), any(), anyBoolean(), any());
     }
     
     @Test
@@ -171,9 +172,9 @@ class VentaSesionTest {
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"detalles\":[{\"idProducto\":1,\"cantidad\":1,\"opciones\":[\"AVENA\"]}],"
-                        + "\"entrega\":{\"tipo\":\"RETIRO\",\"minutos\":15},\"usarPuntos\":true}"));
+                        + "\"entrega\":{\"tipo\":\"RETIRO\",\"minutos\":15},\"usarPuntos\":true,\"clave\":\"abc\"}"));
         verify(compras).comprar(7L, List.of(new LineaCompra(1L, 1, List.of(Opcion.AVENA))),
-                new Entrega(Entrega.Tipo.RETIRO, 15, null), true);
+                new Entrega(Entrega.Tipo.RETIRO, 15, null), true, "abc");
     }
     
     @Test

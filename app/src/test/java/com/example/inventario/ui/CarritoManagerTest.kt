@@ -99,6 +99,17 @@ class CarritoManagerTest {
     }
 
     @Test
+    fun `quitar lo comprado deja lo que se agrego despues`() {
+        CarritoManager.agregarProducto(1, "Latte", 3100.0, cantidad = 2)
+        val comprados = items
+        CarritoManager.agregarProducto(1, "Latte", 3100.0)
+        CarritoManager.agregarProducto(2, "Brownie", 2700.0)
+        CarritoManager.quitar(comprados)
+
+        assertEquals(listOf(1 to 1, 2 to 1), items.map { it.id to it.cantidad })
+    }
+
+    @Test
     fun `la busqueda no distingue tildes ni mayusculas`() {
         assertEquals("sandwich de jamon", "Sándwich de JAMÓN".sinTildes())
     }

@@ -1,15 +1,14 @@
 package com.example.inventario.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.LaunchedEffect
@@ -18,14 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.example.inventario.R
 import com.example.inventario.ui.components.formatPrecio
-import com.example.inventario.ui.components.coloresTarjeta
+import com.example.inventario.ui.components.Buscador
 import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.ProductoImagen
@@ -56,7 +55,6 @@ data class Producto(
 
 const val CATEGORIA_FAVORITOS = "Favoritos"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductosScreen(
     navController: NavController,
@@ -92,8 +90,8 @@ fun ProductosScreen(
             BarraSuperior("Menú") {
                 if (esAdmin) {
                     TextButton(onClick = { navController.navigate(Routes.AGREGAR_PRODUCTO) }) {
-                        Icon(Icons.Default.Add, contentDescription = null, tint = colorResource(R.color.logo_fondo))
-                        Text("Agregar", color = colorResource(R.color.logo_fondo), fontWeight = FontWeight.Bold)
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Text("Agregar")
                     }
                 }
             }
@@ -102,41 +100,11 @@ fun ProductosScreen(
             BottomNavigationBar(navController)
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize()
-            ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Buscar productos...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar", tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Borrar la búsqueda")
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedLabelColor = MaterialTheme.colorScheme.onSurface,
-                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-            
+        Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+            Buscador(searchQuery, onCambiar = { searchQuery = it }, modifier = Modifier.padding(horizontal = 16.dp))
+
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(listOf("") + CATEGORIAS + CATEGORIA_FAVORITOS) { opcion ->
@@ -146,8 +114,7 @@ fun ProductosScreen(
             
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
             ) {
                 val buscado = searchQuery.trim().sinTildes()
                 val visibles = productos.filter {
@@ -161,7 +128,7 @@ fun ProductosScreen(
                             Text(
                                 if (productos.isEmpty()) "No pudimos cargar el menú. Revisa tu conexión."
                                 else "No pudimos actualizar el menú. Los precios y el stock podrían haber cambiado.",
-                                fontSize = 14.sp
+                                style = MaterialTheme.typography.bodyMedium
                             )
                             TextButton(onClick = productoVm::cargarProductosDelServidor) { Text("Intentar de nuevo") }
                         }
@@ -180,46 +147,56 @@ fun ProductosScreen(
                             if (productos.isEmpty()) "Todavía no hay productos en el menú."
                             else if (categoria == CATEGORIA_FAVORITOS) "Aún no tienes favoritos. Toca el corazón de un producto para guardarlo."
                             else "No encontramos productos con ese filtro.",
-                            fontSize = 14.sp
+                            style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
-                items(visibles, key = { it.id }) { producto ->
-                    var mostrarMensaje by remember { mutableStateOf(false) }
-                    
-                    // Ocultar mensaje después de 2 segundos
-                    if (mostrarMensaje) {
-                        LaunchedEffect(Unit) {
-                            kotlinx.coroutines.delay(2000)
-                            mostrarMensaje = false
+                // Sin filtro se separan por categoría, para ubicarse al bajar
+                visibles.groupBy { if (categoria.isEmpty()) it.categoria else "" }.forEach { (nombre, productos) ->
+                    if (nombre.isNotEmpty()) {
+                        item(key = nombre) {
+                            Text(
+                                nombre,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(top = 8.dp).semantics { heading() }
+                            )
                         }
                     }
-                    
-                    ProductoItem(
-                        producto = producto,
-                        mostrarAgregado = mostrarMensaje,
-                        esAdmin = esAdmin,
-                        enCarrito = CarritoManager.cantidadDe(producto.id),
-                        onEditar = { navController.navigate(Routes.editarProducto(producto.id)) },
-                        onAbrir = { navController.navigate(Routes.producto(producto.id)) },
-                        onAddToCart = {
-                            CarritoManager.agregarProducto(
-                                producto.id,
-                                producto.nombre,
-                                producto.precio,
-                                producto.categoria,
-                                producto.imagenUri
-                            )
-                            mostrarMensaje = true
+                    items(productos, key = { it.id }) { producto ->
+                        var agregado by remember { mutableStateOf(false) }
+                        if (agregado) {
+                            LaunchedEffect(Unit) {
+                                delay(2000)
+                                agregado = false
+                            }
                         }
-                    )
+
+                        ProductoItem(
+                            producto = producto,
+                            mostrarAgregado = agregado,
+                            esAdmin = esAdmin,
+                            enCarrito = CarritoManager.cantidadDe(producto.id),
+                            onEditar = { navController.navigate(Routes.editarProducto(producto.id)) },
+                            onAbrir = { navController.navigate(Routes.producto(producto.id)) },
+                            onAddToCart = {
+                                CarritoManager.agregarProducto(
+                                    producto.id,
+                                    producto.nombre,
+                                    producto.precio,
+                                    producto.categoria,
+                                    producto.imagenUri
+                                )
+                                agregado = true
+                            }
+                        )
+                    }
                 }
-            }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProductoItem(
     producto: Producto,
@@ -235,71 +212,69 @@ fun ProductoItem(
     val personalizable = esBebida(producto.categoria)
     val sinMas = !personalizable && producto.stock > 0 && enCarrito >= producto.stock
     val puedeAgregar = sincronizado && producto.stock > 0 && !sinMas
-    Card(onClick = onAbrir, modifier = Modifier.fillMaxWidth(), colors = coloresTarjeta()) {
-        Row(modifier = Modifier.padding(12.dp)) {
+    val estado = when {
+        !sincronizado -> "Sin conexión"
+        producto.stock <= 0 -> "Agotado"
+        sinMas -> "Ya tienes todo el stock"
+        producto.stock <= 5 -> "Quedan ${producto.stock}"
+        else -> null
+    }
+    Column(modifier = Modifier.clickable(onClick = onAbrir)) {
+        Row(
+            modifier = Modifier.padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             ProductoImagen(
                 nombre = producto.nombre,
                 categoria = producto.categoria,
                 imagenUri = producto.imagenUri,
-                modifier = Modifier
-                    .size(96.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                modifier = Modifier.size(80.dp).clip(MaterialTheme.shapes.small)
             )
-            
-            Spacer(modifier = Modifier.width(12.dp))
-            
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = producto.nombre,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (esAdmin) {
-                        IconButton(onClick = onEditar) {
-                            Icon(
-                                Icons.Default.Edit,
-                                contentDescription = "Editar ${producto.nombre}"
-                            )
-                        }
-                    }
-                }
-                Text(text = producto.descripcion, fontSize = 14.sp)
-                if (producto.stock <= 5) {
-                    Text(
-                        text = if (producto.stock > 0) "Quedan ${producto.stock}" else "Agotado",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = formatPrecio(producto.precio),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Button(onClick = if (personalizable) onAbrir else onAddToCart, enabled = puedeAgregar, shape = RoundedCornerShape(12.dp)) {
+                Text(producto.nombre, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    producto.descripcion,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(formatPrecio(producto.precio), style = MaterialTheme.typography.labelLarge)
+                    estado?.let {
                         Text(
-                            when {
-                                !sincronizado -> "Sin conexión"
-                                mostrarAgregado -> "✓ Agregado"
-                                personalizable -> "Elegir"
-                                sinMas -> "Sin más stock"
-                                else -> "Agregar"
-                            },
-                            fontWeight = FontWeight.Bold
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (puedeAgregar) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
                     }
                 }
             }
+            if (esAdmin) {
+                IconButton(onClick = onEditar) {
+                    Icon(Icons.Default.Edit, contentDescription = "Editar ${producto.nombre}")
+                }
+            }
+            FilledTonalIconButton(
+                onClick = if (personalizable) onAbrir else onAddToCart,
+                enabled = puedeAgregar,
+                modifier = Modifier.size(44.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Icon(
+                    if (mostrarAgregado) Icons.Default.Check else Icons.Default.Add,
+                    contentDescription = when {
+                        mostrarAgregado -> "${producto.nombre} agregado"
+                        personalizable -> "Elegir ${producto.nombre}"
+                        else -> "Agregar ${producto.nombre}"
+                    }
+                )
+            }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

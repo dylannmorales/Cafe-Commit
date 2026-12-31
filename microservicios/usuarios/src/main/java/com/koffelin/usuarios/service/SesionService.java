@@ -55,6 +55,14 @@ public class SesionService {
                 .filter(usuario -> Boolean.TRUE.equals(usuario.getActivo()));
     }
     
+    /** Cierra solo esa sesión. Si ya no existía, no pasa nada. */
+    @Transactional
+    public void cerrar(String autorizacion) {
+        if (autorizacion != null && autorizacion.startsWith(PREFIJO)) {
+            sesionRepository.deleteById(hash(autorizacion.substring(PREFIJO.length())));
+        }
+    }
+    
     static String hash(String token) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));

@@ -2,7 +2,6 @@ package com.example.inventario.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -22,6 +21,7 @@ import com.example.inventario.network.models.RecuperarRequest
 import com.example.inventario.network.models.RestablecerRequest
 import com.example.inventario.ui.components.*
 import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
 import com.example.inventario.utils.SessionManager
 import com.example.inventario.utils.errorDeClave
 import com.example.inventario.utils.errorDeCodigo
@@ -97,7 +97,7 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
     }
 
     Scaffold(
-        topBar = { BarraSuperior("Recuperar contraseña", onVolver = { navController.popBackStack() }) }
+        topBar = { BarraSuperior("Recuperar contraseña", onVolver = { navController.cerrar(Routes.RECUPERAR) }) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -117,7 +117,7 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.small,
                         enabled = !cargando,
                         isError = emailError != null,
                         supportingText = emailError?.let { { Text(it) } }
@@ -134,7 +134,7 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.small,
                         enabled = !cargando,
                         isError = codigoError != null,
                         supportingText = codigoError?.let { { Text(it) } }
@@ -161,7 +161,7 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
                     BotonPrincipal("Iniciar sesión", onClick = {
                         // Desde Mi cuenta había una sesión abierta, que ya no sirve
                         SessionManager.getInstance(context).logout()
-                        navController.popBackStack()
+                        navController.cerrar(Routes.RECUPERAR)
                         if (navController.currentDestination?.route != Routes.LOGIN) navController.navigate(Routes.LOGIN)
                     })
                 }
@@ -172,6 +172,6 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
 
 @Composable
 private fun Explicacion(titulo: String, texto: String) {
-    Text(titulo, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-    Text(texto, fontSize = 16.sp, lineHeight = 24.sp)
+    Text(titulo, style = MaterialTheme.typography.headlineSmall)
+    Text(texto)
 }

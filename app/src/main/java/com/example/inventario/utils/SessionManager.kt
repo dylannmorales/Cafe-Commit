@@ -2,7 +2,11 @@ package com.example.inventario.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import com.example.inventario.network.RetrofitClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class SessionManager private constructor(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -77,6 +81,20 @@ class SessionManager private constructor(context: Context) {
         return prefs.getBoolean(KEY_IS_LOGGED_IN, false)
     }
 
+    /** Cierra la sesión también en el servidor. Sin conexión, allá vence sola. */
+    fun cerrarSesion() {
+        val token = RetrofitClient.token
+        logout()
+        if (token != null) CoroutineScope(Dispatchers.IO).launch {
+            try {
+                RetrofitClient.usuarioApiService.salir("Bearer $token")
+            } catch (e: Exception) {
+                Log.w("SessionManager", "No se pudo cerrar la sesión en el servidor", e)
+            }
+        }
+    }
+
+    /** Olvida la sesión en el teléfono. */
     fun logout() {
         prefs.edit().clear().apply()
         RetrofitClient.token = null

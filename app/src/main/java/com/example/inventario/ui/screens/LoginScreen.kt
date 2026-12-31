@@ -2,7 +2,6 @@ package com.example.inventario.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -13,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.BuildConfig
 import com.example.inventario.network.DemoInterceptor
@@ -26,7 +24,10 @@ import com.example.inventario.ui.components.BotonSecundario
 import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.CampoClave
 import com.example.inventario.ui.components.LogoConNombre
+import com.example.inventario.ui.components.MensajeError
 import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
+import com.example.inventario.utils.Favoritos
 import com.example.inventario.utils.SessionManager
 import com.example.inventario.utils.errorDeClave
 import com.example.inventario.utils.errorDeCorreo
@@ -76,8 +77,9 @@ fun LoginScreen(navController: NavController) {
                                     usuario.rol
                                 )
                             }
+                            Favoritos.conservarSinSesion(context)
                             // Vuelve a donde estaba, por ejemplo, al carrito
-                            navController.popBackStack()
+                            navController.cerrar(Routes.LOGIN)
                         } else {
                             errorMessage = loginResponse.mensaje ?: "Credenciales inválidas"
                         }
@@ -98,7 +100,7 @@ fun LoginScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            BarraSuperior("Iniciar sesión", onVolver = { navController.popBackStack() })
+            BarraSuperior("Iniciar sesión", onVolver = { navController.cerrar(Routes.LOGIN) })
         }
     ) { innerPadding ->
         Column(
@@ -118,20 +120,7 @@ fun LoginScreen(navController: NavController) {
             
             // Mensaje de error
             errorMessage?.let { error ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Text(
-                        text = error,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
+                MensajeError(error, Modifier.padding(bottom = 16.dp))
             }
             
             // Email field
@@ -148,7 +137,7 @@ fun LoginScreen(navController: NavController) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 enabled = !isLoading,
                 isError = emailError != null,
                 supportingText = emailError?.let { 
@@ -170,7 +159,7 @@ fun LoginScreen(navController: NavController) {
                 onClick = { navController.navigate(Routes.recuperar(email.trim())) },
                 modifier = Modifier.align(Alignment.End).padding(bottom = 8.dp)
             ) {
-                Text("¿Olvidaste tu contraseña?", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("¿Olvidaste tu contraseña?")
             }
             
             // Login button
@@ -190,12 +179,11 @@ fun LoginScreen(navController: NavController) {
             
             // Enlaces
             TextButton(onClick = { navController.navigate(Routes.REGISTRO) }) {
-                Text("¿No tienes cuenta? Regístrate", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("¿No tienes cuenta? Regístrate")
             }
             if (BuildConfig.DEMO) {
                 Text(
                     "Versión de demostración",
-                    fontSize = 14.sp,
                     modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                 )
                 BotonSecundario("Probar como cliente", onClick = { ingresar(DemoInterceptor.CLIENTE) })

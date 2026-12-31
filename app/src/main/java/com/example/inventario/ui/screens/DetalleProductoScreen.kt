@@ -1,10 +1,13 @@
 package com.example.inventario.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.*
@@ -12,12 +15,24 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.inventario.data.entities.Producto
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
 import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.GrupoOpcion
 import com.example.inventario.ui.Opcion
@@ -41,23 +56,12 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
     var cantidad by rememberSaveable { mutableIntStateOf(1) }
 
     Scaffold(
-        topBar = {
-            BarraSuperior(producto?.nombre.orEmpty(), onVolver = { navController.popBackStack() }) {
-                val esFavorito = id in favoritos.ids
-                IconButton(onClick = { favoritos.alternar(id) }) {
-                    Icon(
-                        if (esFavorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = if (esFavorito) "Quitar de favoritos" else "Agregar a favoritos"
-                    )
-                }
-            }
-        },
         bottomBar = {
             if (producto != null) {
                 val disponibles = producto.stock - enCarrito
-                Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+                Surface(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -66,16 +70,18 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
                             texto = when {
                                 producto.stock <= 0 -> "Agotado"
                                 disponibles <= 0 -> "Ya tienes todo el stock"
-                                else -> "Agregar · " + formatPrecio((producto.precio + opciones.precio()) * cantidad)
+                                else -> "Agregar"
                             },
+                            valor = formatPrecio((producto.precio + opciones.precio()) * cantidad).takeIf { disponibles > 0 },
                             enabled = producto.id > 0 && disponibles >= cantidad,
                             onClick = {
+                                // Un segundo toque mientras la pantalla se cierra no agrega otra vez
+                                if (!navController.cerrar(Routes.PRODUCTO)) return@BotonPrincipal
                                 CarritoManager.agregarProducto(
                                     producto.id, producto.nombre, producto.precio,
                                     nombreDeCategoria(producto.idCategoria), producto.imagenUri, opciones, cantidad
                                 )
                                 Toast.makeText(context, "Agregado al carrito", Toast.LENGTH_SHORT).show()
-                                navController.popBackStack()
                             }
                         )
                     }
@@ -83,67 +89,159 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
             }
         }
     ) { innerPadding ->
-        if (producto == null) return@Scaffold
-        val categoria = nombreDeCategoria(producto.idCategoria)
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-        ) {
-            ProductoImagen(
-                nombre = producto.nombre,
-                categoria = categoria,
-                imagenUri = producto.imagenUri,
-                modifier = Modifier.fillMaxWidth().height(240.dp)
-            )
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(producto.nombre, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text(producto.descripcion, fontSize = 16.sp, lineHeight = 24.sp)
-                Text(
-                    "Desde " + formatPrecio(producto.precio) +
-                        if (producto.stock in 1..5) " · Quedan ${producto.stock}" else "",
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                if (esBebida(categoria)) {
-                    Personalizar(opciones, onCambiar = { opciones = it })
-                }
+        Box(Modifier.padding(innerPadding).fillMaxSize()) {
+            if (producto != null) Contenido(producto, opciones, onCambiar = { opciones = it })
+
+            // Sobre la foto y fijos: siempre se puede volver, aunque el producto no cargue
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                BotonSobreFoto(Icons.AutoMirrored.Filled.ArrowBack, "Volver") { navController.cerrar(Routes.PRODUCTO) }
+                val esFavorito = id in favoritos.ids
+                BotonSobreFoto(
+                    if (esFavorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    if (esFavorito) "Quitar de favoritos" else "Agregar a favoritos"
+                ) { favoritos.alternar(id) }
             }
         }
     }
 }
 
-/** Un tamaño y una leche como máximo; los extras se pueden sumar. */
+@Composable
+private fun BotonSobreFoto(icono: ImageVector, descripcion: String, onClick: () -> Unit) {
+    FilledIconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        )
+    ) { Icon(icono, contentDescription = descripcion) }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Personalizar(opciones: List<Opcion>, onCambiar: (List<Opcion>) -> Unit) {
-    GrupoOpcion.entries.forEach { grupo ->
-        Text(grupo.titulo, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val sinElegir = opciones.none { it.grupo == grupo }
-            when (grupo) {
-                GrupoOpcion.TAMANO -> "Chico"
-                GrupoOpcion.LECHE -> "La de la receta"
-                GrupoOpcion.EXTRA -> null
-            }?.let { base ->
-                ChipOpcion(base, elegido = sinElegir, onClick = { onCambiar(opciones.filter { it.grupo != grupo }) })
-            }
-            Opcion.entries.filter { it.grupo == grupo }.forEach { opcion ->
-                val elegida = opcion in opciones
-                ChipOpcion(
-                    opcion.nombre + if (opcion.precio > 0) " +" + formatPrecio(opcion.precio) else "",
-                    elegido = elegida,
-                    onClick = {
-                        onCambiar(
-                            when {
-                                elegida -> opciones - opcion
-                                grupo == GrupoOpcion.EXTRA -> opciones + opcion
-                                else -> opciones.filter { it.grupo != grupo } + opcion
-                            }
-                        )
-                    }
+private fun Contenido(producto: Producto, opciones: List<Opcion>, onCambiar: (List<Opcion>) -> Unit) {
+    val categoria = nombreDeCategoria(producto.idCategoria)
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        ProductoImagen(
+            nombre = producto.nombre,
+            categoria = categoria,
+            imagenUri = producto.imagenUri,
+            modifier = Modifier.fillMaxWidth().height(216.dp)
+        )
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(producto.nombre, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+                    Text(
+                        formatPrecio(producto.precio),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
+                }
+                Text(
+                    producto.descripcion,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (producto.stock in 1..5) {
+                    Text("Quedan ${producto.stock}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                }
+            }
+            if (esBebida(categoria)) GrupoOpcion.entries.forEach { GrupoDeOpciones(it, opciones, onCambiar) }
+        }
+    }
+}
+
+/** Un tamaño y una leche como máximo; los extras se pueden sumar. */
+@Composable
+private fun GrupoDeOpciones(grupo: GrupoOpcion, opciones: List<Opcion>, onCambiar: (List<Opcion>) -> Unit) {
+    val otras = opciones.filter { it.grupo != grupo }
+    // Sin elegir nada queda la versión de la receta, que no cuesta más
+    val base = when (grupo) {
+        GrupoOpcion.TAMANO -> "Chico"
+        GrupoOpcion.LECHE -> "De la receta"
+        GrupoOpcion.EXTRA -> null
+    }
+    val delGrupo = Opcion.entries.filter { it.grupo == grupo }
+    val alternativas = if (base != null) listOf(null) + delGrupo else delGrupo
+    val porFila = if (grupo == GrupoOpcion.TAMANO) 3 else 2
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(grupo.titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        alternativas.chunked(porFila).forEach { fila ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                fila.forEach { opcion ->
+                    val elegida = if (opcion == null) opciones.none { it.grupo == grupo } else opcion in opciones
+                    TarjetaOpcion(
+                        elegida = elegida,
+                        rol = if (grupo == GrupoOpcion.EXTRA) Role.Checkbox else Role.RadioButton,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        onClick = {
+                            onCambiar(
+                                when {
+                                    opcion == null -> otras
+                                    grupo != GrupoOpcion.EXTRA -> otras + opcion
+                                    elegida -> opciones - opcion
+                                    else -> opciones + opcion
+                                }
+                            )
+                        }
+                    ) {
+                        val nombre = opcion?.nombre ?: base.orEmpty()
+                        val precio = opcion?.precio?.takeIf { it > 0 }?.let { "+" + formatPrecio(it) }
+                        if (grupo == GrupoOpcion.TAMANO) Tamano(nombre, precio ?: "Incluido", alternativas.indexOf(opcion))
+                        else OpcionEnLinea(nombre, precio)
+                    }
+                }
+                repeat(porFila - fila.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+@Composable
+private fun OpcionEnLinea(nombre: String, precio: String?) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(nombre, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        precio?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** El vaso crece con el tamaño: 0 es el más chico. */
+@Composable
+private fun Tamano(nombre: String, precio: String, nivel: Int) {
+    val trazo = MaterialTheme.colorScheme.onSurface
+    Column(Modifier.padding(horizontal = 4.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(Modifier.size(44.dp)) {
+            val alto = (22 + 7 * nivel).dp.toPx()
+            val ancho = (18 + 4 * nivel).dp.toPx()
+            val base = size.height - 2.dp.toPx()
+            val izquierda = (size.width - ancho) / 2
+            val grosor = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val vaso = Path().apply {
+                moveTo(izquierda, base - alto)
+                lineTo(izquierda + 3.dp.toPx(), base)
+                lineTo(izquierda + ancho - 3.dp.toPx(), base)
+                lineTo(izquierda + ancho, base - alto)
+            }
+            drawPath(vaso, trazo, style = grosor)
+            val borde = 2.dp.toPx()
+            drawLine(
+                trazo, Offset(izquierda - borde, base - alto), Offset(izquierda + ancho + borde, base - alto),
+                grosor.width, StrokeCap.Round
+            )
+        }
+        Text(nombre, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(
+            precio,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }

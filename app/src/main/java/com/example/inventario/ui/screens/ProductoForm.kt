@@ -1,8 +1,6 @@
 package com.example.inventario.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +14,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -40,24 +40,30 @@ import kotlinx.coroutines.launch
 @Composable
 fun ProductoFormScreen(navController: NavController, id: Int? = null) {
     val productoViewModel: ProductoViewModel = viewModel()
-    var nombre by remember { mutableStateOf("") }
-    var descripcion by remember { mutableStateOf("") }
-    var precio by remember { mutableStateOf("") }
-    var stock by remember { mutableStateOf("") }
-    var categoria by remember { mutableStateOf("") }
+    val ruta = if (id == null) Routes.AGREGAR_PRODUCTO else Routes.EDITAR_PRODUCTO
+    var nombre by rememberSaveable { mutableStateOf("") }
+    var descripcion by rememberSaveable { mutableStateOf("") }
+    var precio by rememberSaveable { mutableStateOf("") }
+    var stock by rememberSaveable { mutableStateOf("") }
+    var categoria by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var guardando by remember { mutableStateOf(false) }
     var confirmarEliminar by remember { mutableStateOf(false) }
     val productos by productoViewModel.productos.collectAsState(initial = emptyList())
     val original = productos.find { it.id == id }
     var expanded by remember { mutableStateOf(false) }
-    var imagenUri by remember { mutableStateOf<String?>(null) }
+    var imagenUri by rememberSaveable { mutableStateOf<String?>(null) }
     // Elegida en este teléfono; se sube al guardar
     var fotoNueva by rememberSaveable { mutableStateOf<Uri?>(null) }
 
-    // Solo al abrir: después no se pisa lo que se esté escribiendo
+    // Solo al abrir: después no se pisa lo que se esté escribiendo, tampoco al girar el teléfono
+    var cargado by rememberSaveable { mutableStateOf(false) }
+    // El stock que se mostró. El servidor aplica la diferencia, para no borrar lo vendido mientras se editaba
+    var stockAnterior by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(original != null) {
-        original?.let {
+        if (!cargado) original?.let {
+            cargado = true
+            stockAnterior = it.stock
             nombre = it.nombre
             descripcion = it.descripcion
             precio = it.precio.toLong().toString()
@@ -87,7 +93,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
     fun terminar(fallo: String?) {
         guardando = false
         error = fallo
-        if (fallo == null) navController.popBackStack()
+        if (fallo == null) navController.cerrar(ruta)
     }
 
     if (confirmarEliminar && id != null) {
@@ -106,7 +112,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
 
     Scaffold(
         topBar = {
-            BarraSuperior(if (id == null) "Agregar producto" else "Editar producto", onVolver = { navController.popBackStack() })
+            BarraSuperior(if (id == null) "Agregar producto" else "Editar producto", onVolver = { navController.cerrar(ruta) })
         },
         bottomBar = {
             BottomNavigationBar(navController)
@@ -129,7 +135,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 isError = nombreError != null,
                 supportingText = nombreError?.let { { Text(it) } },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             )
             
             OutlinedTextField(
@@ -139,7 +145,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 enabled = !guardando,
                 supportingText = { Text("${descripcion.length} de 500") },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 maxLines = 3
             )
             
@@ -153,7 +159,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             )
             
             OutlinedTextField(
@@ -166,7 +172,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             )
             
             ExposedDropdownMenuBox(
@@ -185,7 +191,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                     isError = categoriaError != null,
                     supportingText = categoriaError?.let { { Text(it) } },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
                 ExposedDropdownMenu(
                     expanded = expanded,
@@ -203,14 +209,12 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 }
             }
             
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
-                    .clickable(enabled = !guardando) {
-                        elegirFoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                    },
-                colors = coloresTarjeta()
+            Surface(
+                onClick = { elegirFoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+                enabled = !guardando,
+                modifier = Modifier.fillMaxWidth().height(180.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -227,8 +231,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                     } else {
                         Text(
                             "Toca para elegir una foto",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
+                                    fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -256,14 +259,15 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                                 precio = precio.toDouble(),
                                 idCategoria = idCategoria,
                                 stock = stock.toInt(),
-                                imagenUri = imagenUri
+                                imagenUri = imagenUri,
+                                stockAnterior = stockAnterior
                             ),
                             fotoNueva,
                             ::terminar
                         )
                     }
                 )
-                BotonSecundario("Cancelar", onClick = { navController.popBackStack() }, enabled = !guardando)
+                BotonSecundario("Cancelar", onClick = { navController.cerrar(ruta) }, enabled = !guardando)
                 if (id != null) BotonPeligro("Eliminar producto", onClick = { confirmarEliminar = true }, enabled = !guardando)
             }
         }

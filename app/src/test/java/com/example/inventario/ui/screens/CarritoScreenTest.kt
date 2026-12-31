@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.example.inventario.ui.CarritoManager
+import com.example.inventario.ui.EntregaElegida
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.utils.SessionManager
 import org.junit.Assert.assertEquals
@@ -34,6 +35,7 @@ class CarritoScreenTest {
     fun prepararCarrito() {
         SessionManager.getInstance(ApplicationProvider.getApplicationContext()).logout()
         CarritoManager.limpiarCarrito()
+        CarritoManager.entrega = EntregaElegida()
         CarritoManager.agregarProducto(1, "Café Kotlin", 6000.0)
         compose.setContent {
             val nav = rememberNavController()
@@ -48,7 +50,7 @@ class CarritoScreenTest {
     fun `aumentar la cantidad actualiza el resumen y el envio pasa a gratis`() {
         compose.onNodeWithText("Envío").performClick()
         compose.onNodeWithText("\$2.000").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("\$8.000").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("\$8.000", substring = true).assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Aumentar").performClick()
 
@@ -57,10 +59,15 @@ class CarritoScreenTest {
     }
 
     @Test
-    fun `disminuir no baja de una unidad`() {
+    fun `con una unidad se puede eliminar, pero no disminuir`() {
+        compose.onNodeWithContentDescription("Disminuir").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Aumentar").performClick()
+        compose.onNodeWithContentDescription("Eliminar").assertDoesNotExist()
+
         compose.onNodeWithContentDescription("Disminuir").performClick()
 
         assertEquals(1, items.single().cantidad)
+        compose.onNodeWithContentDescription("Eliminar").assertIsDisplayed()
     }
 
     @Test

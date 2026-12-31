@@ -110,7 +110,7 @@ class CompraServiceTest {
     void elRetiroNoCobraEnvioYCalculaLaHora() {
         cafe();
         
-        Venta venta = service.comprar(7L, UNO, new Entrega(Entrega.Tipo.RETIRO, 30, null), false);
+        Venta venta = service.comprar(7L, UNO, new Entrega(Entrega.Tipo.RETIRO, 30, null), false, null);
         
         assertThat(venta.getEnvio()).isZero();
         assertThat(venta.getTotal()).isEqualTo(2500.0);
@@ -150,7 +150,7 @@ class CompraServiceTest {
         cafe();
         when(ventas.puntosDisponibles(7L)).thenReturn(100);
         
-        Venta venta = service.comprar(7L, UNO, Entrega.porDefecto(), true);
+        Venta venta = service.comprar(7L, UNO, Entrega.porDefecto(), true, null);
         
         assertThat(venta.getTotal()).isEqualTo(3500.0);
         assertThat(venta.getPuntosUsados()).isEqualTo(100);
@@ -158,10 +158,23 @@ class CompraServiceTest {
     }
     
     @Test
+    void reintentarConLaMismaClaveNoCreaOtroPedido() {
+        cafe();
+        Venta venta = service.comprar(7L, UNO, Entrega.porDefecto(), false, "abc");
+        assertThat(venta.getClave()).isEqualTo("abc");
+        when(ventas.findByIdUsuarioAndClave(7L, "abc")).thenReturn(Optional.of(venta));
+        
+        assertThat(service.comprar(7L, UNO, Entrega.porDefecto(), false, "abc")).isSameAs(venta);
+        
+        verify(productos).descontarStock(any());
+        verify(ventas).save(any());
+    }
+    
+    @Test
     void sinPuntosSuficientesNoCompra() {
         when(ventas.puntosDisponibles(7L)).thenReturn(99);
         
-        assertThatThrownBy(() -> service.comprar(7L, UNO, Entrega.porDefecto(), true))
+        assertThatThrownBy(() -> service.comprar(7L, UNO, Entrega.porDefecto(), true, null))
                 .hasMessage("No tienes puntos suficientes");
         verifyNoInteractions(productos);
     }
@@ -174,7 +187,7 @@ class CompraServiceTest {
     }
     
     private Venta comprar(List<LineaCompra> lineas) {
-        return service.comprar(7L, lineas, Entrega.porDefecto(), false);
+        return service.comprar(7L, lineas, Entrega.porDefecto(), false, null);
     }
     
     private Venta comprarUno(double precio) {

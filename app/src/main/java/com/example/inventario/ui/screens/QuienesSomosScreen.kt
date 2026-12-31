@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
 import com.example.inventario.R
 import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.Horario
@@ -38,7 +40,7 @@ import java.util.Calendar
 fun QuienesSomosScreen(navController: NavController) {
     val context = LocalContext.current
     Scaffold(
-        topBar = { BarraSuperior("Nosotros", onVolver = { navController.popBackStack() }) },
+        topBar = { BarraSuperior("Nosotros", onVolver = { navController.cerrar(Routes.QUIENES_SOMOS) }) },
         bottomBar = { BottomNavigationBar(navController) }
     ) { innerPadding ->
         Column(
@@ -55,7 +57,6 @@ fun QuienesSomosScreen(navController: NavController) {
                 LogoConNombre(size = 110)
                 Text(
                     "Código + Café = Innovación",
-                    fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -65,7 +66,6 @@ fun QuienesSomosScreen(navController: NavController) {
                 val abierto = Horario.estaAbierto(Calendar.getInstance())
                 Text(
                     if (abierto) "Abierto ahora" else "Cerrado ahora",
-                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -106,7 +106,7 @@ fun QuienesSomosScreen(navController: NavController) {
 
 @Composable
 private fun Parrafo(texto: String) {
-    Text(texto, fontSize = 15.sp, lineHeight = 22.sp)
+    Text(texto)
 }
 
 @Composable
@@ -127,7 +127,7 @@ private fun Rol(nombre: String, @DrawableRes icono: Int, modifier: Modifier) {
                 modifier = Modifier.size(32.dp)
             )
         }
-        Text(nombre, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(nombre, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -135,6 +135,6 @@ private fun Rol(nombre: String, @DrawableRes icono: Int, modifier: Modifier) {
 private fun Contacto(icono: ImageVector, texto: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Text(texto, fontSize = 15.sp)
+        Text(texto)
     }
 }

@@ -1,5 +1,6 @@
 package com.koffelin.producto.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -28,6 +29,11 @@ public class Producto {
     
     @Column(nullable = false)
     private Integer stock = 0;
+    
+    // Solo llega al editar: el stock que veía el administrador
+    @Transient
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Integer stockAnterior;
     
     @Column(name = "fecha_registro")
     private LocalDateTime fechaRegistro;
@@ -106,6 +112,14 @@ public class Producto {
     
     public void setStock(Integer stock) {
         this.stock = stock;
+    }
+    
+    public Integer getStockAnterior() {
+        return stockAnterior;
+    }
+    
+    public void setStockAnterior(Integer stockAnterior) {
+        this.stockAnterior = stockAnterior;
     }
     
     public LocalDateTime getFechaRegistro() {
