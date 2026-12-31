@@ -24,6 +24,16 @@ interface UsuarioApiService {
 
     @POST("api/usuarios/eliminar")
     suspend fun eliminarCuenta(@Body request: EliminarCuentaRequest): Response<Unit>
+
+    /** Solo administradores, igual que los dos cambios que siguen. */
+    @GET("api/usuarios")
+    suspend fun getUsuarios(): Response<List<UsuarioResponse>>
+
+    @PUT("api/usuarios/{id}/rol")
+    suspend fun cambiarRol(@Path("id") id: Long, @Body request: CambioRolRequest): Response<UsuarioResponse>
+
+    @PUT("api/usuarios/{id}/activo")
+    suspend fun cambiarActivo(@Path("id") id: Long, @Body request: CambioActivoRequest): Response<UsuarioResponse>
 }
 
 interface ProductoApiService {

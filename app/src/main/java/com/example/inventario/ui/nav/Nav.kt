@@ -31,6 +31,7 @@ object Routes {
     const val QUIENES_SOMOS = "quienes_somos"
     const val PEDIDOS = "pedidos"
     const val CUENTA = "cuenta"
+    const val USUARIOS = "usuarios"
 
     /** Abre los productos con una categoría o una búsqueda ya puesta. */
     fun productos(categoria: String = "", buscar: String = "") =
@@ -118,5 +119,6 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
         composable(Routes.QUIENES_SOMOS) { QuienesSomosScreen(navController) }
         composable(Routes.PEDIDOS) { PedidosScreen(navController) }
         composable(Routes.CUENTA) { CuentaScreen(navController) }
+        composable(Routes.USUARIOS) { UsuariosScreen(navController) }
     }
 }

@@ -253,4 +253,45 @@ class DemoInterceptorTest {
         entrar(DemoInterceptor.CLIENTE)
         assertTrue(ventas.getVentas().body()!!.isEmpty())
     }
+
+    @Test
+    fun `solo un administrador ve y cambia las cuentas de los demas`() = runBlocking {
+        val ana = LoginRequest("ana@example.com", "latte456")
+        val id = usuarios.registrarUsuario(RegistroRequest(ana.email, "Ana", ana.password)).body()!!.id!!
+        assertEquals(401, usuarios.getUsuarios().code())
+        entrar(ana)
+        assertEquals(403, usuarios.getUsuarios().code())
+        assertEquals(403, usuarios.cambiarRol(id, CambioRolRequest(ROL_ADMIN)).code())
+        val tokenDeAna = token
+
+        entrar(DemoInterceptor.ADMIN)
+        assertEquals(listOf("Administración", "Ana"), usuarios.getUsuarios().body()!!.take(2).map { it.nombre })
+        assertEquals(400, usuarios.cambiarRol(id, CambioRolRequest("JEFE")).code())
+        assertEquals(404, usuarios.cambiarActivo(99_999, CambioActivoRequest(false)).code())
+        assertEquals("Nadie cambia su propia cuenta", 409, usuarios.cambiarRol(2, CambioRolRequest(ROL_CLIENTE)).code())
+
+        assertEquals(false, usuarios.cambiarActivo(id, CambioActivoRequest(false)).body()!!.activo)
+        abrirApp()
+        assertEquals(403, usuarios.login(ana).code())
+        assertEquals(401, usuarios.login(ana.copy(password = "otra1234")).code())
+        val tokenDelAdministrador = token
+        token = tokenDeAna
+        assertEquals("Su sesión abierta deja de servir", 401, ventas.getVentas().code())
+
+        token = tokenDelAdministrador
+        usuarios.cambiarActivo(id, CambioActivoRequest(true))
+        usuarios.cambiarRol(id, CambioRolRequest(ROL_ADMIN))
+        entrar(ana)
+        assertEquals(200, usuarios.getUsuarios().code())
+    }
+
+    @Test
+    fun `con otro administrador se puede eliminar la cuenta de prueba y volver a probarla`() = runBlocking {
+        entrar(DemoInterceptor.ADMIN)
+        usuarios.cambiarRol(1, CambioRolRequest(ROL_ADMIN))
+        assertEquals(204, usuarios.eliminarCuenta(EliminarCuentaRequest(DemoInterceptor.ADMIN.password)).code())
+
+        entrar(DemoInterceptor.ADMIN)
+        assertEquals(200, usuarios.getUsuarios().code())
+    }
 }

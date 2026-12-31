@@ -68,6 +68,13 @@ Se borran los datos personales y las sesiones. El local conserva sus ventas, sin
 
 - **Por qué se empieza por los pedidos:** si algo falla a mitad de camino, la cuenta sigue existiendo y se puede intentar otra vez. Al revés, quedarían datos de alguien que ya no puede pedir que se borren.
 
+### Un administrador gestiona a los demás, pero no su propia cuenta
+Puede dar o quitar el rol y desactivar cuentas. Ambos cambios cierran las sesiones de esa persona.
+
+- **Por qué no la propia:** así siempre queda al menos un administrador. El servidor lo vuelve a comprobar con las cuentas bloqueadas en la base, por si dos se quitan el rol a la vez.
+- **Por qué desactivar y no borrar:** se puede deshacer y conserva los pedidos. Borrar una cuenta con sus datos es decisión de su dueño.
+- **`ADMIN_EMAIL` solo crea el primero.** Si se aplicara siempre, reiniciar el servidor devolvería el rol a quien se le quitó.
+
 ## Arquitectura
 
 ### Tres servicios

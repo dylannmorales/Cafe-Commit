@@ -10,6 +10,7 @@ import com.example.inventario.ui.comoTexto
 import com.example.inventario.ui.esBebida
 import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.ui.precio
+import com.example.inventario.ui.sinTildes
 import com.example.inventario.utils.error
 import com.example.inventario.utils.errorDeClave
 import com.example.inventario.utils.errorDeCorreo
@@ -49,6 +50,12 @@ class DemoInterceptor : Interceptor {
         /** Sin nadie que prepare los pedidos, en la demo avanzan solos hasta quedar listos. */
         private const val SEGUNDOS_EN_PREPARACION = 60
         private const val SEGUNDOS_LISTO = 120
+
+        private val CUENTAS_DE_EJEMPLO = listOf(
+            UsuarioResponse(null, "valentina@example.com", "Valentina Rojas", ROL_CLIENTE, true, "2026-10-05T09:12:00"),
+            UsuarioResponse(null, "diego@example.com", "Diego Fuentes", ROL_CLIENTE, true, "2026-11-18T17:40:00"),
+            UsuarioResponse(null, "ignacia@example.com", "Ignacia Pérez", ROL_CLIENTE, false, "2026-12-02T13:05:00")
+        )
 
         private const val TAMANO_MAXIMO_FOTO = 2 * 1024 * 1024
         private const val FORMATO_FECHA = "yyyy-MM-dd'T'HH:mm:ss"
@@ -135,20 +142,25 @@ class DemoInterceptor : Interceptor {
             null
         }
         return when {
-            guardados == null -> Datos(
-                cuentas = listOf(
-                    clienteDePrueba(),
-                    Cuenta(UsuarioResponse(2, ADMIN.email, "Administración", "ADMIN"), cifrar(ADMIN))
-                )
-            )
+            guardados == null -> Datos(cuentas = listOf(clienteDePrueba(), adminDePrueba()))
             // Una versión nueva de la app puede traer otro menú
             guardados.menu != MENU_DEMO_VERSION -> guardados.copy(menu = MENU_DEMO_VERSION, productos = MENU_DEMO)
             else -> guardados
-        }
+        }.conCuentasDeEjemplo()
     }
 
     private fun clienteDePrueba() =
-        Cuenta(UsuarioResponse(1, CLIENTE.email, "Camila Demo", "CLIENTE"), cifrar(CLIENTE))
+        Cuenta(UsuarioResponse(1, CLIENTE.email, "Camila Demo", ROL_CLIENTE), cifrar(CLIENTE))
+
+    private fun adminDePrueba() =
+        Cuenta(UsuarioResponse(2, ADMIN.email, "Administración", ROL_ADMIN), cifrar(ADMIN))
+
+    /** Para que la lista de usuarios tenga a quién gestionar. Nadie puede entrar con ellas: no tienen contraseña. */
+    private fun Datos.conCuentasDeEjemplo(): Datos {
+        val nuevas = CUENTAS_DE_EJEMPLO.filter { ejemplo -> cuentas.none { it.usuario.email.equals(ejemplo.email, true) } }
+        val ultimoId = cuentas.maxOf { it.usuario.id ?: 0 }
+        return copy(cuentas = cuentas + nuevas.mapIndexed { i, usuario -> Cuenta(usuario.copy(id = ultimoId + 1 + i), "") })
+    }
 
     private fun guardar(nuevos: Datos) {
         if (nuevos.productos != datos?.productos) borrarFotosSinUso(nuevos.productos)
@@ -161,7 +173,8 @@ class DemoInterceptor : Interceptor {
         val id = request.url.pathSegments.firstNotNullOfOrNull { it.toLongOrNull() }
         val usuario = request.header("Authorization")?.removePrefix("Bearer demo-")?.toLongOrNull()
             ?.let { idSesion -> d.cuentas.find { it.usuario.id == idSesion }?.usuario }
-        val esAdmin = usuario?.rol == "ADMIN"
+            ?.takeIf { it.estaActiva }
+        val esAdmin = usuario?.esAdmin == true
         val accion = "${request.method} ${ruta.replace("/$id", "/{id}")}"
 
         when (accion) {
@@ -184,6 +197,17 @@ class DemoInterceptor : Interceptor {
         }
         if (!esAdmin) return 403 to ErrorResponse("Solo un administrador puede hacer este cambio")
         return when (accion) {
+            "GET /api/usuarios" -> 200 to d.cuentas.map { it.usuario.copy(activo = it.usuario.estaActiva) }
+                .sortedWith(compareBy({ it.nombre.sinTildes() }, { it.id }))
+            "PUT /api/usuarios/{id}/rol" -> {
+                val rol = request.leer<CambioRolRequest>().rol
+                if (rol != ROL_ADMIN && rol != ROL_CLIENTE) return 400 to ErrorResponse("Falta el rol")
+                cambiarUsuario(id, usuario, d) { it.copy(rol = rol) }
+            }
+            "PUT /api/usuarios/{id}/activo" -> {
+                val activo = request.leer<CambioActivoRequest>().activo
+                cambiarUsuario(id, usuario, d) { it.copy(activo = activo) }
+            }
             "GET /api/ventas/todas" -> 200 to d.ventas.map(::alDia)
             "PUT /api/ventas/{id}/estado" -> cambiarEstado(id, request.leer(), d)
             "POST /api/productos/fotos" -> subirFoto(request)
@@ -197,6 +221,19 @@ class DemoInterceptor : Interceptor {
             }
             else -> 404 to null
         }
+    }
+
+    /** Como nadie cambia su propia cuenta, siempre queda al menos un administrador. */
+    private fun cambiarUsuario(
+        id: Long?, administrador: UsuarioResponse, d: Datos, cambio: (UsuarioResponse) -> UsuarioResponse
+    ): Pair<Int, Any?> {
+        if (id == administrador.id) {
+            return 409 to ErrorResponse("No puedes cambiar tu propia cuenta. Pídeselo a otro administrador")
+        }
+        val actual = d.cuentas.find { it.usuario.id == id } ?: return 404 to ErrorResponse("Usuario no encontrado")
+        val cambiado = cambio(actual.usuario)
+        guardar(d.copy(cuentas = d.cuentas.map { if (it.usuario.id == id) it.copy(usuario = cambiado) else it }))
+        return 200 to cambiado
     }
 
     private fun crearProducto(solicitud: ProductoRequest, d: Datos): Pair<Int, Any?> {
@@ -246,7 +283,10 @@ class DemoInterceptor : Interceptor {
         if (d.cuentas.any { it.usuario.email.equals(solicitud.email, ignoreCase = true) }) {
             return 400 to ErrorResponse("El email ya está registrado")
         }
-        val usuario = UsuarioResponse(d.cuentas.maxOf { it.usuario.id ?: 0 } + 1, solicitud.email, solicitud.nombre, "CLIENTE")
+        val usuario = UsuarioResponse(
+            d.cuentas.maxOf { it.usuario.id ?: 0 } + 1, solicitud.email, solicitud.nombre, ROL_CLIENTE,
+            activo = true, fechaRegistro = Horario.ahora().comoTexto()
+        )
         val cuenta = Cuenta(usuario, cifrar(LoginRequest(solicitud.email, solicitud.password)))
         guardar(d.copy(cuentas = d.cuentas + cuenta))
         return 201 to usuario
@@ -259,13 +299,16 @@ class DemoInterceptor : Interceptor {
         if (cuenta == null || (!esDePrueba && cuenta.clave != cifrar(solicitud))) {
             return 401 to ErrorResponse("Correo o contraseña incorrectos")
         }
+        if (!cuenta.usuario.estaActiva) {
+            return 403 to ErrorResponse("Tu cuenta está desactivada. Habla con el local para volver a usarla")
+        }
         return 200 to LoginResponse("Login exitoso", cuenta.usuario, token = "demo-${cuenta.usuario.id}")
     }
 
     /** La demo no envía correos: muestra el código en la pantalla. */
     private fun pedirCodigo(solicitud: RecuperarRequest, d: Datos): Pair<Int, Any?> {
         errorDeCorreo(solicitud.email)?.let { return 400 to ErrorResponse(it) }
-        val cuenta = d.cuentas.find { it.usuario.email.equals(solicitud.email, ignoreCase = true) }
+        val cuenta = d.cuentas.find { it.usuario.email.equals(solicitud.email, ignoreCase = true) && it.usuario.estaActiva }
             ?: return 200 to MensajeResponse("Si ese correo tiene una cuenta, te enviamos un código de 6 dígitos.")
         val nuevo = Codigo(cuenta.usuario.email, "%06d".format(SecureRandom().nextInt(1_000_000)), System.currentTimeMillis())
         codigo = nuevo
@@ -293,7 +336,7 @@ class DemoInterceptor : Interceptor {
         if (cuenta.clave != cifrar(LoginRequest(usuario.email, solicitud.password))) {
             return 403 to ErrorResponse("La contraseña no es correcta")
         }
-        if (usuario.rol == "ADMIN") {
+        if (usuario.esAdmin && d.cuentas.count { it.usuario.esAdmin && it.usuario.estaActiva } <= 1) {
             return 409 to ErrorResponse("Eres la única cuenta administradora. Nombra otra antes de eliminar esta")
         }
         // El servidor también espera la entrega, pero en la demo nadie entrega los pedidos listos
@@ -301,8 +344,12 @@ class DemoInterceptor : Interceptor {
         if (enCurso) return 409 to ErrorResponse("Tienes un pedido en curso. Cancélalo o espera a que se entregue")
         val otras = d.cuentas.filter { it.usuario.id != usuario.id }
         guardar(d.copy(
-            // "Probar como cliente" debe seguir funcionando, así que esa cuenta vuelve a empezar vacía
-            cuentas = if (usuario.email == CLIENTE.email) otras + clienteDePrueba() else otras,
+            // Los botones "Probar como..." deben seguir funcionando, así que esas cuentas vuelven a empezar
+            cuentas = when (usuario.email) {
+                CLIENTE.email -> otras + clienteDePrueba()
+                ADMIN.email -> otras + adminDePrueba()
+                else -> otras
+            },
             ventas = d.ventas.map { if (it.idUsuario == usuario.id) it.sinDatosPersonales() else it }
         ))
         return 204 to null
