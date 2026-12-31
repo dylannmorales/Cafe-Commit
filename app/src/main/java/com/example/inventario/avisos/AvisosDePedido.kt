@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -53,7 +54,12 @@ object AvisosDePedido {
 
     fun seguir(context: Context, pedido: VentaResponse) {
         guardarSeguidos(context, seguidos(context) + pedido.id)
-        programar(context, minutosHastaRevisar(pedido.horaEntrega, System.currentTimeMillis()), ExistingWorkPolicy.REPLACE)
+        try {
+            programar(context, minutosHastaRevisar(pedido.horaEntrega, System.currentTimeMillis()), ExistingWorkPolicy.REPLACE)
+        } catch (e: IllegalStateException) {
+            // El pedido ya está hecho: sin aviso se puede seguir igual en Pedidos
+            Log.w("AvisosDePedido", "No se pudo programar el aviso", e)
+        }
     }
 
     /** Cuando lo cancela el propio cliente, no hace falta avisarle. */

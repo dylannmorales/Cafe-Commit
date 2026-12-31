@@ -52,7 +52,7 @@ class CarritoScreenTest {
         compose.onNodeWithText("\$2.000").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("\$8.000", substring = true).assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Aumentar").performClick()
+        compose.onNodeWithContentDescription("Aumentar").performScrollTo().performClick()
 
         compose.onNodeWithText("Gratis").performScrollTo().assertIsDisplayed()
         assertEquals(2, items.single().cantidad)

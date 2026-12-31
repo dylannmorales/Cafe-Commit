@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.testing.WorkManagerTestInitHelper
 import com.example.inventario.avisos.AvisosDePedido
 import com.example.inventario.avisos.RevisarPedidos
 import com.example.inventario.network.DemoInterceptor
@@ -45,6 +46,7 @@ class RecorridoTest {
         SessionManager.getInstance(RuntimeEnvironment.getApplication()).logout()
         CarritoManager.limpiarCarrito()
         CarritoManager.entrega = EntregaElegida()
+        WorkManagerTestInitHelper.initializeTestWorkManager(RuntimeEnvironment.getApplication())
         compose.mainClock.autoAdvance = false
         app = ActivityScenario.launch(MainActivity::class.java)
         esperar()
@@ -90,7 +92,7 @@ class RecorridoTest {
         esperar()
         assertEquals(antes + 1, pedidos().size)
         assertEquals("Lo agregado después se conserva", listOf(13), CarritoManager.carritoItems.value.map { it.id })
-        boton("Buscar productos").assertExists()
+        compose.onNodeWithText("Favoritos de la casa").assertExists()
     }
 
     @Test
@@ -139,7 +141,7 @@ class RecorridoTest {
     fun `girar el telefono conserva lo escrito y guardar no borra lo vendido`() {
         entrar("administrador")
         pestana("Menú")
-        tocar(compose.onNodeWithContentDescription("Editar Cappuccino"))
+        tocar(boton("Cappuccino"))
         val stock = stockDe(3)
         compose.onAllNodes(hasSetTextAction())[1].performTextReplacement("Con canela")
         avanzar(200)
@@ -162,11 +164,12 @@ class RecorridoTest {
         esperar()
         assertEquals("Un doble toque avanza un solo paso", "EN_PREPARACION", estado(id))
         tocar(boton("Marcar listo"))
-        tocar(boton("Volver a en preparación"))
+        tocar(boton("Volver a: en preparación"))
         assertEquals("EN_PREPARACION", estado(id))
         tocar(boton("Marcar listo"))
         tocar(boton("Marcar entregado"))
         assertEquals("LISTO", estado(id))
+        // El de la confirmación, no el del pedido
         tocar(compose.onAllNodes(hasText("Marcar entregado") and hasClickAction()).onLast())
         assertEquals("ENTREGADO", estado(id))
     }

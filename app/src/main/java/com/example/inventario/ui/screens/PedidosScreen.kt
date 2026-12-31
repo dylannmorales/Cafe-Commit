@@ -155,9 +155,9 @@ fun PedidosScreen(navController: NavController) {
                 when {
                     vm.esAdmin && siguiente != null -> PedidoPorPreparar(
                         pedido,
-                        cargando = vm.cambiando == pedido.id,
+                        cambiando = vm.cambiando == pedido.id,
                         onAvanzar = { if (siguiente.esFinal) porEntregar = pedido else mover(pedido, siguiente) },
-                        onVolver = estado.anterior()?.let { anterior -> { mover(pedido, anterior) } },
+                        onDevolver = { mover(pedido, it) },
                         onCancelar = { porCancelar = pedido }
                     )
                     else -> PedidoCard(pedido) {
@@ -284,9 +284,9 @@ private fun DetalleVentaResponse.nombre() = nombreProducto ?: "Producto #${idPro
 @Composable
 private fun PedidoPorPreparar(
     pedido: VentaResponse,
-    cargando: Boolean,
+    cambiando: Boolean,
     onAvanzar: () -> Unit,
-    onVolver: (() -> Unit)?,
+    onDevolver: (EstadoPedido) -> Unit,
     onCancelar: () -> Unit
 ) {
     val estado = EstadoPedido.de(pedido.estado)
@@ -357,17 +357,17 @@ private fun PedidoPorPreparar(
                     EstadoPedido.EN_PREPARACION -> if (esEnvio) "Marcar en camino" else "Marcar listo"
                     else -> "Marcar entregado"
                 }
-                if (empezado) BotonPrincipal(accion, onAvanzar, Modifier.weight(1f), cargando = cargando)
-                else BotonSecundario(accion, onAvanzar, Modifier.weight(1f), enabled = !cargando)
+                if (empezado) BotonPrincipal(accion, onAvanzar, Modifier.weight(1f), cargando = cambiando)
+                else BotonSecundario(accion, onAvanzar, Modifier.weight(1f), enabled = !cambiando)
                 TextButton(
                     onClick = onCancelar,
+                    enabled = !cambiando,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) { Text("Cancelar", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
             }
-            onVolver?.let {
-                TextButton(onClick = it, enabled = !cargando) {
-                    Text("Volver a en preparación", style = MaterialTheme.typography.bodyMedium)
-                }
+            // Por si se marcó antes de tiempo
+            estado.anterior()?.let { anterior ->
+                BotonSecundario("Volver a: " + anterior.nombre.lowercase(), { onDevolver(anterior) }, enabled = !cambiando)
             }
         }
     }
