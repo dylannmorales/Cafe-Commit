@@ -17,7 +17,7 @@ Es un proyecto de portafolio: el local, los contactos y los productos son de eje
 |:---:|:---:|:---:|
 | <img src="docs/imagenes/inicio.png" width="240" alt="Inicio con el pedido en curso, puntos, categorías y favoritos de la casa"> | <img src="docs/imagenes/personalizar.png" width="240" alt="Cappuccino con tamaño, leche y dulzor a elección"> | <img src="docs/imagenes/carrito.png" width="240" alt="Carrito con dos productos, la hora de retiro y una nota para el local"> |
 | **Seguimiento** | **Administrador** | **Modo oscuro** |
-| <img src="docs/imagenes/pedidos.png" width="240" alt="Pedido en preparación visto por el cliente"> | <img src="docs/imagenes/admin-pedidos.png" width="240" alt="Pedidos por entregar, ordenados por hora, vistos por el administrador"> | <img src="docs/imagenes/menu-oscuro.png" width="240" alt="Menú en modo oscuro"> |
+| <img src="docs/imagenes/pedidos.png" width="240" alt="Detalle de un pedido visto por el cliente, con su avance y el botón para compartir el comprobante"> | <img src="docs/imagenes/admin-pedidos.png" width="240" alt="Pedidos por entregar, ordenados por hora, vistos por el administrador"> | <img src="docs/imagenes/menu-oscuro.png" width="240" alt="Menú en modo oscuro"> |
 
 Las fotos de los productos son de uso libre; sus autores están en [docs/fotos.md](docs/fotos.md).
 
@@ -29,6 +29,7 @@ Las fotos de los productos son de uso libre; sus autores están en [docs/fotos.m
 - Personalizar cada bebida con las opciones que admite, con el precio al momento, y cambiarla desde el carrito.
 - Elegir la hora de retiro o el envío a domicilio, y dejar una nota para el local.
 - Seguir el pedido, cancelarlo antes de que se prepare o repetirlo.
+- Ver el detalle de cada pedido y compartir o guardar su comprobante.
 - Recibir un aviso en el teléfono cuando está listo.
 - Juntar puntos (1 por cada $100) y canjear 100 por $1.000 de descuento.
 - Recuperar la contraseña con un código por correo y eliminar la cuenta.

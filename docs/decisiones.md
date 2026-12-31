@@ -34,6 +34,13 @@ La app muestra las horas que entrega el servicio de ventas y este vuelve a revis
 - **Por qué:** antes se elegían minutos y se podía retirar después del cierre. Además, un teléfono con la hora mala o un servidor en otro país calculaban mal.
 - **A cambio:** el carrito necesita una consulta más. Si falla, se puede pedir igual para lo antes posible.
 
+### Comprobante, no boleta
+Cada pedido tiene un comprobante para compartir o guardar como imagen, que aclara que no es un documento tributario. Uno cancelado no lo tiene.
+
+- **Por qué no una boleta:** en Chile se emiten a través del Servicio de Impuestos Internos, y la app no está conectada a él. Llamarla así sería engañoso.
+- **Por qué una imagen y no un PDF:** se lee en el mismo chat donde se comparte, sin abrir otra app.
+- **A cambio:** el texto de una imagen no se puede copiar ni lo leen los lectores de pantalla. En la app, el mismo detalle está como texto.
+
 ### El aviso de pedido listo lo busca el teléfono
 Mientras hay un pedido en curso, la app consulta su estado cada cierto rato, aunque esté cerrada, y muestra una notificación.
 

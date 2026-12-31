@@ -9,8 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,14 +28,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.inventario.R
 import com.example.inventario.data.entities.Producto
-import com.example.inventario.network.models.VentaResponse
 import com.example.inventario.ui.EstadoPedido
 import com.example.inventario.ui.Horario
 import com.example.inventario.ui.PedidosViewModel
 import com.example.inventario.ui.ProductoViewModel
 import com.example.inventario.ui.components.*
 import com.example.inventario.ui.nav.Routes
-import com.example.inventario.ui.nav.irAPestana
 import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.utils.SessionManager
 import kotlinx.coroutines.delay
@@ -82,7 +78,7 @@ fun InicioScreen(navController: NavController) {
             )
 
             if (enCurso != null) {
-                PedidoEnCurso(enCurso, margen) { navController.irAPestana(Routes.PEDIDOS) }
+                PedidoEnCurso(enCurso, margen) { navController.navigate(Routes.pedido(enCurso.id)) { launchSingleTop = true } }
             } else pedidos.firstOrNull()?.let { ultimo ->
                 Seccion("Tu último pedido", margen) {
                     Text(ultimo.detalles.orEmpty().joinToString(", ") { "${it.cantidad ?: 1} ${it.nombreProducto}" })
@@ -133,35 +129,6 @@ private fun Saludo(nombre: String?, modifier: Modifier) {
             )
         }
         LogoAnimado(size = 44)
-    }
-}
-
-@Composable
-private fun PedidoEnCurso(pedido: VentaResponse, modifier: Modifier, onAbrir: () -> Unit) {
-    Surface(
-        onClick = onAbrir,
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.tertiaryContainer
-    ) {
-        Column {
-            Row(Modifier.padding(start = 16.dp, top = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(pedido.titular(), style = MaterialTheme.typography.titleLarge)
-                    val unidades = pedido.detalles.orEmpty().sumOf { it.cantidad ?: 1 }
-                    Text(
-                        "Pedido #${pedido.id}, $unidades " + if (unidades == 1) "producto" else "productos",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-            }
-            AvanceCorto(
-                EstadoPedido.de(pedido.estado),
-                pedido.esEnvio(),
-                Modifier.padding(start = 4.dp, top = 12.dp, end = 4.dp, bottom = 16.dp)
-            )
-        }
     }
 }
 
