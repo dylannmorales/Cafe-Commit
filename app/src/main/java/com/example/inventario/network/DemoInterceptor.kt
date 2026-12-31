@@ -51,6 +51,9 @@ class DemoInterceptor : Interceptor {
         private const val SEGUNDOS_EN_PREPARACION = 60
         private const val SEGUNDOS_LISTO = 120
 
+        /** El mismo plazo del servidor para terminar un pago. */
+        private const val SEGUNDOS_PARA_PAGAR = 16 * 60
+
         private val CUENTAS_DE_EJEMPLO = listOf(
             UsuarioResponse(null, "valentina@example.com", "Valentina Rojas", ROL_CLIENTE, true, "2026-10-05T09:12:00"),
             UsuarioResponse(null, "diego@example.com", "Diego Fuentes", ROL_CLIENTE, true, "2026-11-18T17:40:00"),
@@ -73,6 +76,8 @@ class DemoInterceptor : Interceptor {
         /** Día en que se marcó agotado cada producto. Al día siguiente vuelve a estar disponible. */
         val agotados: Map<Long, String> = emptyMap()
     ) {
+        /** Lo que falta pagar, o no se pagó, no es un pedido. */
+        val pedidos get() = ventas.filter { !it.esperaPago && !it.noPagada }
         fun estaAgotado(id: Long?) = agotados[id] == hoy()
         fun menuDeHoy() = productos.map { it.copy(agotado = estaAgotado(it.id)) }
     }
@@ -92,7 +97,7 @@ class DemoInterceptor : Interceptor {
         if (request.url.encodedPath.startsWith(RUTA_FOTOS)) return enviarFoto(request)
         val (codigo, cuerpo) = synchronized(this) {
             val actuales = datos ?: leerDatos().also { datos = it }
-            responder(request, actuales)
+            responder(request, vencerPagos(actuales))
         }
         return Response.Builder()
             .request(request)
@@ -190,9 +195,16 @@ class DemoInterceptor : Interceptor {
         if (usuario == null) return 401 to ErrorResponse("Debes iniciar sesión")
         when (accion) {
             "POST /api/usuarios/eliminar" -> return eliminarCuenta(request.leer(), usuario, d)
-            "GET /api/ventas" -> return 200 to d.ventas.filter { it.idUsuario == usuario.id }.map(::alDia)
+            "GET /api/ventas" -> return 200 to d.pedidos.filter { it.idUsuario == usuario.id }.map(::alDia)
             "GET /api/ventas/puntos" -> return 200 to PuntosResponse(puntosDe(usuario.id, d))
             "POST /api/ventas/{id}/cancelar" -> return cancelar(id, usuario, esAdmin, d)
+            "GET /api/ventas/{id}" -> return d.ventas.find { it.id == id && it.idUsuario == usuario.id }
+                ?.let { 200 to alDia(it) } ?: (404 to null)
+            "POST /api/ventas/{id}/pago/abandonar" -> return terminarPago(id, usuario, PagoResponse.ANULADO, d)
+            "POST /api/ventas/{id}/pago/simular" -> {
+                val aprobado = request.url.queryParameter("aprobado") == "true"
+                return terminarPago(id, usuario, if (aprobado) PagoResponse.PAGADO else PagoResponse.RECHAZADO, d)
+            }
             "POST /api/ventas" -> return registrarVenta(request.leer(), usuario, d)
         }
         if (!esAdmin) return 403 to ErrorResponse("Solo un administrador puede hacer este cambio")
@@ -208,7 +220,7 @@ class DemoInterceptor : Interceptor {
                 val activo = request.leer<CambioActivoRequest>().activo
                 cambiarUsuario(id, usuario, d) { it.copy(activo = activo) }
             }
-            "GET /api/ventas/todas" -> 200 to d.ventas.map(::alDia)
+            "GET /api/ventas/todas" -> 200 to d.pedidos.map(::alDia)
             "PUT /api/ventas/{id}/estado" -> cambiarEstado(id, request.leer(), d)
             "POST /api/productos/fotos" -> subirFoto(request)
             "POST /api/productos" -> crearProducto(request.leer(), d)
@@ -340,7 +352,7 @@ class DemoInterceptor : Interceptor {
             return 409 to ErrorResponse("Eres la única cuenta administradora. Nombra otra antes de eliminar esta")
         }
         // El servidor también espera la entrega, pero en la demo nadie entrega los pedidos listos
-        val enCurso = d.ventas.any { it.idUsuario == usuario.id && EstadoPedido.de(alDia(it).estado) < EstadoPedido.LISTO }
+        val enCurso = d.ventas.any { !it.noPagada && it.idUsuario == usuario.id && EstadoPedido.de(alDia(it).estado) < EstadoPedido.LISTO }
         if (enCurso) return 409 to ErrorResponse("Tienes un pedido en curso. Cancélalo o espera a que se entregue")
         val otras = d.cuentas.filter { it.usuario.id != usuario.id }
         guardar(d.copy(
@@ -356,7 +368,7 @@ class DemoInterceptor : Interceptor {
     }
 
     private fun VentaResponse.sinDatosPersonales() =
-        copy(idUsuario = 0, direccion = null, comuna = null, telefono = null, nombreCliente = null, nota = null)
+        copy(idUsuario = 0, direccion = null, comuna = null, telefono = null, nombreCliente = null, nota = null, pago = pago?.copy(tarjeta = null))
 
     /** Suficiente para una demo local; el servidor real usa BCrypt. */
     private fun cifrar(datos: LoginRequest): String =
@@ -365,7 +377,7 @@ class DemoInterceptor : Interceptor {
             .joinToString("") { "%02x".format(it) }
 
     private fun puntosDe(idUsuario: Long?, d: Datos): Int =
-        d.ventas.filter { it.idUsuario == idUsuario }.map(::alDia).sumOf {
+        d.ventas.filter { it.idUsuario == idUsuario && !it.noPagada }.map(::alDia).sumOf {
             when (EstadoPedido.de(it.estado)) {
                 EstadoPedido.CANCELADO -> 0
                 // Se ganan al empezar a prepararlo, cuando el cliente ya no lo puede cancelar
@@ -438,13 +450,15 @@ class DemoInterceptor : Interceptor {
         val cobro = Cobro.calcular(
             detalles.sumOf { it.subtotal ?: 0.0 }, !esEnvio, usarPuntos
         )
+        val enLinea = solicitud.medioPago == VentaRequest.WEBPAY
+        if (enLinea && cobro.total < Cobro.PAGO_MINIMO) return 400 to ErrorResponse(Cobro.ERROR_PAGO_MINIMO)
         val venta = VentaResponse(
             id = (d.ventas.maxOfOrNull { it.id } ?: 0L) + 1L,
             idUsuario = usuario.id ?: 0,
             fechaVenta = Horario.ahora().comoTexto(),
             envio = cobro.envio,
             total = cobro.total,
-            estado = EstadoPedido.PENDIENTE.name,
+            estado = if (enLinea) VentaResponse.POR_PAGAR else EstadoPedido.PENDIENTE.name,
             tipoEntrega = entrega.tipo,
             horaEntrega = entrega.hora ?: horas().horas.first(),
             direccion = entrega.direccion?.trim().takeIf { esEnvio },
@@ -455,7 +469,8 @@ class DemoInterceptor : Interceptor {
             descuento = cobro.descuento,
             puntosGanados = cobro.puntosGanados,
             puntosUsados = if (usarPuntos) Cobro.PUNTOS_POR_CANJE else null,
-            detalles = detalles
+            detalles = detalles,
+            pago = if (enLinea) PagoResponse(PagoResponse.INICIADO, prueba = true) else null
         )
         guardar(d.copy(
             productos = d.productos.map { it.copy(stock = (it.stock ?: 0) - (pedidas[it.id] ?: 0)) },
@@ -469,6 +484,7 @@ class DemoInterceptor : Interceptor {
             return 400 to ErrorResponse("Falta el estado. Para cancelar, usa /cancelar")
         }
         val venta = d.ventas.find { it.id == id } ?: return 404 to null
+        if (venta.esperaPago || venta.noPagada) return 409 to ErrorResponse("Este pedido no está pagado")
         val actual = EstadoPedido.de(alDia(venta).estado)
         val nuevo = EstadoPedido.de(cambio.estado)
         val vigente = cambio.desde == null || EstadoPedido.de(cambio.desde) == actual
@@ -487,25 +503,64 @@ class DemoInterceptor : Interceptor {
     private fun cancelar(id: Long?, usuario: UsuarioResponse, esAdmin: Boolean, d: Datos): Pair<Int, Any?> {
         val venta = d.ventas.find { it.id == id && (esAdmin || it.idUsuario == usuario.id) }
             ?: return 404 to ErrorResponse("Pedido no encontrado")
+        if (venta.esperaPago || venta.noPagada) return 409 to ErrorResponse("Este pedido no está pagado")
         val actual = EstadoPedido.de(alDia(venta).estado)
         if (actual.esFinal) return 409 to ErrorResponse("El pedido ya cambió. Revisa su estado actual")
         if (!esAdmin && actual != EstadoPedido.PENDIENTE) {
             return 409 to ErrorResponse("Ya estamos preparando tu pedido, así que no se puede cancelar")
         }
-        val cancelada = venta.copy(estado = EstadoPedido.CANCELADO.name)
-        val devueltas = venta.detalles.orEmpty().groupBy { it.idProducto }
-            .mapValues { (_, l) -> l.sumOf { it.cantidad ?: 0 } }
-        guardar(d.copy(
-            productos = d.productos.map { it.copy(stock = (it.stock ?: 0) + (devueltas[it.id] ?: 0)) },
-            ventas = d.ventas.map { if (it.id == id) cancelada else it }
-        ))
+        val cancelada = venta.copy(
+            estado = EstadoPedido.CANCELADO.name, pago = venta.pago?.copy(estado = PagoResponse.DEVUELTO)
+        )
+        guardar(d.cerrar(cancelada))
         return 200 to cancelada
     }
 
+    /** Reemplaza la venta y devuelve su stock. */
+    private fun Datos.cerrar(venta: VentaResponse): Datos {
+        val devueltas = venta.detalles.orEmpty().groupBy { it.idProducto }
+            .mapValues { (_, l) -> l.sumOf { it.cantidad ?: 0 } }
+        return copy(
+            productos = productos.map { it.copy(stock = (it.stock ?: 0) + (devueltas[it.id] ?: 0)) },
+            ventas = ventas.map { if (it.id == venta.id) venta else it }
+        )
+    }
+
+    /** Hace de Transbank: decide cómo termina el pago. Si ya había terminado, no cambia nada. */
+    private fun terminarPago(id: Long?, usuario: UsuarioResponse, resultado: String, d: Datos): Pair<Int, Any?> {
+        val venta = d.ventas.find { it.id == id && it.idUsuario == usuario.id }
+            ?: return 404 to ErrorResponse("Pago no encontrado")
+        if (!venta.esperaPago) return 200 to alDia(venta)
+        if (resultado != PagoResponse.PAGADO) {
+            val cerrada = venta.sinPagar(resultado)
+            guardar(d.cerrar(cerrada))
+            return 200 to cerrada
+        }
+        val pagada = venta.copy(
+            estado = EstadoPedido.PENDIENTE.name,
+            fechaVenta = Horario.ahora().comoTexto(),
+            pago = PagoResponse(resultado, tarjeta = "6623", autorizacion = "1213", prueba = true)
+        )
+        guardar(d.copy(ventas = d.ventas.map { if (it.id == id) pagada else it }))
+        return 200 to pagada
+    }
+
+    private fun VentaResponse.sinPagar(motivo: String) =
+        copy(estado = VentaResponse.NO_PAGADO, pago = pago?.copy(estado = motivo))
+
+    private fun vencerPagos(d: Datos): Datos {
+        val vencidas = d.ventas.filter { it.esperaPago && (segundosDesde(it) ?: 0) >= SEGUNDOS_PARA_PAGAR }
+        if (vencidas.isEmpty()) return d
+        return vencidas.fold(d) { datos, venta -> datos.cerrar(venta.sinPagar(PagoResponse.VENCIDO)) }.also(::guardar)
+    }
+
+    private fun segundosDesde(venta: VentaResponse): Long? =
+        venta.fechaVenta?.let { formato().parse(it) }?.time?.let { (System.currentTimeMillis() - it) / 1000 }
+
     private fun alDia(venta: VentaResponse): VentaResponse {
+        if (venta.esperaPago || venta.noPagada) return venta
         if (EstadoPedido.de(venta.estado).esFinal || datos?.atendidas?.contains(venta.id) == true) return venta
-        val inicio = venta.fechaVenta?.let { formato().parse(it) }?.time ?: return venta
-        val segundos = (System.currentTimeMillis() - inicio) / 1000
+        val segundos = segundosDesde(venta) ?: return venta
         val automatico = when {
             segundos >= SEGUNDOS_LISTO -> EstadoPedido.LISTO
             segundos >= SEGUNDOS_EN_PREPARACION -> EstadoPedido.EN_PREPARACION

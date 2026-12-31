@@ -27,13 +27,18 @@ data class EntregaElegida(
     val direccion: String = "",
     val comuna: String? = null,
     val telefono: String = "",
-    val nota: String = ""
+    val nota: String = "",
+    val enLinea: Boolean = false
 )
+
+/** Una compra que espera su pago en línea. Los productos siguen en el carrito hasta que se pague. */
+data class PagoPendiente(val idVenta: Long, val comprados: List<CarritoItem>)
 
 /** Carrito compartido entre pantallas. Se conserva al cerrar la app. */
 object CarritoManager {
     private const val CLAVE_ITEMS = "items"
     private const val CLAVE_ENTREGA = "entrega"
+    private const val CLAVE_POR_PAGAR = "por_pagar"
     private var prefs: SharedPreferences? = null
 
     private val _carritoItems = mutableStateOf<List<CarritoItem>>(emptyList())
@@ -59,6 +64,11 @@ object CarritoManager {
         } catch (e: Exception) {
             null
         } ?: EntregaElegida()
+        _porPagar.value = try {
+            Gson().fromJson(prefs?.getString(CLAVE_POR_PAGAR, null), PagoPendiente::class.java)
+        } catch (e: Exception) {
+            null
+        }
     }
 
     /** [precio] es el del menú, sin las opciones. */
@@ -127,6 +137,22 @@ object CarritoManager {
             item.copy(cantidad = resto).takeIf { resto > 0 }
         }
     }
+
+    /** El pedido ya existe: queda en el carrito solo lo que no se compró. */
+    fun confirmar(comprados: List<CarritoItem>) {
+        quitar(comprados)
+        entrega = entrega.copy(hora = null, nota = "")
+    }
+
+    private val _porPagar = mutableStateOf<PagoPendiente?>(null)
+
+    /** Se guarda porque Android puede cerrar la app mientras se paga en el navegador. */
+    var porPagar: PagoPendiente?
+        get() = _porPagar.value
+        set(value) {
+            _porPagar.value = value
+            prefs?.edit()?.putString(CLAVE_POR_PAGAR, value?.let(Gson()::toJson))?.apply()
+        }
 
     private val _entrega = mutableStateOf(EntregaElegida())
 

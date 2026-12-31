@@ -71,6 +71,11 @@ services:
       USUARIOS_URL: http://usuarios:8081
       PRODUCTO_URL: http://producto:8082
       CLAVE_INTERNA: ${CLAVE_INTERNA:?Copia .env.example como .env}
+      # Sin valor en el .env no se definen, y el servicio usa el ambiente de pruebas de Transbank
+      WEBPAY_URL:
+      WEBPAY_COMERCIO:
+      WEBPAY_CLAVE:
+      WEBPAY_RETORNO:
     healthcheck:
       <<: *revision
       test: ["CMD", "curl", "-fs", "http://localhost:8083/actuator/health"]

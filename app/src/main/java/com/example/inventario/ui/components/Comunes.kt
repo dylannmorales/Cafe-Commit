@@ -1,5 +1,6 @@
 package com.example.inventario.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.inventario.R
 import java.util.Locale
 
@@ -256,9 +259,15 @@ fun TarjetaOpcion(
     }
 }
 
-/** Dos o más alternativas cortas en una sola barra. */
+/** Dos o más alternativas cortas en una sola barra. Las que tienen un logo en [logos], por posición, lo muestran en vez del texto. */
 @Composable
-fun Selector(opciones: List<String>, elegida: Int, modifier: Modifier = Modifier, onElegir: (Int) -> Unit) {
+fun Selector(
+    opciones: List<String>,
+    elegida: Int,
+    modifier: Modifier = Modifier,
+    logos: Map<Int, Int> = emptyMap(),
+    onElegir: (Int) -> Unit
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -280,12 +289,19 @@ fun Selector(opciones: List<String>, elegida: Int, modifier: Modifier = Modifier
                 border = if (esta) bordeOpcion(true) else null
             ) {
                 Box(Modifier.heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        opcion,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (esta) FontWeight.Bold else FontWeight.Medium,
-                        textAlign = TextAlign.Center
-                    )
+                    val logo = logos[i]
+                    if (logo != null) {
+                        // En sp, para que crezca con el tamaño de letra del teléfono
+                        val alto = with(LocalDensity.current) { 28.sp.toDp() }
+                        Image(painterResource(logo), contentDescription = opcion, modifier = Modifier.height(alto))
+                    } else {
+                        Text(
+                            opcion,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (esta) FontWeight.Bold else FontWeight.Medium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }

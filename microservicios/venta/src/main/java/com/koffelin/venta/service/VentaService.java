@@ -2,6 +2,7 @@ package com.koffelin.venta.service;
 
 import com.koffelin.venta.entity.DetalleVenta;
 import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.pago.EstadoPago;
 import com.koffelin.venta.repository.DetalleVentaRepository;
 import com.koffelin.venta.repository.VentaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +21,8 @@ public class VentaService {
     private static final double ENVIO_GRATIS_DESDE = 10000.0;
     
     private static final List<String> EN_CURSO =
-            List.of(Estado.PENDIENTE.name(), Estado.EN_PREPARACION.name(), Estado.LISTO.name());
+            List.of(
+            Venta.POR_PAGAR, Estado.PENDIENTE.name(), Estado.EN_PREPARACION.name(), Estado.LISTO.name());
     
     @Autowired
     private VentaRepository ventaRepository;
@@ -30,19 +32,7 @@ public class VentaService {
     
     @Transactional
     public Venta registrarVenta(Venta venta) {
-        // Calcular total si hay detalles
-        if (venta.getDetalles() != null && !venta.getDetalles().isEmpty()) {
-            double subtotal = venta.getDetalles().stream()
-                    .mapToDouble(DetalleVenta::getSubtotal)
-                    .sum();
-            boolean retiro = Entrega.Tipo.RETIRO.name().equals(venta.getTipoEntrega());
-            double envio = retiro || subtotal > ENVIO_GRATIS_DESDE ? 0.0 : COSTO_ENVIO;
-            double descuento = venta.getDescuento() == null ? 0.0 : Math.min(venta.getDescuento(), subtotal);
-            venta.setEnvio(envio);
-            venta.setDescuento(descuento);
-            venta.setPuntosGanados(Puntos.ganados(subtotal - descuento));
-            venta.setTotal(subtotal - descuento + envio);
-        }
+        calcularCobro(venta);
         
         // Establecer la relación bidireccional antes de guardar
         if (venta.getDetalles() != null) {
@@ -57,8 +47,29 @@ public class VentaService {
         return ventaGuardada;
     }
     
+    /** Subtotal, envío, descuento, puntos y total, según los detalles. */
+    void calcularCobro(Venta venta) {
+        if (venta.getDetalles() != null && !venta.getDetalles().isEmpty()) {
+            double subtotal = venta.getDetalles().stream()
+                    .mapToDouble(DetalleVenta::getSubtotal)
+                    .sum();
+            boolean retiro = Entrega.Tipo.RETIRO.name().equals(venta.getTipoEntrega());
+            double envio = retiro || subtotal > ENVIO_GRATIS_DESDE ? 0.0 : COSTO_ENVIO;
+            double descuento = venta.getDescuento() == null ? 0.0 : Math.min(venta.getDescuento(), subtotal);
+            venta.setEnvio(envio);
+            venta.setDescuento(descuento);
+            venta.setPuntosGanados(Puntos.ganados(subtotal - descuento));
+            venta.setTotal(subtotal - descuento + envio);
+        }
+    }
+    
+    /** Falso si ya no esperaba el pago. */
+    boolean cerrarSinPago(Long id, EstadoPago motivo) {
+        return ventaRepository.cerrarSinPago(id, motivo) == 1;
+    }
+    
     public List<Venta> obtenerTodasVentas() {
-        return ventaRepository.findAll();
+        return ventaRepository.pedidos();
     }
     
     public Optional<Venta> obtenerVentaPorId(Long id) {
@@ -70,7 +81,7 @@ public class VentaService {
     }
     
     public List<Venta> obtenerVentasPorUsuario(Long idUsuario) {
-        return ventaRepository.findByIdUsuario(idUsuario);
+        return ventaRepository.pedidosDe(idUsuario);
     }
     
     public List<Venta> obtenerVentasPorEstado(String estado) {
@@ -92,6 +103,7 @@ public class VentaService {
     public Venta actualizarEstadoVenta(Long id, Estado desde, Estado nuevo) {
         Venta venta = ventaRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Venta no encontrada"));
+        exigirPedido(venta);
         Estado actual = Estado.de(venta.getEstado());
         boolean permitido = desde == null ? actual.puedePasarA(nuevo)
                 : desde == actual && (actual.puedePasarA(nuevo) || actual.puedeVolverA(nuevo));
@@ -108,11 +120,22 @@ public class VentaService {
         Venta venta = ventaRepository.findById(id)
                 .filter(v -> esAdmin || idUsuario.equals(v.getIdUsuario()))
                 .orElseThrow(() -> new NoSuchElementException("Pedido no encontrado"));
+        exigirPedido(venta);
         Estado actual = Estado.de(venta.getEstado());
         if (!esAdmin && (actual == Estado.EN_PREPARACION || actual == Estado.LISTO)) {
             throw new IllegalStateException("Ya estamos preparando tu pedido, así que no se puede cancelar");
         }
-        return actualizarEstadoVenta(id, Estado.CANCELADO);
+        actualizarEstadoVenta(id, Estado.CANCELADO);
+        // Junto con la cancelación: si el servicio se detiene ahora, igual se sabe que hay que devolver el dinero
+        ventaRepository.cambiarPago(id, EstadoPago.PAGADO, EstadoPago.POR_DEVOLVER);
+        return ventaRepository.findById(id).orElseThrow();
+    }
+    
+    /** Mientras falta el pago, y si nunca se pagó, no hay un pedido que preparar ni cancelar. */
+    private static void exigirPedido(Venta venta) {
+        if (venta.esperaPago() || Venta.NO_PAGADO.equals(venta.getEstado())) {
+            throw new IllegalStateException("Este pedido no está pagado");
+        }
     }
     
     /** Quita los datos personales de los pedidos de una cuenta que se va a eliminar. */

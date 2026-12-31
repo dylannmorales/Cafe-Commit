@@ -31,6 +31,7 @@ object Routes {
     const val QUIENES_SOMOS = "quienes_somos"
     const val PEDIDOS = "pedidos"
     const val PEDIDO = "pedido"
+    const val PAGO = "pago"
     const val CUENTA = "cuenta"
     const val USUARIOS = "usuarios"
 
@@ -41,6 +42,9 @@ object Routes {
     fun recuperar(email: String) = "$RECUPERAR?email=${Uri.encode(email)}"
 
     fun pedido(id: Long) = "$PEDIDO/$id"
+
+    /** Con [abrir], va directo a la página de Webpay. */
+    fun pago(idVenta: Long, abrir: Boolean = false) = "$PAGO/$idVenta?abrir=$abrir"
 
     fun editarProducto(id: Int) = "$EDITAR_PRODUCTO/$id"
 
@@ -125,6 +129,15 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
             "${Routes.PEDIDO}/{id}",
             arguments = listOf(navArgument("id") { type = NavType.LongType })
         ) { entrada -> DetallePedidoScreen(navController, entrada.arguments?.getLong("id") ?: 0) }
+        composable(
+            "${Routes.PAGO}/{id}?abrir={abrir}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.LongType },
+                navArgument("abrir") { type = NavType.BoolType; defaultValue = false }
+            )
+        ) { entrada ->
+            PagoScreen(navController, entrada.arguments?.getLong("id") ?: 0, entrada.arguments?.getBoolean("abrir") ?: false)
+        }
         composable(Routes.CUENTA) { CuentaScreen(navController) }
         composable(Routes.USUARIOS) { UsuariosScreen(navController) }
     }

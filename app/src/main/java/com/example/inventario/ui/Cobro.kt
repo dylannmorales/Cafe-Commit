@@ -8,6 +8,9 @@ data class Cobro(val subtotal: Double, val descuento: Double, val envio: Double)
     companion object {
         const val PUNTOS_POR_CANJE = 100
         const val DESCUENTO_POR_CANJE = 1000.0
+        /** Lo mínimo que se cobra en línea. */
+        const val PAGO_MINIMO = 50.0
+        const val ERROR_PAGO_MINIMO = "El total es muy bajo para pagar en línea. Elige pagar en el local"
         private const val PESOS_POR_PUNTO = 100.0
         private const val COSTO_ENVIO = 2000.0
         private const val ENVIO_GRATIS_DESDE = 10000.0

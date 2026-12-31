@@ -115,7 +115,7 @@ fun avisoDe(pedido: VentaResponse): Aviso? = when (EstadoPedido.de(pedido.estado
     EstadoPedido.LISTO ->
         if (pedido.tipoEntrega == EntregaRequest.RETIRO) Aviso("Tu pedido está listo", "Pedido #${pedido.id}: pasa a buscarlo al local.")
         else Aviso("Tu pedido va en camino", "Pedido #${pedido.id}: ya salió del local.")
-    EstadoPedido.CANCELADO -> Aviso("El local canceló tu pedido", "Pedido #${pedido.id}: no se preparará.")
+    EstadoPedido.CANCELADO -> Aviso("El local canceló tu pedido", "Pedido #${pedido.id}: no se preparará." + if (pedido.pago != null) " Devolvemos el pago a tu tarjeta." else "")
     else -> null
 }
 

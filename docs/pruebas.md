@@ -2,10 +2,10 @@
 
 | Parte | Pruebas | Líneas cubiertas | Ramas cubiertas |
 |---|---|---|---|
-| Servicio de usuarios | 44 | 91,6 % | 84,7 % |
-| Servicio de productos | 39 | 83,6 % | 69,0 % |
-| Servicio de ventas | 46 | 82,4 % | 80,5 % |
-| App Android | 100 | 59,0 % | 34,8 % |
+| Servicio de usuarios | 46 | 91,6 % | 84,7 % |
+| Servicio de productos | 41 | 83,6 % | 69,0 % |
+| Servicio de ventas | 62 | 88,9 % | 77,5 % |
+| App Android | 104 | 57,4 % | 34,0 % |
 
 Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las pruebas; las ramas, qué caminos de cada decisión se recorrieron.
 
@@ -20,6 +20,11 @@ En la app todavía no tienen pruebas las pantallas de Inicio, Menú, detalle de 
 
 ## Documentación de la API
 `DocumentacionTest`, en cada servicio, compara las rutas, los campos y los códigos con `docs/api/openapi.yaml`. Falla si algo cambia en el código y no en la documentación, o al revés.
+
+## Pago en línea
+`PagoTest` recorre el pago con la base de datos y las rutas reales, contra un Transbank simulado que puede rechazar, caerse o perder una respuesta. Comprueba que nada se cobre dos veces, que el stock vuelva una sola vez y que el dinero se devuelva si corresponde.
+
+Contra el ambiente de pruebas de Transbank se comprobó a mano que el servidor crea, consulta y anula un cobro. Falta pagar uno con la tarjeta de prueba desde un teléfono.
 
 ## Recorrido por la app
 `RecorridoTest` abre la versión demo y la usa como una persona: toques dobles, cambio de pestaña con el servidor lento, teléfono girado, app minimizada, y los flujos de cliente y administrador. Cada prueba reproduce una falla que existió.

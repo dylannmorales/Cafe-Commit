@@ -67,8 +67,14 @@ fun ConfirmarCancelacion(pedido: VentaResponse, vm: PedidosViewModel, onCerrar: 
     val context = LocalContext.current
     Confirmar(
         titulo = "¿Cancelar el pedido #${pedido.id}?",
-        texto = if (vm.esAdmin) "El cliente lo verá cancelado y los productos vuelven al stock."
-        else "No lo prepararemos" + if ((pedido.puntosUsados ?: 0) > 0) " y te devolveremos los puntos que usaste." else ".",
+        texto = when {
+            vm.esAdmin -> "El cliente lo verá cancelado y los productos vuelven al stock." +
+                if (pedido.pago != null) " Se le devuelve el pago a su tarjeta." else ""
+            else -> "No lo prepararemos" + listOfNotNull(
+                "el pago a tu tarjeta".takeIf { pedido.pago != null },
+                "los puntos que usaste".takeIf { (pedido.puntosUsados ?: 0) > 0 }
+            ).let { if (it.isEmpty()) "." else " y te devolveremos " + it.joinToString(" y ") + "." }
+        },
         accion = "Cancelar pedido",
         volver = "Mantener pedido",
         onConfirmar = {
@@ -313,7 +319,7 @@ private fun PedidoPorPreparar(
                         listOfNotNull(
                             if (esEnvio) "Envío" else "Retiro",
                             "pedido #${pedido.id}".takeIf { pedido.horaEntrega != null },
-                            "cobrar " + formatPrecio(pedido.total)
+                            (if (pedido.pago != null) "ya pagado, " else "cobrar ") + formatPrecio(pedido.total)
                         ).joinToString(", "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

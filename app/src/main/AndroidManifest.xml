@@ -19,6 +19,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- El navegador la abre al volver de Webpay -->
+        <activity
+            android:name=".RetornoPagoActivity"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${esquemaPago}" android:host="pago" />
+            </intent-filter>
+        </activity>
         <!-- Para compartir el comprobante de un pedido con otra app -->
         <provider
             android:name="androidx.core.content.FileProvider"

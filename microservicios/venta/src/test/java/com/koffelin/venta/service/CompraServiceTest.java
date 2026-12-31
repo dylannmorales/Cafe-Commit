@@ -113,7 +113,7 @@ class CompraServiceTest {
     void elRetiroNoCobraEnvioYCalculaLaHora() {
         cafe();
         
-        Venta venta = service.comprar(7L, "Ana Díaz", UNO, Entrega.retiro(LocalDateTime.of(2027, 1, 4, 16, 0)), "  Sin espuma ", false, null);
+        Venta venta = service.comprar(7L, "Ana Díaz", UNO, Entrega.retiro(LocalDateTime.of(2027, 1, 4, 16, 0)), "  Sin espuma ", false, null, null);
         
         assertThat(venta.getEnvio()).isZero();
         assertThat(venta.getTotal()).isEqualTo(2500.0);
@@ -156,7 +156,7 @@ class CompraServiceTest {
         cafe();
         when(ventas.puntosDisponibles(7L)).thenReturn(100);
         
-        Venta venta = service.comprar(7L, "Ana Díaz", UNO, ENVIO, null, true, null);
+        Venta venta = service.comprar(7L, "Ana Díaz", UNO, ENVIO, null, true, null, null);
         
         assertThat(venta.getTotal()).isEqualTo(3500.0);
         assertThat(venta.getPuntosUsados()).isEqualTo(100);
@@ -166,11 +166,11 @@ class CompraServiceTest {
     @Test
     void reintentarConLaMismaClaveNoCreaOtroPedido() {
         cafe();
-        Venta venta = service.comprar(7L, "Ana", UNO, ENVIO, null, false, "abc");
+        Venta venta = service.comprar(7L, "Ana", UNO, ENVIO, null, false, "abc", null);
         assertThat(venta.getClave()).isEqualTo("abc");
         when(ventas.findByIdUsuarioAndClave(7L, "abc")).thenReturn(Optional.of(venta));
         
-        assertThat(service.comprar(7L, "Ana", UNO, ENVIO, null, false, "abc")).isSameAs(venta);
+        assertThat(service.comprar(7L, "Ana", UNO, ENVIO, null, false, "abc", null)).isSameAs(venta);
         
         verify(productos).descontarStock(any());
         verify(ventas).save(any());
@@ -180,7 +180,7 @@ class CompraServiceTest {
     void sinPuntosSuficientesNoCompra() {
         when(ventas.puntosDisponibles(7L)).thenReturn(99);
         
-        assertThatThrownBy(() -> service.comprar(7L, "Ana Díaz", UNO, ENVIO, null, true, null))
+        assertThatThrownBy(() -> service.comprar(7L, "Ana Díaz", UNO, ENVIO, null, true, null, null))
                 .hasMessage("No tienes puntos suficientes");
         verifyNoInteractions(productos);
     }
@@ -203,10 +203,10 @@ class CompraServiceTest {
                 envio("Moneda 970", "Valparaíso", "912345678"),
                 envio("Moneda 970", "Santiago", "22345678"),
                 new Entrega(null, null, null, null, null))) {
-            assertThatThrownBy(() -> service.comprar(7L, "Ana", UNO, mala, null, false, null))
+            assertThatThrownBy(() -> service.comprar(7L, "Ana", UNO, mala, null, false, null, null))
                     .isInstanceOf(IllegalArgumentException.class);
         }
-        assertThatThrownBy(() -> service.comprar(7L, "Ana", UNO, null, null, false, null))
+        assertThatThrownBy(() -> service.comprar(7L, "Ana", UNO, null, null, false, null, null))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(productos);
         assertThat(envio("Moneda 970", "Santiago", "+56 9 1234 5678").telefono()).isEqualTo("912345678");
@@ -216,7 +216,7 @@ class CompraServiceTest {
     void unaHoraQueYaPasoNoTocaElStock() {
         Entrega tarde = Entrega.retiro(LocalDateTime.of(2027, 1, 4, 15, 0));
         
-        assertThatThrownBy(() -> service.comprar(7L, "Ana", UNO, tarde, null, false, null))
+        assertThatThrownBy(() -> service.comprar(7L, "Ana", UNO, tarde, null, false, null, null))
                 .hasMessage("Esa hora ya no está disponible. Elige otra");
         verifyNoInteractions(productos);
     }
@@ -236,7 +236,7 @@ class CompraServiceTest {
     }
     
     private Venta comprar(List<LineaCompra> lineas) {
-        return service.comprar(7L, "Ana Díaz", lineas, ENVIO, null, false, null);
+        return service.comprar(7L, "Ana Díaz", lineas, ENVIO, null, false, null, null);
     }
     
     private Venta comprarUno(double precio) {

@@ -31,6 +31,8 @@ android {
         versionCode = 1
         versionName = "1.0"
         buildConfigField("boolean", "DEMO", "false")
+        // Dirección con que el servidor vuelve a la app después de pagar: cafecommit://pago
+        manifestPlaceholders["esquemaPago"] = "cafecommit"
         buildConfigField("String", "URL_USUARIOS", direccion("urlUsuarios", 8081))
         buildConfigField("String", "URL_PRODUCTOS", direccion("urlProductos", 8082))
         buildConfigField("String", "URL_VENTAS", direccion("urlVentas", 8083))
@@ -105,6 +107,8 @@ android {
             versionNameSuffix = "-demo"
             matchingFallbacks += "debug"
             buildConfigField("boolean", "DEMO", "true")
+            // Otra dirección, para que al volver no se confunda con la app normal
+            manifestPlaceholders["esquemaPago"] = "cafecommit-demo"
         }
         getByName("release") {
             isMinifyEnabled = true
@@ -141,6 +145,9 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.converter.gson)
     implementation(libs.okhttp.logging.interceptor)
+
+    // Abrir Webpay en una pestaña del navegador
+    implementation(libs.androidx.browser)
 
     // Fotos de los productos
     implementation(libs.coil.compose)

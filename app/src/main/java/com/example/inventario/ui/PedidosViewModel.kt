@@ -128,7 +128,7 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Sigue aunque se cambie de pantalla: si se cortara, el pedido existiría y el carrito seguiría lleno. */
-    fun comprar(entrega: EntregaRequest, usarPuntos: Boolean, nota: String = "") {
+    fun comprar(entrega: EntregaRequest, usarPuntos: Boolean, nota: String = "", enLinea: Boolean = false) {
         if (comprando) return
         Compra.error = when {
             sesion.getUserId() == null -> "Debes iniciar sesión para realizar una compra"
@@ -145,28 +145,34 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
                 },
                 entrega,
                 usarPuntos,
-                nota.trim().ifEmpty { null }
+                nota.trim().ifEmpty { null },
+                medioPago = if (enLinea) VentaRequest.WEBPAY else null
             )
         )
         Compra.scope.launch {
+            var porPagar = false
             Compra.error = try {
                 val respuesta = api.registrarVenta(solicitud)
                 if (respuesta.code() == 401) sesion.logout()
                 // Con un error del servidor no se sabe si el pedido alcanzó a guardarse
                 if (respuesta.code() < 500) Compra.sinRespuesta = null
-                if (respuesta.isSuccessful) respuesta.body()?.let { AvisosDePedido.seguir(getApplication(), it) }
+                if (respuesta.isSuccessful) respuesta.body()?.let {
+                    porPagar = it.esperaPago
+                    if (porPagar) CarritoManager.porPagar = PagoPendiente(it.id, comprados)
+                    else AvisosDePedido.seguir(getApplication(), it)
+                }
                 if (respuesta.isSuccessful) null else respuesta.mensajeDeError("No se pudo completar la compra")
             } catch (e: Exception) {
                 e.mensajeDeConexion()
             }
-            if (Compra.error == null) {
-                CarritoManager.quitar(comprados)
-                CarritoManager.entrega = CarritoManager.entrega.copy(hora = null, nota = "")
+            if (Compra.error == null && !porPagar) {
+                CarritoManager.confirmar(comprados)
                 Compra.hechas++
             }
             Compra.enCurso = false
             if (cerrado) {
-                val aviso = Compra.error?.let { "No se confirmó tu pedido. $it" } ?: "Tu pedido quedó confirmado"
+                val aviso = Compra.error?.let { "No se confirmó tu pedido. $it" } 
+                    ?: if (porPagar) "Falta pagar tu pedido. Continúa desde el carrito" else "Tu pedido quedó confirmado"
                 Toast.makeText(getApplication(), aviso, Toast.LENGTH_LONG).show()
             }
         }

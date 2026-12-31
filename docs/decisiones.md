@@ -34,6 +34,30 @@ La app muestra las horas que entrega el servicio de ventas y este vuelve a revis
 - **Por qué:** antes se elegían minutos y se podía retirar después del cierre. Además, un teléfono con la hora mala o un servidor en otro país calculaban mal.
 - **A cambio:** el carrito necesita una consulta más. Si falla, se puede pedir igual para lo antes posible.
 
+### Se paga con Webpay Plus, en el ambiente de pruebas
+El cliente elige pagar en el local o en línea. En línea, el servidor crea el cobro en Transbank, el teléfono abre la página de Webpay y, al volver, el servidor confirma el pago. La configuración inicial usa el ambiente de pruebas de Transbank, que no cobra dinero.
+
+- **Por qué Webpay:** es de Transbank, el medio más conocido en Chile, y su ambiente de pruebas no exige contrato.
+- **Por qué se abre en el navegador y no dentro de la app:** la tarjeta se escribe en la página de Webpay. Ni la app ni el servidor ven el número, y la persona puede revisar la dirección antes de escribirlo.
+- **A cambio:** hay que salir de la app y volver, y ese camino se puede cortar en cualquier punto.
+
+### Lo que llega del teléfono no prueba que se pagó
+Volver a la app, o a la página de retorno, solo avisa que hay que preguntar. El pedido se recibe cuando Transbank responde `AUTHORIZED` con código 0, por el mismo monto y la misma orden.
+
+- **Por qué:** cualquiera puede abrir esas direcciones a mano. Por eso `cafecommit://pago` no lleva datos.
+
+### El stock se reserva antes de pagar
+La compra se guarda como `POR_PAGAR`, con su stock descontado, y no aparece entre los pedidos. Si el pago se rechaza, se anula o vence, el stock y los puntos vuelven, y el carrito sigue igual.
+
+- **Por qué:** al revés, alguien podría pagar el último cheesecake y enterarse después de que ya no queda.
+- **A cambio:** un producto puede quedar reservado unos 15 minutos por alguien que no pagó.
+
+### Cada paso del pago se puede repetir sin cobrar dos veces
+- Si se pierde la respuesta al confirmar, el servidor consulta el estado en vez de suponer.
+- Cada minuto revisa los pagos que nadie terminó. Primero le pregunta a Transbank, por si alguno sí se pagó.
+- Si alguien abandona el pago justo mientras se aprueba, se devuelve el dinero.
+- Cancelar un pedido pagado lo deja `POR_DEVOLVER` en la misma transacción. Si la devolución falla, se reintenta, y antes se pregunta si la anterior resultó.
+
 ### Comprobante, no boleta
 Cada pedido tiene un comprobante para compartir o guardar como imagen, que aclara que no es un documento tributario. Uno cancelado no lo tiene.
 
@@ -128,4 +152,4 @@ Bricolage Grotesque para los títulos y Figtree para el resto, ambas con licenci
 - Publicar el servidor con HTTPS. La versión final de la app ya rechaza conexiones sin cifrar.
 - Usar migraciones para la base. Hoy las tablas se actualizan solas al iniciar, cómodo para desarrollar pero arriesgado con datos reales.
 - Llevar el límite de intentos de inicio de sesión y el control del canje de puntos a la base. Hoy viven en la memoria del servicio, así que solo sirven con una copia de cada uno.
-- Integrar un medio de pago.
+- Contratar Webpay con Transbank, pasar su validación y cambiar las credenciales en el `.env`. Hoy los pagos son de prueba.
