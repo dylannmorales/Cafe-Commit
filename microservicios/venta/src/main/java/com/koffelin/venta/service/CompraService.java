@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,19 +19,31 @@ public class CompraService {
     
     private static final Logger log = LoggerFactory.getLogger(CompraService.class);
     
+    private static final int NOTA_MAXIMA = 140;
+    
     private final ProductoClient productoClient;
     private final VentaService ventaService;
+    private final Horario horario;
     
-    public CompraService(ProductoClient productoClient, VentaService ventaService) {
+    public CompraService(ProductoClient productoClient, VentaService ventaService, Horario horario) {
         this.productoClient = productoClient;
         this.ventaService = ventaService;
+        this.horario = horario;
     }
     
     /** Sincronizado para que dos compras simultáneas no canjeen los mismos puntos. */
     public synchronized Venta comprar(
-            Long idUsuario, List<LineaCompra> lineas, Entrega entrega, boolean usarPuntos) {
+            Long idUsuario, String nombre, List<LineaCompra> lineas, Entrega entrega, String nota, boolean usarPuntos) {
         validar(lineas);
+        if (entrega == null) {
+            throw new IllegalArgumentException("Elige retiro en el local o envío");
+        }
         entrega.validar();
+        String notaLimpia = nota == null || nota.isBlank() ? null : nota.trim();
+        if (notaLimpia != null && notaLimpia.length() > NOTA_MAXIMA) {
+            throw new IllegalArgumentException("La nota admite hasta " + NOTA_MAXIMA + " caracteres");
+        }
+        LocalDateTime hora = horario.reservar(entrega.hora());
         if (usarPuntos && ventaService.puntosDisponibles(idUsuario) < Puntos.POR_CANJE) {
             throw new IllegalArgumentException("No tienes puntos suficientes");
         }
@@ -40,8 +53,8 @@ public class CompraService {
             for (int i = 0; i < lineas.size(); i++) {
                 ProductoVendido producto = productos.get(i);
                 List<Opcion> opciones = lineas.get(i).opciones();
-                if (!opciones.isEmpty() && !producto.esBebida()) {
-                    throw new IllegalArgumentException(producto.nombre() + " no se puede personalizar");
+                if (!opciones.stream().allMatch(producto::admite)) {
+                    throw new IllegalArgumentException(producto.nombre() + " no admite esas opciones");
                 }
                 DetalleVenta detalle = new DetalleVenta(
                         producto.id(), lineas.get(i).cantidad(), producto.precio() + Opcion.precioDe(opciones));
@@ -51,10 +64,17 @@ public class CompraService {
             }
             Venta venta = new Venta();
             venta.setIdUsuario(idUsuario);
+            venta.setNombreCliente(nombre);
+            venta.setFechaVenta(horario.ahora());
             venta.setDetalles(detalles);
             venta.setTipoEntrega(entrega.tipo().name());
-            venta.setHoraEntrega(venta.getFechaVenta().plusMinutes(entrega.minutosOPreparacion()));
-            venta.setDireccion(entrega.direccion());
+            venta.setHoraEntrega(hora);
+            venta.setNota(notaLimpia);
+            if (entrega.tipo() == Entrega.Tipo.ENVIO) {
+                venta.setDireccion(entrega.direccion());
+                venta.setComuna(entrega.comuna());
+                venta.setTelefono(entrega.telefono());
+            }
             if (usarPuntos) {
                 venta.setPuntosUsados(Puntos.POR_CANJE);
                 venta.setDescuento(Puntos.DESCUENTO);

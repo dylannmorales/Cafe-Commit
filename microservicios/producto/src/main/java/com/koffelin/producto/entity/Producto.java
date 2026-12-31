@@ -1,11 +1,23 @@
 package com.koffelin.producto.entity;
 
-import jakarta.persistence.*;
-import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.*;import org.hibernate.annotations.DynamicUpdate;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/** Solo guarda las columnas que cambiaron: así editar un producto no pisa el stock que se vende mientras tanto. */
 @Entity
+@DynamicUpdate
 @Table(name = "productos")
 public class Producto {
+    
+    public static final ZoneId ZONA = ZoneId.of("America/Santiago");
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,6 +47,21 @@ public class Producto {
     @Column(name = "activo")
     private Boolean activo = true;
     
+    // Último día en que se marcó como agotado. Al día siguiente vuelve a estar disponible sin hacer nada
+    @JsonIgnore
+    @Column(name = "agotado_el")
+    private LocalDate agotadoEl;
+    
+    // Grupos de opciones que admite, separados por comas. Nulo en los productos anteriores a que se guardara
+    @JsonIgnore
+    @Column(name = "opciones", length = 100)
+    private String opciones;
+    
+    // Stock que veía quien editó el producto: se guarda la diferencia, no el número escrito
+    @Transient
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Integer stockAnterior;
+    
     // Constructores
     public Producto() {
         this.fechaRegistro = LocalDateTime.now();
@@ -49,6 +76,41 @@ public class Producto {
         this.stock = stock;
         this.fechaRegistro = LocalDateTime.now();
         this.activo = true;
+    }
+    
+    public Producto conOpciones(GrupoOpcion... grupos) {
+        setListaOpciones(List.of(grupos));
+        return this;
+    }
+    
+    public boolean isAgotado() {
+        return LocalDate.now(ZONA).equals(agotadoEl);
+    }
+    
+    public void marcarAgotado(boolean agotado) {
+        this.agotadoEl = agotado ? LocalDate.now(ZONA) : null;
+    }
+    
+    @JsonProperty("opciones")
+    public List<GrupoOpcion> getListaOpciones() {
+        if (opciones == null) {
+            return GrupoOpcion.porDefecto(idCategoria);
+        }
+        return Arrays.stream(opciones.split(",")).filter(o -> !o.isEmpty()).map(GrupoOpcion::valueOf).toList();
+    }
+    
+    @JsonProperty("opciones")
+    public void setListaOpciones(List<GrupoOpcion> grupos) {
+        this.opciones = grupos == null ? null
+                : grupos.stream().distinct().map(Enum::name).collect(Collectors.joining(","));
+    }
+    
+    public Integer getStockAnterior() {
+        return stockAnterior;
+    }
+    
+    public void setStockAnterior(Integer stockAnterior) {
+        this.stockAnterior = stockAnterior;
     }
     
     // Getters y Setters

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,7 +31,9 @@ class CompraServiceTest {
     private final ProductoClient productos = mock(ProductoClient.class);
     private final VentaRepository ventas = mock(VentaRepository.class);
     private final VentaService ventaService = new VentaService();
-    private final CompraService service = new CompraService(productos, ventaService);
+    // Lunes 4 de enero de 2027, 15:22 en Chile
+    private final Horario horario = HorarioTest.a("2027-01-04T15:22:00");
+    private final CompraService service = new CompraService(productos, ventaService, horario);
     
     @BeforeEach
     void preparar() {
@@ -43,8 +46,8 @@ class CompraServiceTest {
     void usaElPrecioDelMenuYSumaElEnvio() {
         List<LineaCompra> lineas = List.of(new LineaCompra(1L, 2), new LineaCompra(3L, 1));
         when(productos.descontarStock(lineas)).thenReturn(List.of(
-                new ProductoVendido(1L, "Café Kotlin", 2500.0, 1),
-                new ProductoVendido(3L, "Croissant Debug", 2000.0, 4)));
+                new ProductoVendido(1L, "Café Kotlin", 2500.0, TODAS),
+                new ProductoVendido(3L, "Croissant Debug", 2000.0, List.of())));
         
         Venta venta = comprar(lineas);
         
@@ -90,7 +93,7 @@ class CompraServiceTest {
     void siFallaElGuardadoDevuelveElStock() {
         LineaCompra linea = new LineaCompra(1L, 2);
         when(productos.descontarStock(any()))
-                .thenReturn(List.of(new ProductoVendido(1L, "Café Kotlin", 2500.0, 1)));
+                .thenReturn(List.of(new ProductoVendido(1L, "Café Kotlin", 2500.0, TODAS)));
         when(ventas.save(any())).thenThrow(new IllegalStateException("sin base"));
         
         assertThatThrownBy(() -> comprar(List.of(linea))).hasMessage("sin base");
@@ -110,11 +113,14 @@ class CompraServiceTest {
     void elRetiroNoCobraEnvioYCalculaLaHora() {
         cafe();
         
-        Venta venta = service.comprar(7L, UNO, new Entrega(Entrega.Tipo.RETIRO, 30, null), false);
+        Venta venta = service.comprar(7L, "Ana Díaz", UNO, Entrega.retiro(LocalDateTime.of(2027, 1, 4, 16, 0)), "  Sin espuma ", false);
         
         assertThat(venta.getEnvio()).isZero();
         assertThat(venta.getTotal()).isEqualTo(2500.0);
-        assertThat(venta.getHoraEntrega()).isEqualTo(venta.getFechaVenta().plusMinutes(30));
+        assertThat(venta.getHoraEntrega()).isEqualTo("2027-01-04T16:00:00");
+        assertThat(venta.getFechaVenta()).isEqualTo("2027-01-04T15:22:00");
+        assertThat(venta.getNombreCliente()).isEqualTo("Ana Díaz");
+        assertThat(venta.getNota()).isEqualTo("Sin espuma");
     }
     
     @Test
@@ -138,10 +144,10 @@ class CompraServiceTest {
     @Test
     void noPersonalizaComidaYDevuelveElStock() {
         when(productos.descontarStock(any()))
-                .thenReturn(List.of(new ProductoVendido(1L, "Croissant", 2000.0, 4)));
+                .thenReturn(List.of(new ProductoVendido(1L, "Croissant", 2000.0, List.of())));
         List<LineaCompra> lineas = List.of(new LineaCompra(1L, 1, List.of(Opcion.AVENA)));
         
-        assertThatThrownBy(() -> comprar(lineas)).hasMessage("Croissant no se puede personalizar");
+        assertThatThrownBy(() -> comprar(lineas)).hasMessage("Croissant no admite esas opciones");
         verify(productos).devolverStock(lineas);
     }
     
@@ -150,7 +156,7 @@ class CompraServiceTest {
         cafe();
         when(ventas.puntosDisponibles(7L)).thenReturn(100);
         
-        Venta venta = service.comprar(7L, UNO, Entrega.porDefecto(), true);
+        Venta venta = service.comprar(7L, "Ana Díaz", UNO, ENVIO, null, true);
         
         assertThat(venta.getTotal()).isEqualTo(3500.0);
         assertThat(venta.getPuntosUsados()).isEqualTo(100);
@@ -161,25 +167,68 @@ class CompraServiceTest {
     void sinPuntosSuficientesNoCompra() {
         when(ventas.puntosDisponibles(7L)).thenReturn(99);
         
-        assertThatThrownBy(() -> service.comprar(7L, UNO, Entrega.porDefecto(), true))
+        assertThatThrownBy(() -> service.comprar(7L, "Ana Díaz", UNO, ENVIO, null, true))
                 .hasMessage("No tienes puntos suficientes");
         verifyNoInteractions(productos);
+    }
+    
+    @Test
+    void unTeNoAdmiteUnShotDeCafe() {
+        when(productos.descontarStock(any()))
+                .thenReturn(List.of(new ProductoVendido(7L, "Té verde", 2000.0, List.of("TAMANO", "DULZOR"))));
+        
+        assertThatThrownBy(() -> comprar(List.of(new LineaCompra(7L, 1, List.of(Opcion.SHOT_EXTRA)))))
+                .hasMessage("Té verde no admite esas opciones");
+        assertThat(comprar(List.of(new LineaCompra(7L, 1, List.of(Opcion.GRANDE, Opcion.AZUCAR)))).getTotal())
+                .isEqualTo(5000.0);
+    }
+    
+    @Test
+    void elEnvioExigeDireccionComunaYCelular() {
+        for (Entrega mala : List.of(
+                envio("12", "Santiago", "912345678"),
+                envio("Moneda 970", "Valparaíso", "912345678"),
+                envio("Moneda 970", "Santiago", "22345678"),
+                new Entrega(null, null, null, null, null))) {
+            assertThatThrownBy(() -> service.comprar(7L, "Ana", UNO, mala, null, false))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThatThrownBy(() -> service.comprar(7L, "Ana", UNO, null, null, false))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(productos);
+        assertThat(envio("Moneda 970", "Santiago", "+56 9 1234 5678").telefono()).isEqualTo("912345678");
+    }
+    
+    @Test
+    void unaHoraQueYaPasoNoTocaElStock() {
+        Entrega tarde = Entrega.retiro(LocalDateTime.of(2027, 1, 4, 15, 0));
+        
+        assertThatThrownBy(() -> service.comprar(7L, "Ana", UNO, tarde, null, false))
+                .hasMessage("Esa hora ya no está disponible. Elige otra");
+        verifyNoInteractions(productos);
+    }
+    
+    private static final List<String> TODAS = List.of("TAMANO", "LECHE", "DULZOR", "SHOT", "SABOR");
+    private static final Entrega ENVIO = envio("Moneda 970", "Santiago", "912345678");
+    
+    private static Entrega envio(String direccion, String comuna, String telefono) {
+        return new Entrega(Entrega.Tipo.ENVIO, null, direccion, comuna, telefono);
     }
     
     private static final List<LineaCompra> UNO = List.of(new LineaCompra(1L, 1));
     
     private void cafe() {
         when(productos.descontarStock(any()))
-                .thenReturn(List.of(new ProductoVendido(1L, "Americano", 2500.0, 1)));
+                .thenReturn(List.of(new ProductoVendido(1L, "Americano", 2500.0, TODAS)));
     }
     
     private Venta comprar(List<LineaCompra> lineas) {
-        return service.comprar(7L, lineas, Entrega.porDefecto(), false);
+        return service.comprar(7L, "Ana Díaz", lineas, ENVIO, null, false);
     }
     
     private Venta comprarUno(double precio) {
         when(productos.descontarStock(any()))
-                .thenReturn(List.of(new ProductoVendido(1L, "Producto", precio, 1)));
+                .thenReturn(List.of(new ProductoVendido(1L, "Producto", precio, TODAS)));
         return comprar(List.of(new LineaCompra(1L, 1)));
     }
 }

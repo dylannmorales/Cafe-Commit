@@ -34,7 +34,10 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
     
     /** El local conserva sus ventas, pero ya no se sabe de quién eran. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update Venta v set v.idUsuario = null, v.direccion = null where v.idUsuario = :idUsuario")
+    @Query("""
+            update Venta v set v.idUsuario = null, v.nombreCliente = null, v.telefono = null,
+                v.direccion = null, v.comuna = null, v.nota = null
+            where v.idUsuario = :idUsuario""")
     void desvincular(@Param("idUsuario") Long idUsuario);
     
     /** Cambia el estado solo si nadie lo cambió antes. Devuelve 0 si ya era otro. */

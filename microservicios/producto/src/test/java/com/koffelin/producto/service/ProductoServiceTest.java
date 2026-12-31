@@ -1,5 +1,6 @@
 package com.koffelin.producto.service;
 
+import com.koffelin.producto.entity.GrupoOpcion;
 import com.koffelin.producto.entity.Producto;
 import com.koffelin.producto.repository.ProductoRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -152,5 +153,34 @@ class ProductoServiceTest {
         assertThatThrownBy(() -> service.eliminarProducto(99L)).isInstanceOf(NoSuchElementException.class);
         verify(repository, never()).save(any());
         verify(repository, never()).deleteById(any());
+    }
+
+    @Test
+    @DisplayName("Con el stock que veía el administrador se guarda solo la diferencia")
+    void guardaLaDiferenciaDeStock() {
+        Producto guardado = new Producto("Latte", "", 3100.0, 1, 8);
+        guardado.setId(7L);
+        when(repository.findById(7L)).thenReturn(Optional.of(guardado));
+        when(repository.sumarStock(7L, 5)).thenReturn(1, 0);
+        Producto datos = new Producto("Latte", "", 3300.0, 1, 15);
+        datos.setId(7L);
+        datos.setStockAnterior(10);
+
+        service.actualizarProducto(datos);
+        assertThat(guardado.getStock()).isEqualTo(8);
+        verify(repository).sumarStock(7L, 5);
+        assertThatThrownBy(() -> service.actualizarProducto(datos)).hasMessageContaining("mientras editabas");
+    }
+
+    @Test
+    @DisplayName("Cada bebida guarda qué se le puede elegir, y la comida nada")
+    void opcionesPorProducto() {
+        when(repository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        Producto te = new Producto("Té rojo", "", 2000.0, 2, 3).conOpciones(GrupoOpcion.DULZOR);
+        assertThat(service.registrarProducto(te).getListaOpciones()).containsExactly(GrupoOpcion.DULZOR);
+        assertThat(new Producto("Moka", "", 3000.0, 1, 3).getListaOpciones()).contains(GrupoOpcion.SHOT);
+        Producto pan = new Producto("Pan", "", 2000.0, 4, 3).conOpciones(GrupoOpcion.LECHE);
+        assertThat(service.registrarProducto(pan).getListaOpciones()).isEmpty();
     }
 }

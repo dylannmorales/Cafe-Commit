@@ -84,6 +84,15 @@ public class ProductoController {
         return ResponseEntity.ok(productoService.actualizarStock(id, request.get("cantidad")));
     }
     
+    /** Un clic desde el menú cuando algo se acaba. */
+    @PutMapping("/{id}/agotado")
+    public ResponseEntity<Producto> marcarAgotado(@PathVariable Long id, @RequestBody Agotado cambio) {
+        return ResponseEntity.ok(productoService.marcarAgotado(id, cambio.agotado()));
+    }
+    
+    public record Agotado(boolean agotado) {
+    }
+    
     @DeleteMapping("/{id}")
     public ResponseEntity<?> eliminarProducto(@PathVariable Long id) {
         productoService.eliminarProducto(id);

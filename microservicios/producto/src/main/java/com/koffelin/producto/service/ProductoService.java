@@ -1,11 +1,13 @@
 package com.koffelin.producto.service;
 
+import com.koffelin.producto.entity.GrupoOpcion;
 import com.koffelin.producto.entity.Producto;
 import com.koffelin.producto.repository.ProductoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -29,6 +31,7 @@ public class ProductoService {
     public Producto registrarProducto(Producto producto) {
         validar(producto);
         exigirNombreLibre(producto.getNombre());
+        producto.setListaOpciones(opcionesDe(producto));
         // Con un id recibido, save() reemplazaría un producto que ya existe
         producto.setId(null);
         producto.setImagenUri(fotoService.revisar(producto.getImagenUri()));
@@ -72,7 +75,26 @@ public class ProductoService {
         if (!Objects.equals(fotoAnterior, producto.getImagenUri())) {
             fotoService.borrar(fotoAnterior);
         }
-        producto.setStock(datos.getStock());
+        producto.setListaOpciones(opcionesDe(datos));
+        if (datos.getStockAnterior() == null) {
+            producto.setStock(datos.getStock());
+            return productoRepository.save(producto);
+        }
+        productoRepository.save(producto);
+        // La diferencia y no el número escrito: si se vendió algo mientras se editaba, no vuelve al stock
+        int cambio = datos.getStock() - datos.getStockAnterior();
+        if (cambio != 0 && productoRepository.sumarStock(producto.getId(), cambio) == 0) {
+            throw new IllegalArgumentException(
+                    "Se vendieron unidades mientras editabas. Vuelve a abrir el producto para ver el stock actual");
+        }
+        return existente(producto.getId());
+    }
+    
+    /** Por hoy no se vende, aunque quede stock. Mañana vuelve a estar disponible. */
+    @Transactional
+    public Producto marcarAgotado(Long id, boolean agotado) {
+        Producto producto = existente(id);
+        producto.marcarAgotado(agotado);
         return productoRepository.save(producto);
     }
     
@@ -107,9 +129,13 @@ public class ProductoService {
         if (linea == null || linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
             throw new IllegalArgumentException("Cada producto debe tener id y una cantidad mayor que cero");
         }
-        int descontados = productoRepository.descontarStock(linea.idProducto(), linea.cantidad());
+        int descontados = productoRepository.descontarStock(
+                linea.idProducto(), linea.cantidad(), LocalDate.now(Producto.ZONA));
         Producto producto = productoRepository.findById(linea.idProducto())
                 .orElseThrow(() -> new SinStockException("Un producto del carrito ya no existe"));
+        if (descontados == 0 && producto.isAgotado()) {
+            throw new SinStockException(producto.getNombre() + " se agotó por hoy. Quítalo del carrito para continuar");
+        }
         if (descontados == 0) {
             throw new SinStockException(
                     "No hay stock suficiente de " + producto.getNombre() + ". Quedan " + producto.getStock());
@@ -127,6 +153,11 @@ public class ProductoService {
         }
         producto.setStock(producto.getStock() + cantidad);
         return productoRepository.save(producto);
+    }
+    
+    /** La comida no se personaliza, aunque el producto haya sido antes una bebida. */
+    private List<GrupoOpcion> opcionesDe(Producto producto) {
+        return GrupoOpcion.esBebida(producto.getIdCategoria()) ? producto.getListaOpciones() : List.of();
     }
     
     private Producto existente(Long id) {

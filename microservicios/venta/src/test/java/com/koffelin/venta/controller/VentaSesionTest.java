@@ -7,6 +7,7 @@ import com.koffelin.venta.producto.SinStockException;
 import com.koffelin.venta.service.CompraService;
 import com.koffelin.venta.service.Entrega;
 import com.koffelin.venta.service.Estado;
+import com.koffelin.venta.service.Horario;
 import com.koffelin.venta.service.Opcion;
 import com.koffelin.venta.service.VentaService;
 import com.koffelin.venta.sesion.AccesoInterno;
@@ -20,6 +21,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,10 +58,13 @@ class VentaSesionTest {
     @MockBean
     private CompraService compras;
     
+    @MockBean
+    private Horario horario;
+    
     @BeforeEach
     void iniciarSesion() {
-        when(sesiones.usuario(ANA)).thenReturn(Optional.of(new SesionClient.UsuarioSesion(7L, "CLIENTE")));
-        when(sesiones.usuario(JEFA)).thenReturn(Optional.of(new SesionClient.UsuarioSesion(1L, "ADMIN")));
+        when(sesiones.usuario(ANA)).thenReturn(Optional.of(new SesionClient.UsuarioSesion(7L, "Ana Díaz", "CLIENTE")));
+        when(sesiones.usuario(JEFA)).thenReturn(Optional.of(new SesionClient.UsuarioSesion(1L, "Jefa", "ADMIN")));
     }
     
     @Test
@@ -89,12 +94,12 @@ class VentaSesionTest {
     
     @Test
     void compraANombreDeQuienInicioSesion() throws Exception {
-        when(compras.comprar(any(), any(), any(), anyBoolean())).thenReturn(new Venta(7L, 7000.0));
+        when(compras.comprar(any(), any(), any(), any(), any(), anyBoolean())).thenReturn(new Venta(7L, 7000.0));
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
                 .andExpect(status().isCreated());
-        verify(compras).comprar(eq(7L), any(), eq(Entrega.porDefecto()), eq(false));
+        verify(compras).comprar(eq(7L), eq("Ana Díaz"), any(), any(), any(), eq(false));
     }
     
     @Test
@@ -121,7 +126,7 @@ class VentaSesionTest {
     
     @Test
     void sinStockResponde409ConElMotivo() throws Exception {
-        when(compras.comprar(any(), any(), any(), anyBoolean())).thenThrow(new SinStockException("No hay stock"));
+        when(compras.comprar(any(), any(), any(), any(), any(), anyBoolean())).thenThrow(new SinStockException("No hay stock"));
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
@@ -153,17 +158,6 @@ class VentaSesionTest {
     }
     
     @Test
-    void unEnvioNecesitaDireccion() throws Exception {
-        for (String direccion : List.of("null", "\"  \"", "\"12345\"")) {
-            mvc.perform(post("/api/ventas").header("Authorization", ANA).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"detalles\":[{\"idProducto\":1,\"cantidad\":1}],"
-                            + "\"entrega\":{\"tipo\":\"ENVIO\",\"direccion\":" + direccion + "}}"))
-                    .andExpect(status().isBadRequest());
-        }
-        verify(compras, never()).comprar(any(), any(), any(), anyBoolean());
-    }
-    
-    @Test
     void leeLasOpcionesYLaEntrega() throws Exception {
         when(ventas.puntosDisponibles(7L)).thenReturn(40);
         mvc.perform(get("/api/ventas/puntos").header("Authorization", ANA))
@@ -171,9 +165,9 @@ class VentaSesionTest {
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"detalles\":[{\"idProducto\":1,\"cantidad\":1,\"opciones\":[\"AVENA\"]}],"
-                        + "\"entrega\":{\"tipo\":\"RETIRO\",\"minutos\":15},\"usarPuntos\":true}"));
-        verify(compras).comprar(7L, List.of(new LineaCompra(1L, 1, List.of(Opcion.AVENA))),
-                new Entrega(Entrega.Tipo.RETIRO, 15, null), true);
+                        + "\"entrega\":{\"tipo\":\"RETIRO\",\"hora\":\"2027-01-04T15:40\"},\"nota\":\"Sin espuma\",\"usarPuntos\":true}"));
+        verify(compras).comprar(7L, "Ana Díaz", List.of(new LineaCompra(1L, 1, List.of(Opcion.AVENA))),
+                Entrega.retiro(LocalDateTime.of(2027, 1, 4, 15, 40)), "Sin espuma", true);
     }
     
     @Test
@@ -201,5 +195,18 @@ class VentaSesionTest {
         
         mvc.perform(post(ruta).servletPath(ruta)).andExpect(status().isNoContent());
         verify(ventas).desvincular(7L);
+    }
+    
+    @Test
+    void lasHorasDeRetiroSeVenSinSesion() throws Exception {
+        LocalDateTime ahora = LocalDateTime.of(2027, 1, 4, 15, 22);
+        when(horario.ahora()).thenReturn(ahora);
+        when(horario.estaAbierto(ahora)).thenReturn(true);
+        when(horario.disponibles()).thenReturn(List.of(LocalDateTime.of(2027, 1, 4, 15, 40)));
+        
+        mvc.perform(get("/api/ventas/horas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.abierto").value(true))
+                .andExpect(jsonPath("$.horas[0]").value("2027-01-04T15:40:00"));
     }
 }

@@ -38,6 +38,9 @@ igual "El menú tiene productos" true "$(dato 'length >= 20')"
 PRODUCTO=$(dato '.[0].id')
 ANTES=$(dato '.[0].stock')
 
+pedir GET 8083/api/ventas/horas 200
+HORA=$(dato '.horas[-1]')
+
 pedir POST 8083/api/ventas 401 '{"detalles":[]}'
 pedir POST 8081/api/usuarios/registro 400 '{"email":"sin-arroba","nombre":"Prueba","password":"cafe123"}'
 pedir POST 8081/api/usuarios/registro 201 "{\"email\":\"$CORREO\",\"nombre\":\"Prueba\",\"password\":\"cafe123\"}"
@@ -49,11 +52,15 @@ pedir POST 8082/api/productos 403 '{"nombre":"Pirata","precio":1,"idCategoria":1
 pedir POST 8082/api/productos/stock/devolver 403 "[{\"idProducto\":$PRODUCTO,\"cantidad\":100}]"
 echo "bien   Un cliente no puede cambiar el menú ni el stock"
 
-pedir POST 8083/api/ventas 201 "{\"detalles\":[{\"idProducto\":$PRODUCTO,\"cantidad\":2}],\"entrega\":{\"tipo\":\"RETIRO\",\"minutos\":10}}"
+pedir POST 8083/api/ventas 201 "{\"detalles\":[{\"idProducto\":$PRODUCTO,\"cantidad\":2}],\"entrega\":{\"tipo\":\"RETIRO\",\"hora\":\"$HORA\"},\"nota\":\"Sin espuma\"}"
 VENTA=$(dato .id)
+igual "El pedido lleva el nombre y la hora elegida" "Prueba $HORA" "$(dato '.nombreCliente + " " + .horaEntrega')"
 igual "Comprar descuenta el stock" $((ANTES - 2)) "$(stock)"
 pedir POST 8083/api/ventas 409 "{\"detalles\":[{\"idProducto\":$PRODUCTO,\"cantidad\":100000}],\"entrega\":{\"tipo\":\"RETIRO\"}}"
 igual "Una compra sin stock no descuenta nada" $((ANTES - 2)) "$(stock)"
+
+pedir POST 8083/api/ventas 400 "{\"detalles\":[{\"idProducto\":$PRODUCTO,\"cantidad\":1}],\"entrega\":{\"tipo\":\"RETIRO\",\"hora\":\"2020-01-01T10:00\"}}"
+igual "Una hora que ya pasó no descuenta nada" $((ANTES - 2)) "$(stock)"
 
 pedir POST "8083/api/ventas/$VENTA/cancelar" 200
 igual "El pedido queda cancelado" CANCELADO "$(dato .estado)"
