@@ -3,12 +3,19 @@ package com.example.inventario.ui
 /** Lo que se puede elegir en una bebida. Cada producto dice cuáles admite. [base] es lo que lleva si no se elige nada. */
 enum class GrupoOpcion(val titulo: String, val base: String?) {
     TAMANO("Tamaño", "Chico"),
-    LECHE("Leche", "La de la receta"),
+    LECHE("Leche", "De la receta"),
     DULZOR("Dulzor", "Sin azúcar"),
     SHOT("Café extra", null),
     SABOR("Sabor", null);
 
     companion object {
+        /** Lo que se propone al crear un producto. El servidor hace lo mismo si no recibe nada. */
+        fun porDefecto(categoria: String): List<GrupoOpcion> = when (categoria) {
+            "Café" -> entries
+            "Té" -> listOf(TAMANO, LECHE, DULZOR)
+            else -> emptyList()
+        }
+
         fun desdeCodigos(codigos: Collection<String>?): List<GrupoOpcion> =
             entries.filter { it.name in codigos.orEmpty() }
     }
@@ -38,9 +45,9 @@ enum class Opcion(val grupo: GrupoOpcion, val nombre: String, val precio: Double
     }
 }
 
-/** Elige o quita una opción. En los grupos de una sola, reemplaza a la anterior. */
+/** Elige una opción. En los grupos de una sola reemplaza a la anterior; en los extras, tocarla otra vez la quita. */
 fun List<Opcion>.alternar(opcion: Opcion): List<Opcion> = when {
-    opcion in this -> this - opcion
+    opcion in this && opcion.grupo.base == null -> this - opcion
     opcion.grupo == GrupoOpcion.SABOR -> this + opcion
     else -> filter { it.grupo != opcion.grupo } + opcion
 }

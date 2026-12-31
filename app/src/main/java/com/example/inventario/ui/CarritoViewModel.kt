@@ -73,6 +73,16 @@ object CarritoManager {
         }
     }
 
+    /** Cambia las opciones o la cantidad de una línea. Si queda igual a otra, se juntan. */
+    fun cambiar(clave: String, precio: Double, opciones: List<Opcion>, cantidad: Int) {
+        val anterior = items.find { it.clave == clave } ?: return
+        val nuevo = anterior.copy(precio = precio + opciones.precio(), opciones = opciones, cantidad = cantidad)
+        val igual = items.find { it.clave == nuevo.clave && it.clave != clave }
+        items = items.filter { it !== igual }.map {
+            if (it.clave == clave) nuevo.copy(cantidad = cantidad + (igual?.cantidad ?: 0)) else it
+        }
+    }
+
     fun eliminarProducto(clave: String) {
         items = items.filter { it.clave != clave }
     }

@@ -48,7 +48,7 @@ class CarritoScreenTest {
     fun `aumentar la cantidad actualiza el resumen y el envio pasa a gratis`() {
         compose.onNodeWithText("Envío").performClick()
         compose.onNodeWithText("\$2.000").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("\$8.000").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("\$8.000", substring = true).assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Aumentar").performClick()
 
@@ -57,10 +57,15 @@ class CarritoScreenTest {
     }
 
     @Test
-    fun `disminuir no baja de una unidad`() {
+    fun `con una unidad se puede eliminar, pero no disminuir`() {
+        compose.onNodeWithContentDescription("Disminuir").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Aumentar").performClick()
+        compose.onNodeWithContentDescription("Eliminar").assertDoesNotExist()
+
         compose.onNodeWithContentDescription("Disminuir").performClick()
 
         assertEquals(1, items.single().cantidad)
+        compose.onNodeWithContentDescription("Eliminar").assertIsDisplayed()
     }
 
     @Test

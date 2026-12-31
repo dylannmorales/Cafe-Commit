@@ -1,23 +1,32 @@
 package com.example.inventario.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.inventario.network.models.DetalleVentaResponse
 import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.network.models.VentaResponse
 import com.example.inventario.ui.EstadoPedido
+import com.example.inventario.ui.Horario
+import com.example.inventario.ui.comoTexto
+import com.example.inventario.ui.cuando
+import com.example.inventario.ui.horaLegible
 import com.example.inventario.ui.Opcion
 import com.example.inventario.ui.PedidosViewModel
 import com.example.inventario.ui.components.*
@@ -28,7 +37,7 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-private const val ACTUALIZAR_CADA_MS = 5000L
+const val ACTUALIZAR_CADA_MS = 5000L
 
 @Composable
 fun BotonPedirDeNuevo(pedido: VentaResponse, vm: PedidosViewModel, navController: NavController) {
@@ -48,6 +57,7 @@ fun PedidosScreen(navController: NavController) {
     val vm: PedidosViewModel = viewModel()
     val pedidos = vm.pedidos
     val context = LocalContext.current
+    var verHistorial by rememberSaveable { mutableStateOf(false) }
     var porCancelar by remember { mutableStateOf<VentaResponse?>(null) }
     fun avisar(texto: String) = Toast.makeText(context, texto, Toast.LENGTH_LONG).show()
 
@@ -77,7 +87,7 @@ fun PedidosScreen(navController: NavController) {
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.padding(innerPadding).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             vm.error?.let { item { MensajeError(it) } }
@@ -89,34 +99,54 @@ fun PedidosScreen(navController: NavController) {
                     }
                 }
             }
-            if (pedidos?.isEmpty() == true) {
+            if (pedidos?.isEmpty() == true && !vm.esAdmin) {
                 item {
-                    Column(
-                        modifier = Modifier.fillParentMaxSize().padding(horizontal = 32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
-                    ) {
-                        Text("Aún no hay pedidos", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    SinContenido("Aún no hay pedidos", Modifier.fillParentMaxSize()) {
                         BotonPrincipal("Ver el menú", onClick = { navController.irAPestana(Routes.PRODUCTOS) })
                     }
                 }
             }
-            items(pedidos.orEmpty(), key = { it.id }) { pedido ->
-                PedidoCard(pedido) {
-                    val estado = EstadoPedido.de(pedido.estado)
-                    val siguiente = EstadoPedido.de(pedido.estado).siguiente()
-                    if (vm.esAdmin && siguiente != null) {
-                        BotonPrincipal(
-                            "Marcar: " + siguiente.nombrePara(pedido.esEnvio()).lowercase(),
-                            onClick = { vm.avanzar(pedido, siguiente) { avisar(it ?: return@avanzar) } }
-                        )
-                    } else if (!vm.esAdmin) {
-                        BotonPedirDeNuevo(pedido, vm, navController)
+            val (terminados, porEntregar) = pedidos.orEmpty().partition { EstadoPedido.de(it.estado).esFinal }
+            val visibles = when {
+                !vm.esAdmin -> pedidos.orEmpty()
+                verHistorial -> terminados
+                else -> porEntregar
+            }
+            if (vm.esAdmin && pedidos != null) {
+                item {
+                    Selector(listOf("Por entregar (${porEntregar.size})", "Historial"), if (verHistorial) 1 else 0) {
+                        verHistorial = it == 1
                     }
-                    if (estado == EstadoPedido.PENDIENTE || (vm.esAdmin && !estado.esFinal)) {
-                        BotonPeligro("Cancelar pedido", onClick = { porCancelar = pedido })
-                    } else if (!vm.esAdmin && estado == EstadoPedido.EN_PREPARACION) {
-                        Text("Ya lo estamos preparando, así que no se puede cancelar.", fontSize = 14.sp)
+                }
+                if (visibles.isEmpty()) {
+                    item {
+                        SinContenido(
+                            if (verHistorial) "Aún no hay pedidos terminados" else "No hay pedidos por entregar",
+                            Modifier.fillParentMaxHeight(0.7f)
+                        ) {}
+                    }
+                }
+            }
+            items(visibles, key = { it.id }) { pedido ->
+                val estado = EstadoPedido.de(pedido.estado)
+                val siguiente = estado.siguiente()
+                when {
+                    vm.esAdmin && siguiente != null -> PedidoPorPreparar(
+                        pedido,
+                        onAvanzar = { vm.avanzar(pedido, siguiente) { avisar(it ?: return@avanzar) } },
+                        onCancelar = { porCancelar = pedido }
+                    )
+                    else -> PedidoCard(pedido) {
+                        if (!vm.esAdmin) BotonPedirDeNuevo(pedido, vm, navController)
+                        if (!vm.esAdmin && estado == EstadoPedido.PENDIENTE) {
+                            BotonPeligro("Cancelar pedido", onClick = { porCancelar = pedido })
+                        } else if (!vm.esAdmin && estado == EstadoPedido.EN_PREPARACION) {
+                            Text(
+                                "Ya lo estamos preparando, así que no se puede cancelar.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -124,63 +154,186 @@ fun PedidosScreen(navController: NavController) {
     }
 }
 
-private fun VentaResponse.esEnvio() = tipoEntrega != EntregaRequest.RETIRO
+fun VentaResponse.esEnvio() = tipoEntrega != EntregaRequest.RETIRO
 
+/** Dónde llevarlo, en una línea. */
+private fun VentaResponse.destino() = listOfNotNull(direccion, comuna).joinToString(", ").ifEmpty { null }
+
+/** Lo primero que alguien quiere saber de su pedido: a qué hora está o, si ya está, que lo está. */
+fun VentaResponse.titular(): String {
+    val estado = EstadoPedido.de(estado)
+    val hora = horaEntrega?.let { cuando(it) }
+    return when {
+        hora == null || estado >= EstadoPedido.LISTO -> estado.nombrePara(esEnvio())
+        esEnvio() -> "Sale $hora"
+        else -> "Retira $hora"
+    }
+}
+
+/** Para quien compró. El pedido en curso muestra su avance; los terminados, solo el resumen. */
 @Composable
 fun PedidoCard(pedido: VentaResponse, acciones: @Composable () -> Unit = {}) {
     val estado = EstadoPedido.de(pedido.estado)
-    Card(modifier = Modifier.fillMaxWidth(), colors = coloresTarjeta()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Pedido #${pedido.id}", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(formatFecha(pedido.fechaVenta ?: pedido.fecha ?: ""), fontSize = 12.sp)
-                }
+    val fecha = formatFecha(pedido.fechaVenta ?: pedido.fecha ?: "")
+    val margen = Modifier.padding(horizontal = 16.dp)
+    Tarjeta {
+        if (estado.esFinal) {
+            Column(margen.padding(top = 16.dp)) {
+                Text("Pedido #${pedido.id}", style = MaterialTheme.typography.titleMedium)
+                Text(fecha, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    formatPrecio(pedido.total),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    estado.nombrePara(pedido.esEnvio()),
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (estado == EstadoPedido.CANCELADO) MaterialTheme.colorScheme.error else Color.Unspecified
                 )
             }
-
-            Text(
-                estado.nombrePara(pedido.esEnvio()),
-                fontWeight = FontWeight.Bold,
-                color = if (estado == EstadoPedido.CANCELADO) MaterialTheme.colorScheme.error else Color.Unspecified
-            )
-            if (!estado.esFinal) {
-                LinearProgressIndicator(
-                    progress = { (estado.ordinal + 1f) / (EstadoPedido.ENTREGADO.ordinal + 1) },
-                    trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                pedido.horaEntrega?.let { hora ->
-                    Text(
-                        (if (pedido.esEnvio()) "Sale a las " else "Retiro a las ") + formatFecha(hora, "HH:mm"),
-                        fontSize = 14.sp
-                    )
+        } else {
+            Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.tertiaryContainer) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Pedido #${pedido.id}", style = MaterialTheme.typography.bodyMedium)
+                    Text(pedido.titular(), style = MaterialTheme.typography.headlineMedium)
                 }
             }
-            pedido.direccion?.let { Text("Envío a $it", fontSize = 14.sp) }
+            AvanceCompleto(
+                estado,
+                pedido.esEnvio(),
+                detalle = { paso ->
+                    when (paso) {
+                        EstadoPedido.PENDIENTE -> fecha
+                        EstadoPedido.LISTO -> pedido.horaEntrega?.let { cuando(it) }?.replaceFirstChar(Char::uppercase)
+                        else -> null
+                    }
+                },
+                modifier = Modifier.padding(start = 12.dp, top = 20.dp, end = 16.dp, bottom = 12.dp)
+            )
+        }
+        listOfNotNull(
+            pedido.nombreCliente?.let { "A nombre de $it" },
+            pedido.destino()?.let { "Envío a $it" },
+            pedido.nota?.let { "Nota: $it" }
+        ).forEach { Text(it, margen.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-
+        HorizontalDivider(margen.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        Column(margen.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             pedido.detalles.orEmpty().forEach { detalle ->
                 val cantidad = detalle.cantidad ?: 1
                 val precio = detalle.precio ?: detalle.precioUnitario ?: 0.0
-                FilaPrecio(
-                    "${detalle.nombreProducto ?: "Producto #${detalle.idProducto ?: 0}"} x$cantidad",
-                    formatPrecio(detalle.subtotal ?: (precio * cantidad))
-                )
-                val opciones = Opcion.desdeCodigos(detalle.opciones)
-                if (opciones.isNotEmpty()) Text(opciones.descripcion(), fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("$cantidad ${detalle.nombre()}")
+                        val opciones = Opcion.desdeCodigos(detalle.opciones)
+                        if (opciones.isNotEmpty()) {
+                            Text(
+                                opciones.descripcion(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Text(formatPrecio(detalle.subtotal ?: (precio * cantidad)))
+                }
             }
             pedido.descuento?.takeIf { it > 0 }?.let { FilaPrecio("Descuento por puntos", "-" + formatPrecio(it)) }
             if (pedido.esEnvio()) {
                 pedido.envio?.let { FilaPrecio("Envío", if (it > 0) formatPrecio(it) else "Gratis") }
             }
+            FilaPrecio("Total", formatPrecio(pedido.total), destacada = true)
+            if (!estado.esFinal) {
+                Text(
+                    formaDePago(pedido.esEnvio()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             acciones()
+        }
+    }
+}
+
+/** La app no cobra: se paga al recibir el pedido. */
+fun formaDePago(esEnvio: Boolean) =
+    "Pagas al " + (if (esEnvio) "recibirlo" else "retirar") + ", en efectivo o con tarjeta."
+
+private fun DetalleVentaResponse.nombre() = nombreProducto ?: "Producto #${idProducto ?: 0}"
+
+/** Para quien atiende: primero la hora y el nombre, después qué preparar y un solo botón para seguir. */
+@Composable
+private fun PedidoPorPreparar(pedido: VentaResponse, onAvanzar: () -> Unit, onCancelar: () -> Unit) {
+    val estado = EstadoPedido.de(pedido.estado)
+    val empezado = estado != EstadoPedido.PENDIENTE
+    val esEnvio = pedido.esEnvio()
+    val atrasado = estado < EstadoPedido.LISTO && pedido.horaEntrega.orEmpty().let { it.isNotEmpty() && it < Horario.ahora().comoTexto() }
+    val context = LocalContext.current
+    Tarjeta {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        listOfNotNull(pedido.horaEntrega?.let { horaLegible(it) }, pedido.nombreCliente).joinToString(" · ")
+                            .ifEmpty { "Pedido #${pedido.id}" },
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    if (atrasado) {
+                        Text("Atrasado", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                    }
+                    Text(
+                        listOfNotNull(
+                            if (esEnvio) "Envío" else "Retiro",
+                            "pedido #${pedido.id}".takeIf { pedido.horaEntrega != null },
+                            "cobrar " + formatPrecio(pedido.total)
+                        ).joinToString(", "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = if (empezado) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = if (empezado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                ) {
+                    Text(
+                        estado.nombrePara(esEnvio),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                pedido.detalles.orEmpty().forEach { detalle ->
+                    val opciones = Opcion.desdeCodigos(detalle.opciones)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("${detalle.cantidad ?: 1}", fontWeight = FontWeight.Bold)
+                        Text((listOf(detalle.nombre()) + opciones.map { it.nombre }).joinToString(", "))
+                    }
+                }
+                pedido.nota?.let { Text("Nota: $it", fontWeight = FontWeight.Bold) }
+                pedido.destino()?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                pedido.telefono?.let { telefono ->
+                    TextButton(onClick = {
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:+56$telefono")))
+                        } catch (e: ActivityNotFoundException) {
+                            Toast.makeText(context, "Este teléfono no puede llamar", Toast.LENGTH_SHORT).show()
+                        }
+                    }) { Text("Llamar al $telefono") }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val accion = when (estado) {
+                    EstadoPedido.PENDIENTE -> "Empezar a preparar"
+                    EstadoPedido.EN_PREPARACION -> if (esEnvio) "Marcar en camino" else "Marcar listo"
+                    else -> "Marcar entregado"
+                }
+                if (empezado) BotonPrincipal(accion, onAvanzar, Modifier.weight(1f))
+                else BotonSecundario(accion, onAvanzar, Modifier.weight(1f))
+                TextButton(
+                    onClick = onCancelar,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Cancelar", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
+            }
         }
     }
 }

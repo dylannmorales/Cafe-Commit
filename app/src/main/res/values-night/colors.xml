@@ -1,0 +1,5 @@
+<resources>
+    <color name="fondo">#151010</color>
+    <color name="barra_navegacion">#221918</color>
+    <bool name="barras_claras">false</bool>
+</resources>

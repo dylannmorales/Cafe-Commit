@@ -1,8 +1,14 @@
 package com.example.inventario.ui.nav
 
 import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -10,6 +16,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.inventario.ui.screens.*
+import com.example.inventario.utils.SessionManager
 
 object Routes {
     const val INICIO = "inicio"
@@ -33,7 +40,8 @@ object Routes {
 
     fun editarProducto(id: Int) = "$EDITAR_PRODUCTO/$id"
 
-    fun producto(id: Int) = "$PRODUCTO/$id"
+    /** Con la clave de una [linea] del carrito, se abre para cambiarla. */
+    fun producto(id: Int, linea: String = "") = "$PRODUCTO/$id?linea=${Uri.encode(linea)}"
 }
 
 /** Volver atrás desde cualquier pestaña lleva a Inicio. */
@@ -42,11 +50,27 @@ fun NavController.irAPestana(ruta: String) = navigate(ruta) {
     launchSingleTop = true
 }
 
+private const val DURACION_CAMBIO_MS = 200
+
 @Composable
 fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
     // El menú se ve sin cuenta: solo se pide iniciar sesión al confirmar un pedido
-    NavHost(navController = navController, startDestination = Routes.INICIO, modifier = modifier) {
-        composable(Routes.INICIO) { InicioScreen(navController) }
+    // Solo se anima la pantalla que queda encima y la otra sigue opaca debajo. Si las dos fueran transparentes
+    // a la vez, como en la animación por defecto, se vería el fondo de la ventana y parecería un parpadeo.
+    NavHost(
+        navController = navController,
+        startDestination = Routes.INICIO,
+        modifier = modifier,
+        enterTransition = { fadeIn(tween(DURACION_CAMBIO_MS)) },
+        exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { fadeOut(tween(DURACION_CAMBIO_MS)) }
+    ) {
+        composable(Routes.INICIO) {
+            // Quien administra no viene a comprar: su inicio son los pedidos por entregar
+            if (SessionManager.getInstance(LocalContext.current).esAdmin()) PedidosScreen(navController)
+            else InicioScreen(navController)
+        }
         composable(Routes.LOGIN) { LoginScreen(navController) }
         composable(Routes.REGISTRO) { RegistroScreen(navController) }
         composable(
@@ -64,9 +88,18 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
             )
         }
         composable(
-            "${Routes.PRODUCTO}/{id}",
-            arguments = listOf(navArgument("id") { type = NavType.IntType })
-        ) { entrada -> DetalleProductoScreen(navController, entrada.arguments?.getInt("id") ?: 0) }
+            "${Routes.PRODUCTO}/{id}?linea={linea}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.IntType },
+                navArgument("linea") { defaultValue = "" }
+            )
+        ) { entrada ->
+            DetalleProductoScreen(
+                navController,
+                entrada.arguments?.getInt("id") ?: 0,
+                linea = entrada.arguments?.getString("linea").orEmpty()
+            )
+        }
         composable(Routes.AGREGAR_PRODUCTO) { ProductoFormScreen(navController) }
         composable(
             "${Routes.EDITAR_PRODUCTO}/{id}",

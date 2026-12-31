@@ -32,7 +32,6 @@ import com.example.inventario.ui.components.BottomNavigationBar
 import com.example.inventario.ui.components.FilaPrecio
 import com.example.inventario.ui.components.LogoConNombre
 import com.example.inventario.ui.components.Seccion
-import java.util.Calendar
 
 @Composable
 fun QuienesSomosScreen(navController: NavController) {
@@ -55,17 +54,15 @@ fun QuienesSomosScreen(navController: NavController) {
                 LogoConNombre(size = 110)
                 Text(
                     "Código + Café = Innovación",
-                    fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
 
             Seccion("Nuestro local") {
-                val abierto = Horario.estaAbierto(Calendar.getInstance())
+                val abierto = Horario.estaAbierto(Horario.ahora())
                 Text(
                     if (abierto) "Abierto ahora" else "Cerrado ahora",
-                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -106,7 +103,7 @@ fun QuienesSomosScreen(navController: NavController) {
 
 @Composable
 private fun Parrafo(texto: String) {
-    Text(texto, fontSize = 15.sp, lineHeight = 22.sp)
+    Text(texto)
 }
 
 @Composable
@@ -127,7 +124,7 @@ private fun Rol(nombre: String, @DrawableRes icono: Int, modifier: Modifier) {
                 modifier = Modifier.size(32.dp)
             )
         }
-        Text(nombre, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(nombre, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -135,6 +132,6 @@ private fun Rol(nombre: String, @DrawableRes icono: Int, modifier: Modifier) {
 private fun Contacto(icono: ImageVector, texto: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Text(texto, fontSize = 15.sp)
+        Text(texto)
     }
 }

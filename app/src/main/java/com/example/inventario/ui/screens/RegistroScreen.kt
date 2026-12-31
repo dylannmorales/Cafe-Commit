@@ -2,7 +2,6 @@ package com.example.inventario.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -13,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.inventario.network.RetrofitClient
 import com.example.inventario.network.mensajeDeAcceso
@@ -23,6 +21,7 @@ import com.example.inventario.ui.components.BotonPrincipal
 import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.CampoClave
 import com.example.inventario.ui.components.LogoConNombre
+import com.example.inventario.ui.components.MensajeError
 import com.example.inventario.utils.errorDeClave
 import com.example.inventario.utils.errorDeCorreo
 import com.example.inventario.utils.errorDeNombre
@@ -68,20 +67,7 @@ fun RegistroScreen(navController: NavController) {
             
             // Mensaje de error
             errorMessage?.let { error ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Text(
-                        text = error,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
+                MensajeError(error, Modifier.padding(bottom = 16.dp))
             }
             
             // Mensaje de éxito
@@ -115,7 +101,7 @@ fun RegistroScreen(navController: NavController) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 enabled = !isLoading,
                 isError = nombreError != null,
                 supportingText = nombreError?.let { 
@@ -137,7 +123,7 @@ fun RegistroScreen(navController: NavController) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 enabled = !isLoading,
                 isError = emailError != null,
                 supportingText = emailError?.let { 

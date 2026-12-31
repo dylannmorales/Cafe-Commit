@@ -69,6 +69,23 @@ La versión de demostración responde las llamadas dentro del teléfono, con las
 - **Por qué:** cualquiera puede probar la app en un minuto, sin instalar nada más ni depender de que un servidor esté encendido.
 - **A cambio:** cada regla nueva hay que agregarla también en la demo.
 
+## Diseño
+
+### Un solo color para lo que se puede hacer
+El cobre del logo queda para los botones, lo elegido y el avance del pedido. El marrón de la marca aparece solo en el pedido en curso, y el resto es fondo neutro y fotos.
+
+- **Por qué:** antes casi todo era marrón: barras, tarjetas, botones y lo seleccionado. Si todo destaca, no se distingue qué tocar primero.
+- Los textos cumplen el contraste mínimo de 4,5 a 1 en modo claro y oscuro.
+
+### El avance del pedido se dibuja como un historial de commits
+- **Por qué:** el logo ya usa esa idea en el vapor de la taza, y un punto por estado muestra de un vistazo qué pasó y qué falta.
+
+### Letras incluidas en la app
+Bricolage Grotesque para los títulos y Figtree para el resto, ambas con licencia libre (en `app/src/main/assets/licencias`).
+
+- **Por qué:** se ven igual en cualquier teléfono y sin conexión.
+- **A cambio:** la app pesa unos 200 KB más.
+
 ## Lo que falta para usarla de verdad
 
 - Publicar el servidor con HTTPS. La versión final de la app ya rechaza conexiones sin cifrar.

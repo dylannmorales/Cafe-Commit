@@ -1,34 +1,52 @@
 package com.example.inventario.ui.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.inventario.R
 import java.util.Locale
 
-/** Barra con el color de la marca, igual en modo claro y oscuro. */
+/** Nombre de la pantalla, sobre el mismo fondo que el contenido. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BarraSuperior(titulo: String, onVolver: (() -> Unit)? = null, acciones: @Composable () -> Unit = {}) {
-    val claro = colorResource(R.color.logo_fondo)
     TopAppBar(
-        title = { Text(titulo, fontWeight = FontWeight.Bold, fontSize = 20.sp) },
+        title = {
+            Text(
+                titulo,
+                style = if (onVolver == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
         navigationIcon = {
             onVolver?.let {
                 IconButton(onClick = it) {
@@ -38,45 +56,51 @@ fun BarraSuperior(titulo: String, onVolver: (() -> Unit)? = null, acciones: @Com
         },
         actions = { acciones() },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colorResource(R.color.marca),
-            titleContentColor = claro,
-            navigationIconContentColor = claro,
-            actionIconContentColor = claro
+            containerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = MaterialTheme.colorScheme.onBackground,
+            navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+            actionIconContentColor = MaterialTheme.colorScheme.onBackground
         )
     )
 }
 
+/** La acción más importante: una por pantalla. Con [valor], el texto va a la izquierda y el precio a la derecha. */
 @Composable
 fun BotonPrincipal(
     texto: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    cargando: Boolean = false
+    cargando: Boolean = false,
+    valor: String? = null
 ) {
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         enabled = enabled && !cargando,
-        shape = RoundedCornerShape(12.dp)
+        shape = MaterialTheme.shapes.small,
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
     ) {
         if (cargando) {
             CircularProgressIndicator(modifier = Modifier.size(24.dp))
+        } else if (valor == null) {
+            Text(texto, textAlign = TextAlign.Center)
         } else {
-            Text(texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(texto, modifier = Modifier.weight(1f).padding(end = 8.dp))
+            Text(valor)
         }
     }
 }
 
 @Composable
 fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    OutlinedButton(
+    FilledTonalButton(
         onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
-        shape = RoundedCornerShape(12.dp)
+        shape = MaterialTheme.shapes.small
     ) {
-        Text(texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(texto, textAlign = TextAlign.Center)
     }
 }
 
@@ -89,7 +113,7 @@ fun BotonPeligro(texto: String, onClick: () -> Unit, modifier: Modifier = Modifi
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
     ) {
-        Text(texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(texto)
     }
 }
 
@@ -106,7 +130,7 @@ fun Confirmar(
     AlertDialog(
         onDismissRequest = onCerrar,
         title = { Text(titulo) },
-        text = { Text(texto, fontSize = 16.sp) },
+        text = { Text(texto) },
         confirmButton = {
             TextButton(
                 onClick = { onCerrar(); onConfirmar() },
@@ -117,21 +141,28 @@ fun Confirmar(
     )
 }
 
-/** Todas las tarjetas usan el mismo fondo, que contrasta con el de la pantalla en ambos modos. */
+/** Superficie con borde fino. Agrupa lo que va junto; las listas van directo sobre el fondo. */
 @Composable
-fun coloresTarjeta() = CardDefaults.cardColors(
-    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-)
+fun Tarjeta(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(content = contenido)
+    }
+}
 
 /** Precio en pesos chilenos: $2.500 */
 fun formatPrecio(precio: Double): String = "$" + String.format(Locale("es", "CL"), "%,d", precio.toLong())
 
 @Composable
 fun MensajeError(texto: String, modifier: Modifier = Modifier) {
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.errorContainer
     ) {
         Text(texto, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(16.dp))
     }
@@ -140,42 +171,153 @@ fun MensajeError(texto: String, modifier: Modifier = Modifier) {
 /** Fila con un texto a cada lado, para precios y totales. */
 @Composable
 fun FilaPrecio(texto: String, valor: String, destacada: Boolean = false) {
+    val estilo = if (destacada) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
+    val color = if (destacada) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        val peso = if (destacada) FontWeight.Bold else FontWeight.Normal
-        val tamano = if (destacada) 18.sp else 14.sp
-        Text(texto, fontSize = tamano, fontWeight = peso, modifier = Modifier.weight(1f).padding(end = 8.dp))
-        Text(valor, fontSize = tamano, fontWeight = if (destacada) FontWeight.Bold else FontWeight.Medium)
+        Text(texto, style = estilo, color = color, modifier = Modifier.weight(1f).padding(end = 8.dp))
+        Text(valor, style = estilo, color = color)
     }
 }
 
+/** Con [onEliminar], al llegar a una unidad el botón de restar se convierte en el de eliminar. */
 @Composable
-fun CantidadSelector(cantidad: Int, puedeSumar: Boolean = true, onCambiar: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onCambiar(cantidad - 1) }, enabled = cantidad > 1) {
-            Icon(painterResource(R.drawable.ic_menos), contentDescription = "Disminuir")
+fun CantidadSelector(
+    cantidad: Int,
+    puedeSumar: Boolean = true,
+    onEliminar: (() -> Unit)? = null,
+    onCambiar: (Int) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
+    ) {
+        if (onEliminar != null && cantidad <= 1) {
+            IconButton(onClick = onEliminar) {
+                Icon(painterResource(R.drawable.ic_eliminar), contentDescription = "Eliminar", Modifier.size(20.dp))
+            }
+        } else {
+            IconButton(onClick = { onCambiar(cantidad - 1) }, enabled = cantidad > 1) {
+                Icon(painterResource(R.drawable.ic_menos), contentDescription = "Disminuir", Modifier.size(20.dp))
+            }
         }
         Text(
             "$cantidad",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLarge,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 24.dp)
+            modifier = Modifier.widthIn(min = 20.dp)
         )
         IconButton(onClick = { onCambiar(cantidad + 1) }, enabled = puedeSumar) {
-            Icon(Icons.Default.Add, contentDescription = "Aumentar")
+            Icon(Icons.Default.Add, contentDescription = "Aumentar", Modifier.size(20.dp))
         }
     }
 }
 
 @Composable
+private fun bordeOpcion(elegida: Boolean) =
+    if (elegida) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+    else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+
+/** Filtro redondo, para elegir una categoría. */
+@Composable
 fun ChipOpcion(texto: String, elegido: Boolean, onClick: () -> Unit) {
-    FilterChip(
+    Surface(
         selected = elegido,
         onClick = onClick,
-        label = { Text(texto) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+        shape = CircleShape,
+        color = if (elegido) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = bordeOpcion(elegido)
+    ) {
+        Box(Modifier.heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text(texto, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** Opción de un producto. [rol] dice si se elige una sola o si se pueden sumar varias. */
+@Composable
+fun TarjetaOpcion(
+    elegida: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    rol: Role = Role.RadioButton,
+    contenido: @Composable BoxScope.() -> Unit
+) {
+    Surface(
+        selected = elegida,
+        onClick = onClick,
+        modifier = modifier.semantics { role = rol },
+        shape = MaterialTheme.shapes.small,
+        color = if (elegida) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = bordeOpcion(elegida)
+    ) {
+        Box(contentAlignment = Alignment.Center, content = contenido)
+    }
+}
+
+/** Dos o más alternativas cortas en una sola barra. */
+@Composable
+fun Selector(opciones: List<String>, elegida: Int, modifier: Modifier = Modifier, onElegir: (Int) -> Unit) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
+            .padding(4.dp)
+            .height(IntrinsicSize.Min)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        opciones.forEachIndexed { i, opcion ->
+            val esta = i == elegida
+            Surface(
+                selected = esta,
+                onClick = { onElegir(i) },
+                modifier = Modifier.weight(1f).fillMaxHeight().semantics { role = Role.RadioButton },
+                shape = RoundedCornerShape(11.dp),
+                color = if (esta) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                border = if (esta) bordeOpcion(true) else null
+            ) {
+                Box(Modifier.heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        opcion,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (esta) FontWeight.Bold else FontWeight.Medium,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Buscador del menú. [onBuscar] se llama con el botón del teclado. */
+@Composable
+fun Buscador(valor: String, onCambiar: (String) -> Unit, modifier: Modifier = Modifier, onBuscar: () -> Unit = {}) {
+    val foco = LocalFocusManager.current
+    TextField(
+        value = valor,
+        onValueChange = onCambiar,
+        placeholder = { Text("Buscar en el menú") },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+        trailingIcon = {
+            if (valor.isNotEmpty()) {
+                IconButton(onClick = { onCambiar("") }) {
+                    Icon(Icons.Default.Clear, contentDescription = "Borrar la búsqueda")
+                }
+            }
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { foco.clearFocus(); onBuscar() }),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.small,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
         )
     )
 }
@@ -200,7 +342,7 @@ fun CampoClave(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         singleLine = true,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         enabled = enabled,
         isError = error != null,
         supportingText = (error ?: ayuda)?.let { { Text(it) } },
@@ -215,10 +357,23 @@ fun CampoClave(
 /** Tarjeta con título que agrupa el contenido de una sección. */
 @Composable
 fun Seccion(titulo: String, modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
-    Card(modifier = modifier.fillMaxWidth(), colors = coloresTarjeta()) {
+    Tarjeta(modifier) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(titulo, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(titulo, style = MaterialTheme.typography.titleMedium)
             contenido()
         }
+    }
+}
+
+/** Mensaje centrado para una pantalla sin contenido. */
+@Composable
+fun SinContenido(titulo: String, modifier: Modifier = Modifier, accion: @Composable () -> Unit) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(horizontal = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+    ) {
+        Text(titulo, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        accion()
     }
 }

@@ -55,8 +55,7 @@ fun EliminarCuentaDialogo(onEliminada: () -> Unit, onCerrar: () -> Unit) {
             ) {
                 Text(
                     "Se borran tu nombre, tu correo, tus puntos y tus favoritos. " +
-                        "El local conserva los pedidos, pero sin tus datos. No se puede deshacer.",
-                    fontSize = 16.sp
+                        "El local conserva los pedidos, pero sin tus datos. No se puede deshacer."
                 )
                 CampoClave(
                     clave,
