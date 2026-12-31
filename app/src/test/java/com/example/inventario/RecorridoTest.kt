@@ -131,6 +131,7 @@ class RecorridoTest {
         assertNull("Un doble toque comparte una vez", aplicacion.nextStartedActivity)
 
         bajar()
+        compose.onNodeWithText("Puedes cancelarlo hasta que empecemos a prepararlo.").assertExists()
         tocar(boton("Cancelar pedido"))
         assertEquals("PENDIENTE", estadoVisto())
         tocar(compose.onAllNodes(hasText("Cancelar pedido") and hasClickAction()).onLast())

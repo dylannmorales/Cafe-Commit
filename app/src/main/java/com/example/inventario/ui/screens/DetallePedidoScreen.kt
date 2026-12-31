@@ -58,11 +58,14 @@ fun DetallePedidoScreen(navController: NavController, id: Long) {
                     if (pedido.tieneComprobante()) BotonesDeComprobante(pedido)
                     if (!vm.esAdmin) {
                         BotonPedirDeNuevo(pedido, vm, navController)
-                        if (estado == EstadoPedido.PENDIENTE) {
+                        val sePuedeCancelar = estado == EstadoPedido.PENDIENTE
+                        if (sePuedeCancelar) {
                             BotonPeligro("Cancelar pedido", onClick = { cancelando = true }, enabled = vm.cambiando == null)
-                        } else if (estado == EstadoPedido.EN_PREPARACION) {
+                        }
+                        if (sePuedeCancelar || estado == EstadoPedido.EN_PREPARACION) {
                             Text(
-                                "Ya lo estamos preparando, así que no se puede cancelar.",
+                                if (sePuedeCancelar) "Puedes cancelarlo hasta que empecemos a prepararlo."
+                                else "Ya lo estamos preparando, así que no se puede cancelar.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
