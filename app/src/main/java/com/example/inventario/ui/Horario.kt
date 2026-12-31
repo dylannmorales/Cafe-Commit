@@ -10,9 +10,13 @@ enum class Horario(private val abre: Int, private val cierra: Int) {
     val texto get() = "$abre:00 a $cierra:00"
 
     companion object {
+        fun del(dia: Calendar): Horario = when (dia.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.SATURDAY, Calendar.SUNDAY -> FIN_DE_SEMANA
+            else -> SEMANA
+        }
+
         fun estaAbierto(ahora: Calendar): Boolean {
-            val dia = ahora.get(Calendar.DAY_OF_WEEK)
-            val horario = if (dia == Calendar.SATURDAY || dia == Calendar.SUNDAY) FIN_DE_SEMANA else SEMANA
+            val horario = del(ahora)
             return ahora.get(Calendar.HOUR_OF_DAY) in horario.abre until horario.cierra
         }
     }

@@ -1,7 +1,9 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Tema.CafeCommit" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">@color/marca</item>
-        <item name="android:navigationBarColor">@color/marca_oscura</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:windowLightStatusBar">@bool/barras_claras</item>
+        <item name="android:navigationBarColor">@color/barra_navegacion</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/barras_claras</item>
         <!-- Lo que se ve al abrir la app, antes de la primera pantalla -->
         <item name="android:windowBackground">@color/fondo</item>
     </style>

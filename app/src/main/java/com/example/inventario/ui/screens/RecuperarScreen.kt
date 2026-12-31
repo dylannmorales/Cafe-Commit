@@ -2,7 +2,6 @@ package com.example.inventario.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -117,7 +116,7 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.small,
                         enabled = !cargando,
                         isError = emailError != null,
                         supportingText = emailError?.let { { Text(it) } }
@@ -134,7 +133,7 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = MaterialTheme.shapes.small,
                         enabled = !cargando,
                         isError = codigoError != null,
                         supportingText = codigoError?.let { { Text(it) } }
@@ -172,6 +171,6 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
 
 @Composable
 private fun Explicacion(titulo: String, texto: String) {
-    Text(titulo, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-    Text(texto, fontSize = 16.sp, lineHeight = 24.sp)
+    Text(titulo, style = MaterialTheme.typography.headlineSmall)
+    Text(texto)
 }

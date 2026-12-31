@@ -1,8 +1,6 @@
 package com.example.inventario.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -129,7 +127,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 isError = nombreError != null,
                 supportingText = nombreError?.let { { Text(it) } },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             )
             
             OutlinedTextField(
@@ -139,7 +137,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 enabled = !guardando,
                 supportingText = { Text("${descripcion.length} de 500") },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 maxLines = 3
             )
             
@@ -153,7 +151,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             )
             
             OutlinedTextField(
@@ -166,7 +164,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = MaterialTheme.shapes.small
             )
             
             ExposedDropdownMenuBox(
@@ -185,7 +183,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                     isError = categoriaError != null,
                     supportingText = categoriaError?.let { { Text(it) } },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.small
                 )
                 ExposedDropdownMenu(
                     expanded = expanded,
@@ -203,14 +201,12 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 }
             }
             
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
-                    .clickable(enabled = !guardando) {
-                        elegirFoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                    },
-                colors = coloresTarjeta()
+            Surface(
+                onClick = { elegirFoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+                enabled = !guardando,
+                modifier = Modifier.fillMaxWidth().height(180.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -227,8 +223,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                     } else {
                         Text(
                             "Toca para elegir una foto",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
+                                    fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

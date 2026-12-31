@@ -1,16 +1,20 @@
 package com.example.inventario.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.inventario.ui.CarritoManager
@@ -70,35 +74,56 @@ fun CuentaScreen(navController: NavController) {
             if (!vm.conSesion) {
                 InvitacionACuenta("Guarda tus pedidos y junta puntos para tus próximos cafés.", navController)
             } else Column {
-                Text(sesion.getUserName().orEmpty(), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text(sesion.getUserEmail().orEmpty(), fontSize = 14.sp)
-                if (vm.esAdmin) Text("Administrador", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+                Text(sesion.getUserName().orEmpty(), style = MaterialTheme.typography.titleLarge)
+                Text(sesion.getUserEmail().orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (vm.esAdmin) Text("Administrador", fontWeight = FontWeight.SemiBold)
             }
-            vm.puntos?.let { TarjetaPuntos(it) }
-            BotonSecundario("Mis favoritos", onClick = {
-                navController.navigate(Routes.productos(categoria = CATEGORIA_FAVORITOS))
-            })
-            BotonSecundario("Nosotros y nuestro local", onClick = { navController.navigate(Routes.QUIENES_SOMOS) })
-            if (vm.conSesion) BotonSecundario("Cambiar contraseña", onClick = {
-                navController.navigate(Routes.recuperar(sesion.getUserEmail().orEmpty()))
-            })
-            if (vm.conSesion) BotonSecundario("Cerrar sesión", onClick = {
-                if (CarritoManager.cantidadTotal() > 0) confirmarSalida = true else salir()
-            })
-            if (vm.conSesion) TextButton(
-                onClick = { eliminarCuenta = true },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            ) { Text("Eliminar cuenta", fontWeight = FontWeight.Bold) }
+            vm.puntos?.let { AvancePuntos(it) }
+            Tarjeta {
+                Enlace("Mis favoritos") { navController.navigate(Routes.productos(categoria = CATEGORIA_FAVORITOS)) }
+                Separador()
+                Enlace("Nosotros y nuestro local") { navController.navigate(Routes.QUIENES_SOMOS) }
+                if (vm.conSesion) {
+                    Separador()
+                    Enlace("Cambiar contraseña") {
+                        navController.navigate(Routes.recuperar(sesion.getUserEmail().orEmpty()))
+                    }
+                }
+            }
+            if (vm.conSesion) {
+                BotonSecundario("Cerrar sesión", onClick = {
+                    if (CarritoManager.cantidadTotal() > 0) confirmarSalida = true else salir()
+                })
+                BotonPeligro("Eliminar cuenta", onClick = { eliminarCuenta = true })
+            }
         }
     }
 }
+
+@Composable
+private fun Enlace(texto: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(texto, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun Separador() =
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
 /** Invita a iniciar sesión sin impedir que se siga viendo la app. */
 @Composable
 fun InvitacionACuenta(motivo: String, navController: NavController) {
     Seccion("Tu cuenta") {
-        Text(motivo, fontSize = 16.sp)
+        Text(motivo)
         BotonPrincipal("Iniciar sesión", onClick = { navController.navigate(Routes.LOGIN) })
         BotonSecundario("Crear cuenta", onClick = {
             // Al terminar el registro se vuelve al inicio de sesión
@@ -109,19 +134,35 @@ fun InvitacionACuenta(motivo: String, navController: NavController) {
 }
 
 /** Puntos acumulados y cuánto falta para el próximo descuento. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TarjetaPuntos(puntos: Int) {
+fun AvancePuntos(puntos: Int, modifier: Modifier = Modifier) {
     val meta = Cobro.PUNTOS_POR_CANJE
-    Seccion("$puntos puntos") {
+    val descuento = formatPrecio(Cobro.DESCUENTO_POR_CANJE)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(if (puntos == 1) "1 punto" else "$puntos puntos", style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (puntos >= meta) "Ya puedes descontar $descuento" else "${meta - puntos} más y descuentas $descuento",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterVertically)
+            )
+        }
         LinearProgressIndicator(
             progress = { (puntos.toFloat() / meta).coerceIn(0f, 1f) },
-            trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-            modifier = Modifier.fillMaxWidth()
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+            modifier = Modifier.fillMaxWidth().height(8.dp)
         )
-        Text(
-            if (puntos >= meta) "Ya puedes descontar ${formatPrecio(Cobro.DESCUENTO_POR_CANJE)} en el carrito."
-            else "Te faltan ${meta - puntos} para un descuento de ${formatPrecio(Cobro.DESCUENTO_POR_CANJE)}. Ganas 1 punto por cada \$100.",
-            fontSize = 14.sp
-        )
+        if (puntos == 0) {
+            Text(
+                "Ganas 1 punto por cada \$100.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
