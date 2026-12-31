@@ -68,7 +68,7 @@ fun ProductosScreen(
     val productoVm: ProductoViewModel = viewModel()
     val context = LocalContext.current
     val esAdmin = remember { SessionManager.getInstance(context).esAdmin() }
-    val productosDb by productoVm.productos.collectAsState(initial = emptyList())
+    val productosDb by productoVm.productos.collectAsState()
     
     val estadoMenu by productoVm.estadoMenu.collectAsState()
     val favoritos = remember { Favoritos(context) }

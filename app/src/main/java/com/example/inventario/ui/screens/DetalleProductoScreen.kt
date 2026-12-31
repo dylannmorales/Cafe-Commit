@@ -31,7 +31,7 @@ import com.example.inventario.utils.Favoritos
 @Composable
 fun DetalleProductoScreen(navController: NavController, id: Int) {
     val productoVm: ProductoViewModel = viewModel()
-    val productos by productoVm.productos.collectAsState(initial = emptyList())
+    val productos by productoVm.productos.collectAsState()
     val producto = productos.find { it.id == id }
     val context = LocalContext.current
     val favoritos = remember { Favoritos(context) }
