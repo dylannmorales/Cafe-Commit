@@ -86,10 +86,30 @@ class ProductoServiceTest {
                 new Producto("Latte", "", null, 1, 3),
                 new Producto("Latte", "", Double.NaN, 1, 3),
                 new Producto("Latte", "", 3100.0, 9, 3),
+                new Producto("123", "", 3100.0, 1, 3),
+                new Producto("Latte", "", 3100.0, 1, 100_000),
                 new Producto("Latte", "", 3100.0, 1, -1))) {
             assertThatThrownBy(() -> service.registrarProducto(malo)).isInstanceOf(IllegalArgumentException.class);
         }
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("No se repite el nombre de otro producto, pero sí se puede conservar el propio")
+    void nombreRepetido() {
+        Producto latte = new Producto("Latte", "", 3100.0, 1, 3);
+        when(repository.existsByNombreIgnoreCase("Moka")).thenReturn(true);
+        when(repository.findById(7L)).thenReturn(Optional.of(latte));
+        when(repository.save(latte)).thenReturn(latte);
+
+        assertThatThrownBy(() -> service.registrarProducto(new Producto(" Moka ", "", 3100.0, 1, 3)))
+                .hasMessage("Ya existe un producto con ese nombre");
+        Producto datos = new Producto("Moka", "", 3100.0, 1, 3);
+        datos.setId(7L);
+        assertThatThrownBy(() -> service.actualizarProducto(datos)).isInstanceOf(IllegalArgumentException.class);
+
+        datos.setNombre("LATTE");
+        assertThat(service.actualizarProducto(datos).getNombre()).isEqualTo("LATTE");
     }
 
     @Test

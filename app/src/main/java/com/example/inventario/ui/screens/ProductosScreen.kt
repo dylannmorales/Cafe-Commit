@@ -199,6 +199,7 @@ fun ProductosScreen(
                         producto = producto,
                         mostrarAgregado = mostrarMensaje,
                         esAdmin = esAdmin,
+                        enCarrito = CarritoManager.cantidadDe(producto.id),
                         onEditar = { navController.navigate(Routes.editarProducto(producto.id)) },
                         onAbrir = { navController.navigate(Routes.producto(producto.id)) },
                         onAddToCart = {
@@ -224,14 +225,16 @@ fun ProductoItem(
     producto: Producto,
     mostrarAgregado: Boolean = false,
     esAdmin: Boolean = false,
+    enCarrito: Int = 0,
     onEditar: () -> Unit = {},
     onAbrir: () -> Unit,
     onAddToCart: () -> Unit
 ) {
     // Un producto creado sin conexión no existe en el servidor, así que no se puede vender
     val sincronizado = producto.id > 0
-    val puedeAgregar = sincronizado && producto.stock > 0
     val personalizable = esBebida(producto.categoria)
+    val sinMas = !personalizable && producto.stock > 0 && enCarrito >= producto.stock
+    val puedeAgregar = sincronizado && producto.stock > 0 && !sinMas
     Card(onClick = onAbrir, modifier = Modifier.fillMaxWidth(), colors = coloresTarjeta()) {
         Row(modifier = Modifier.padding(12.dp)) {
             ProductoImagen(
@@ -289,6 +292,7 @@ fun ProductoItem(
                                 !sincronizado -> "Sin conexión"
                                 mostrarAgregado -> "✓ Agregado"
                                 personalizable -> "Elegir"
+                                sinMas -> "Sin más stock"
                                 else -> "Agregar"
                             },
                             fontWeight = FontWeight.Bold

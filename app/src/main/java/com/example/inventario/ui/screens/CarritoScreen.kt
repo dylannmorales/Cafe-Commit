@@ -28,6 +28,7 @@ import com.example.inventario.ui.components.*
 import com.example.inventario.ui.descripcion
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.nav.irAPestana
+import com.example.inventario.utils.errorDeDireccion
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -39,6 +40,8 @@ fun CarritoScreen(navController: NavController) {
     var minutos by rememberSaveable { mutableIntStateOf(MINUTOS_RETIRO.first()) }
     var direccion by rememberSaveable { mutableStateOf("") }
     var canjear by rememberSaveable { mutableStateOf(false) }
+
+    var revisar by rememberSaveable { mutableStateOf(false) }
 
     val productoVm: ProductoViewModel = viewModel()
     val menu by productoVm.productos.collectAsState(initial = emptyList())
@@ -57,6 +60,13 @@ fun CarritoScreen(navController: NavController) {
             if (respuesta == SnackbarResult.ActionPerformed) CarritoManager.restaurar(item, posicion)
         }
     }
+
+    // Sin menú cargado no se sabe; el servidor lo comprueba igual
+    fun stockDe(id: Int) = if (menu.isEmpty()) null else menu.find { it.id == id }?.stock ?: 0
+
+    val direccionError = if (retiro) null else errorDeDireccion(direccion)
+    val faltaStock = items.any { item -> stockDe(item.id)?.let { CarritoManager.cantidadDe(item.id) > it } ?: false }
+    val pendiente = if (faltaStock) "No hay stock suficiente de algunos productos. Ajusta tu carrito para continuar." else direccionError
 
     val puntos = vm.puntos ?: 0
     val usarPuntos = canjear && puntos >= Cobro.PUNTOS_POR_CANJE
@@ -87,9 +97,8 @@ fun CarritoScreen(navController: NavController) {
                 items.forEach { item ->
                     CarritoItemCard(
                         item,
-                        enCarrito = items.filter { it.id == item.id }.sumOf { it.cantidad },
-                        // Sin menú cargado no se sabe; el servidor lo comprueba igual
-                        stock = if (menu.isEmpty()) null else menu.find { it.id == item.id }?.stock ?: 0,
+                        enCarrito = CarritoManager.cantidadDe(item.id),
+                        stock = stockDe(item.id),
                         onEliminar = { eliminar(item) }
                     )
                 }
@@ -109,6 +118,9 @@ fun CarritoScreen(navController: NavController) {
                             value = direccion,
                             onValueChange = { direccion = it.take(200) },
                             label = { Text("Dirección") },
+                            enabled = !vm.comprando,
+                            isError = revisar && direccionError != null,
+                            supportingText = { Text("Calle, número y comuna") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
@@ -142,12 +154,14 @@ fun CarritoScreen(navController: NavController) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                vm.error?.let { MensajeError(it) }
+                (if (revisar && pendiente != null) pendiente else vm.error)?.let { MensajeError(it) }
                 if (!vm.conSesion) Text("Para confirmar te pediremos iniciar sesión. Tu carrito se conserva.", fontSize = 14.sp)
                 BotonPrincipal(
                     texto = "Confirmar pedido · ${formatPrecio(cobro.total)}",
                     cargando = vm.comprando,
                     onClick = {
+                        revisar = true
+                        if (pendiente != null) return@BotonPrincipal
                         if (!vm.conSesion) {
                             navController.navigate(Routes.LOGIN)
                             return@BotonPrincipal

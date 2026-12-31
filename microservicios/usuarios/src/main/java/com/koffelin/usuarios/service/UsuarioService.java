@@ -19,8 +19,13 @@ public class UsuarioService {
     
     public static final String PASSWORD_INVALIDA = "La contraseña debe tener entre 6 y 50 caracteres";
     
+    public static final String EMAIL_INVALIDO = "El correo no es válido";
+    
     private static final String EMAIL_REPETIDO = "El email ya está registrado";
-    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+");
+    // Las mismas reglas que muestra la app (Validaciones.kt)
+    private static final Pattern EMAIL =
+            Pattern.compile("[A-Za-z0-9_%+-]+(\\.[A-Za-z0-9_%+-]+)*@([A-Za-z0-9-]+\\.)+[A-Za-z]{2,}");
+    private static final Pattern NOMBRE = Pattern.compile("[\\p{L}\\p{M}' ’-]+");
     private static final Pattern HASH_BCRYPT = Pattern.compile("\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
     
     private final UsuarioRepository usuarioRepository;
@@ -44,11 +49,16 @@ public class UsuarioService {
             throw new IllegalArgumentException("Correo, nombre y contraseña son obligatorios");
         }
         String email = normalizar(datos.getEmail());
-        if (email.length() > 100 || !EMAIL.matcher(email).matches()) {
-            throw new IllegalArgumentException("El correo no es válido");
+        if (!emailValido(email)) {
+            throw new IllegalArgumentException(EMAIL_INVALIDO);
         }
-        if (datos.getNombre().length() > 100) {
+        String nombre = datos.getNombre().trim();
+        if (nombre.length() > 100) {
             throw new IllegalArgumentException("El nombre admite hasta 100 caracteres");
+        }
+        if (!NOMBRE.matcher(nombre).matches() || nombre.chars().filter(Character::isLetter).count() < 2) {
+            throw new IllegalArgumentException(
+                    "El nombre debe tener al menos 2 letras, sin números ni símbolos");
         }
         if (!passwordValida(datos.getPassword())) {
             throw new IllegalArgumentException(PASSWORD_INVALIDA);
@@ -60,7 +70,7 @@ public class UsuarioService {
         // save() reemplazaría la cuenta de otra persona.
         Usuario nuevo = new Usuario(
                 email,
-                datos.getNombre().trim(),
+                nombre,
                 passwordEncoder.encode(datos.getPassword()));
         try {
             return usuarioRepository.save(nuevo);
@@ -111,6 +121,10 @@ public class UsuarioService {
     /** El mismo correo con mayúsculas o espacios es la misma cuenta. */
     public static String normalizar(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+    
+    public static boolean emailValido(String email) {
+        return email != null && email.trim().length() <= 100 && EMAIL.matcher(email.trim()).matches();
     }
     
     public static boolean passwordValida(String password) {

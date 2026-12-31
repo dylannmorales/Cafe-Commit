@@ -1,6 +1,5 @@
 package com.example.inventario.ui.screens
 
-import android.util.Patterns
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +23,9 @@ import com.example.inventario.network.models.RestablecerRequest
 import com.example.inventario.ui.components.*
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.utils.SessionManager
+import com.example.inventario.utils.errorDeClave
+import com.example.inventario.utils.errorDeCodigo
+import com.example.inventario.utils.errorDeCorreo
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -43,6 +45,9 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
     var clave by remember { mutableStateOf("") }
     var aviso by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var emailError by remember { mutableStateOf<String?>(null) }
+    var codigoError by remember { mutableStateOf<String?>(null) }
+    var claveError by remember { mutableStateOf<String?>(null) }
     var cargando by remember { mutableStateOf(false) }
     var espera by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -76,22 +81,17 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
     }
 
     fun pedirCodigo() {
-        if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-            error = "Escribe un correo válido, como nombre@correo.cl"
-            return
-        }
-        enviar({ aviso = it; codigo = ""; espera = ESPERA_REENVIO; paso = Paso.CODIGO }) {
+        emailError = errorDeCorreo(email)
+        if (emailError != null) return
+        enviar({ aviso = it; codigo = ""; codigoError = null; espera = ESPERA_REENVIO; paso = Paso.CODIGO }) {
             api.pedirCodigo(RecuperarRequest(email.trim()))
         }
     }
 
     fun cambiarClave() {
-        error = when {
-            codigo.length != 6 -> "El código tiene 6 dígitos"
-            clave.isBlank() || clave.length !in 6..50 -> "La contraseña debe tener entre 6 y 50 caracteres"
-            else -> null
-        }
-        if (error == null) enviar({ paso = Paso.LISTO }) {
+        codigoError = errorDeCodigo(codigo)
+        claveError = errorDeClave(clave)
+        if (codigoError == null && claveError == null) enviar({ paso = Paso.LISTO }) {
             api.restablecer(RestablecerRequest(email.trim(), codigo, clave))
         }
     }
@@ -112,13 +112,15 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
                     Explicacion("¿Olvidaste tu contraseña?", "Escribe el correo de tu cuenta y te enviaremos un código para crear una nueva.")
                     OutlinedTextField(
                         value = email,
-                        onValueChange = { email = it; error = null },
+                        onValueChange = { email = it; emailError = null; error = null },
                         label = { Text("Correo") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        enabled = !cargando
+                        enabled = !cargando,
+                        isError = emailError != null,
+                        supportingText = emailError?.let { { Text(it) } }
                     )
                     error?.let { MensajeError(it) }
                     BotonPrincipal("Enviar código", onClick = ::pedirCodigo, cargando = cargando)
@@ -127,19 +129,22 @@ fun RecuperarScreen(navController: NavController, emailInicial: String = "") {
                     Explicacion("Crea una contraseña nueva", aviso)
                     OutlinedTextField(
                         value = codigo,
-                        onValueChange = { texto -> codigo = texto.filter(Char::isDigit).take(6); error = null },
+                        onValueChange = { texto -> codigo = texto.filter(Char::isDigit).take(6); codigoError = null; error = null },
                         label = { Text("Código de 6 dígitos") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        enabled = !cargando
+                        enabled = !cargando,
+                        isError = codigoError != null,
+                        supportingText = codigoError?.let { { Text(it) } }
                     )
                     CampoClave(
                         valor = clave,
-                        onCambiar = { clave = it; error = null },
+                        onCambiar = { clave = it; claveError = null; error = null },
                         etiqueta = "Contraseña nueva",
                         ayuda = "Al menos 6 caracteres",
+                        error = claveError,
                         enabled = !cargando
                     )
                     error?.let { MensajeError(it) }

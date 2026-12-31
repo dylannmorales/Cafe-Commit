@@ -132,7 +132,7 @@ class DemoInterceptorTest {
 
     @Test
     fun `la foto que sube el administrador se ve al reabrir la app y se borra con el producto`() = runBlocking {
-        val foto = byteArrayOf(1, 2, 3).toRequestBody("image/jpeg".toMediaType())
+        val foto = byteArrayOf(-1, -40, -1, 3).toRequestBody("image/jpeg".toMediaType())
         entrar(DemoInterceptor.CLIENTE)
         assertEquals(403, productos.subirFoto(foto).code())
 
@@ -141,10 +141,48 @@ class DemoInterceptorTest {
         val nuevo = productos.crearProducto(ProductoRequest("Mokaccino", "", 3200.0, 1, 5, ruta)).body()!!
         abrirApp()
         assertEquals(ruta, productos.getProductoById(nuevo.id).body()!!.imagenUri)
-        assertEquals(listOf<Byte>(1, 2, 3), descargar(ruta).body!!.bytes().toList())
+        assertEquals(listOf<Byte>(-1, -40, -1, 3), descargar(ruta).body!!.bytes().toList())
 
         productos.eliminarProducto(nuevo.id)
         assertEquals(404, descargar(ruta).code)
+    }
+
+    @Test
+    fun `rechaza los mismos datos que el servidor`() = runBlocking {
+        listOf(
+            RegistroRequest("ana@", "Ana", "cafe123"),
+            RegistroRequest("ana@example.com", "Ana 123", "cafe123"),
+            RegistroRequest("ana@example.com", "Ana", "corta")
+        ).forEach { assertEquals(it.toString(), 400, usuarios.registrarUsuario(it).code()) }
+
+        entrar(DemoInterceptor.CLIENTE)
+        val stock = productos.getProductoById(4).body()!!.stock
+        val linea = DetalleVentaRequest(4, 1)
+        val retiro = EntregaRequest("RETIRO", 20)
+        listOf(
+            VentaRequest(emptyList(), retiro),
+            VentaRequest(listOf(linea.copy(cantidad = 0)), retiro),
+            VentaRequest(listOf(linea.copy(opciones = listOf("AVENA", "DESCREMADA"))), retiro),
+            VentaRequest(listOf(linea.copy(opciones = listOf("PERLAS"))), retiro),
+            VentaRequest(listOf(linea), EntregaRequest("RETIRO", 5)),
+            VentaRequest(listOf(linea), EntregaRequest("ENVIO", direccion = " "))
+        ).forEach { assertEquals(it.toString(), 400, ventas.registrarVenta(it).code()) }
+        assertEquals(stock, productos.getProductoById(4).body()!!.stock)
+
+        val pedido = comprar(1).body()!!
+        entrar(DemoInterceptor.ADMIN)
+        assertEquals(400, ventas.cambiarEstado(pedido.id, CambioEstadoRequest("CANCELADO")).code())
+
+        val bueno = ProductoRequest("Mokaccino", "", 3200.0, 1, 5)
+        listOf(
+            bueno.copy(nombre = " "), bueno.copy(precio = 0.0), bueno.copy(precio = 1_000_000.0),
+            bueno.copy(stock = -1), bueno.copy(idCategoria = 0),
+            bueno.copy(nombre = productos.getProductoById(4).body()!!.nombre.uppercase())
+        ).forEach { assertEquals(it.toString(), 400, productos.crearProducto(it).code()) }
+        assertEquals(404, productos.actualizarProducto(99_999, bueno).code())
+        assertEquals(404, productos.eliminarProducto(99_999).code())
+        val creado = productos.crearProducto(bueno).body()!!
+        assertEquals(200, productos.actualizarProducto(creado.id, bueno.copy(stock = 9)).code())
     }
 
     private fun descargar(ruta: String) =

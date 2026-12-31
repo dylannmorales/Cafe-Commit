@@ -36,6 +36,9 @@ public class VentaController {
     public ResponseEntity<?> registrarVenta(
             @RequestAttribute(SesionInterceptor.ID_USUARIO) Long idUsuario,
             @RequestBody VentaRequest request) {
+        if (request.entrega() != null) {
+            request.entrega().exigirDireccion();
+        }
         try {
             Venta venta = compraService.comprar(
                     idUsuario,
