@@ -180,7 +180,7 @@ class RecorridoTest {
         pestana("Carrito")
         tocar(boton("Latte"))
         tocar(boton("Grande"))
-        tocar(boton("Guardar cambios"))
+        tocar(boton("Guardar"))
         assertEquals(listOf("4:GRANDE" to 2), CarritoManager.carritoItems.value.map { it.clave to it.cantidad })
         boton("Confirmar pedido").assertExists()
     }

@@ -221,13 +221,15 @@ fun CarritoScreen(navController: NavController) {
     }
 }
 
-/** Si ya no hay horas para hoy o todavía no abre, dice para cuándo quedaría el pedido. */
+/** Por qué la primera hora no es enseguida, si está cerrado o ya no se alcanza hoy. */
 private fun HorasResponse.avisoDeCierre(): String? {
     val primera = horas.firstOrNull() ?: return null
     val esHoy = primera.take(10) == ahora.take(10)
-    if (abierto && esHoy) return null
-    return (if (abierto) "Ya no alcanzamos a prepararlo hoy." else "El local está cerrado.") +
-        " Tu pedido estará listo ${cuando(primera, ahora)}."
+    return when {
+        !abierto -> "El local está cerrado, pero puedes dejar tu pedido hecho."
+        !esHoy -> "Por hoy ya no alcanzamos a prepararlo."
+        else -> null
+    }
 }
 
 @Composable

@@ -74,7 +74,7 @@ fun DetalleProductoScreen(navController: NavController, id: Int, linea: String =
                             texto = when {
                                 producto.disponible <= 0 -> "Agotado"
                                 disponibles <= 0 -> "Ya tienes todo el stock"
-                                porCambiar != null -> "Guardar cambios"
+                                porCambiar != null -> "Guardar"
                                 else -> "Agregar"
                             },
                             valor = formatPrecio((producto.precio + elegidas.precio()) * cantidad).takeIf { disponibles > 0 },
