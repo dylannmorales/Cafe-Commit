@@ -44,7 +44,7 @@ fun CarritoScreen(navController: NavController) {
     var revisar by rememberSaveable { mutableStateOf(false) }
 
     val productoVm: ProductoViewModel = viewModel()
-    val menu by productoVm.productos.collectAsState(initial = emptyList())
+    val menu by productoVm.productos.collectAsState()
     val avisos = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 

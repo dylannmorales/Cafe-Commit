@@ -2,4 +2,6 @@
     <color name="logo_fondo">#F5E6D3</color>
     <color name="marca">#4A2C2A</color>
     <color name="marca_oscura">#2D1B1A</color>
+    <!-- Igual al fondo de las pantallas en Theme.kt -->
+    <color name="fondo">#FDF7F0</color>
 </resources>
