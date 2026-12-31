@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.inventario.BuildConfig
 import com.example.inventario.avisos.AvisosDePedido
 import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.network.models.HorasResponse
@@ -90,6 +91,12 @@ fun CarritoScreen(navController: NavController) {
     LaunchedEffect(vm.comprasHechas) {
         if (vm.comprasHechas != comprasAlAbrir && navController.estaEn(Routes.CARRITO)) navController.irAPestana(Routes.PEDIDOS)
     }
+    val porPagar = CarritoManager.porPagar
+    val pagoAlAbrir = remember { porPagar?.idVenta }
+    LaunchedEffect(porPagar?.idVenta) {
+        val id = porPagar?.idVenta
+        if (id != null && id != pagoAlAbrir && navController.estaEn(Routes.CARRITO)) navController.navigate(Routes.pago(id, abrir = true))
+    }
     LaunchedEffect(menu) { CarritoManager.actualizarPrecios(menu.associate { it.id to it.precio }) }
 
     fun eliminar(item: CarritoItem) {
@@ -102,8 +109,8 @@ fun CarritoScreen(navController: NavController) {
         }
     }
 
-    // Sin menú cargado no se sabe; el servidor lo comprueba igual
-    fun stockDe(id: Int) = if (menu.isEmpty()) null else menu.find { it.id == id }?.disponible ?: 0
+    // Sin menú cargado no se sabe; el servidor lo comprueba igual. Con un pago en curso, ya están reservados
+    fun stockDe(id: Int) = if (menu.isEmpty() || porPagar != null) null else menu.find { it.id == id }?.disponible ?: 0
 
     val entrega = if (retiro) EntregaRequest(EntregaRequest.RETIRO, hora)
     else EntregaRequest(
@@ -114,11 +121,15 @@ fun CarritoScreen(navController: NavController) {
     )
     val envioError = if (retiro) null else entrega.errorDeEnvio()
     val faltaStock = items.any { item -> stockDe(item.id)?.let { CarritoManager.cantidadDe(item.id) > it } ?: false }
-    val pendiente = if (faltaStock) "No hay stock suficiente de algunos productos. Ajusta tu carrito para continuar." else envioError
-
     val puntos = vm.puntos ?: 0
     val usarPuntos = canjear && puntos >= Cobro.PUNTOS_POR_CANJE
     val cobro = Cobro.calcular(CarritoManager.calcularSubtotal(), retiro, usarPuntos)
+    val pendiente = when {
+        faltaStock -> "No hay stock suficiente de algunos productos. Ajusta tu carrito para continuar."
+        envioError != null -> envioError
+        elegida.enLinea && cobro.total < Cobro.PAGO_MINIMO -> Cobro.ERROR_PAGO_MINIMO
+        else -> null
+    }
 
     Scaffold(
         topBar = { BarraSuperior("Carrito") },
@@ -183,16 +194,26 @@ fun CarritoScreen(navController: NavController) {
                     }
                 }
 
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Pago", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                    Selector(listOf(if (retiro) "En el local" else "Al recibir", "Webpay"), if (elegida.enLinea) 1 else 0) {
+                        CarritoManager.entrega = elegida.copy(enLinea = it == 1)
+                    }
+                    Text(
+                        when {
+                            !elegida.enLinea -> formaDePago(esEnvio = !retiro)
+                            BuildConfig.DEMO -> "En esta demo el pago es una simulación: no se cobra nada."
+                            else -> "Pagas ahora en la página de Webpay, de Transbank. La app no ve los datos de tu tarjeta."
+                        },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilaPrecio("Subtotal", formatPrecio(cobro.subtotal))
                     if (cobro.descuento > 0) FilaPrecio("Descuento por puntos", "-" + formatPrecio(cobro.descuento))
                     if (!retiro) FilaPrecio("Costo de envío", if (cobro.envio > 0) formatPrecio(cobro.envio) else "Gratis")
                     FilaPrecio("Puntos que ganarás", "${cobro.puntosGanados}")
-                    Text(
-                        formaDePago(esEnvio = !retiro),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -200,10 +221,17 @@ fun CarritoScreen(navController: NavController) {
                 modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (porPagar != null) {
+                    Text("Tienes un pago sin terminar.", style = MaterialTheme.typography.bodyMedium)
+                    BotonPrincipal("Continuar con el pago", onClick = {
+                        navController.navigate(Routes.pago(porPagar.idVenta)) { launchSingleTop = true }
+                    })
+                    return@Column
+                }
                 (if (revisar && pendiente != null) pendiente else vm.errorDeCompra)?.let { MensajeError(it) }
                 if (!vm.conSesion) Text("Para confirmar te pediremos iniciar sesión. Tu carrito se conserva.", style = MaterialTheme.typography.bodyMedium)
                 BotonPrincipal(
-                    texto = "Confirmar pedido",
+                    texto = if (elegida.enLinea) "Ir a pagar" else "Confirmar pedido",
                     valor = formatPrecio(cobro.total),
                     cargando = vm.comprando,
                     onClick = {
@@ -213,8 +241,9 @@ fun CarritoScreen(navController: NavController) {
                             navController.navigate(Routes.LOGIN)
                             return@BotonPrincipal
                         }
-                        vm.comprar(entrega, usarPuntos, elegida.nota)
-                        if (AvisosDePedido.faltaPermiso(context)) pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        vm.comprar(entrega, usarPuntos, elegida.nota, elegida.enLinea)
+                        // Al pagar en línea se pide después, para no interrumpir el pago
+                        if (!elegida.enLinea && AvisosDePedido.faltaPermiso(context)) pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 )
             }

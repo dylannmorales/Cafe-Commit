@@ -104,8 +104,35 @@ data class VentaRequest(
     val usarPuntos: Boolean? = null,
     val nota: String? = null,
     /** Identifica la compra: si se reintenta con la misma clave, el servidor no crea otro pedido. */
-    val clave: String? = null
-)
+    val clave: String? = null,
+    /** [WEBPAY] para pagar en línea. Sin él, se paga en el local. */
+    val medioPago: String? = null
+) {
+    companion object {
+        const val WEBPAY = "WEBPAY"
+    }
+}
+
+/** Pago en línea. De la tarjeta solo llegan los cuatro últimos dígitos. */
+data class PagoResponse(
+    val estado: String? = null,
+    /** Ruta que lleva a Webpay. Solo mientras se puede pagar. */
+    val pagina: String? = null,
+    val tarjeta: String? = null,
+    val autorizacion: String? = null,
+    /** Verdadero si no se cobra dinero. */
+    val prueba: Boolean? = null
+) {
+    companion object {
+        const val INICIADO = "INICIADO"
+        const val PAGADO = "PAGADO"
+        const val RECHAZADO = "RECHAZADO"
+        const val ANULADO = "ANULADO"
+        const val VENCIDO = "VENCIDO"
+        const val POR_DEVOLVER = "POR_DEVOLVER"
+        const val DEVUELTO = "DEVUELTO"
+    }
+}
 
 data class DetalleVentaResponse(
     val id: Long? = null,
@@ -136,8 +163,21 @@ data class VentaResponse(
     val descuento: Double? = null,
     val puntosGanados: Int? = null,
     val puntosUsados: Int? = null,
-    val detalles: List<DetalleVentaResponse>? = null
-)
+    val detalles: List<DetalleVentaResponse>? = null,
+    /** Nulo si se paga en el local. */
+    val pago: PagoResponse? = null
+) {
+    /** Reservada, pero todavía no es un pedido: falta pagarla. */
+    val esperaPago get() = estado == POR_PAGAR
+
+    /** No se pagó, así que nunca fue un pedido. */
+    val noPagada get() = estado == NO_PAGADO
+
+    companion object {
+        const val POR_PAGAR = "POR_PAGAR"
+        const val NO_PAGADO = "NO_PAGADO"
+    }
+}
 
 data class ErrorResponse(
     val mensaje: String

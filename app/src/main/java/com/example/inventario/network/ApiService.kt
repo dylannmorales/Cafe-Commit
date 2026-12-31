@@ -82,6 +82,16 @@ interface VentaApiService {
     @POST("api/ventas/{id}/cancelar")
     suspend fun cancelar(@Path("id") id: Long): Response<VentaResponse>
 
+    @GET("api/ventas/{id}")
+    suspend fun getVenta(@Path("id") id: Long): Response<VentaResponse>
+
+    @POST("api/ventas/{id}/pago/abandonar")
+    suspend fun abandonarPago(@Path("id") id: Long): Response<VentaResponse>
+
+    /** Existe solo en la demo: con el servidor, quien aprueba o rechaza es Transbank. */
+    @POST("api/ventas/{id}/pago/simular")
+    suspend fun simularPago(@Path("id") id: Long, @Query("aprobado") aprobado: Boolean): Response<VentaResponse>
+
     @GET("api/ventas/puntos")
     suspend fun getPuntos(): Response<PuntosResponse>
 }

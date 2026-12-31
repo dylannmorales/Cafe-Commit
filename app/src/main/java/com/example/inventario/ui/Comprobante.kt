@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import com.example.inventario.R
+import com.example.inventario.network.models.PagoResponse
 import com.example.inventario.network.models.VentaResponse
 import com.example.inventario.ui.components.formatPrecio
 import com.example.inventario.ui.screens.destino
@@ -41,15 +42,26 @@ fun VentaResponse.filasDeCobro(): List<Pair<String, String>> = buildList {
     if (esEnvio()) envio?.let { add("Envío" to if (it > 0) formatPrecio(it) else "Gratis") }
 }
 
-/** La app no cobra: se paga al recibir el pedido. */
+/** Sin pago en línea, se paga al recibir el pedido. */
 fun formaDePago(esEnvio: Boolean) = "Pagas al ${momentoDePago(esEnvio)}, en efectivo o con tarjeta."
 
 private fun momentoDePago(esEnvio: Boolean) = if (esEnvio) "recibirlo" else "retirar"
 
-fun VentaResponse.pago(): String = when (EstadoPedido.de(estado)) {
+fun VentaResponse.pago(): String = pago?.descripcion() ?: when (EstadoPedido.de(estado)) {
     EstadoPedido.CANCELADO -> "No se cobró."
     EstadoPedido.ENTREGADO -> "Pagado al ${momentoDePago(esEnvio())}."
     else -> formaDePago(esEnvio())
+}
+
+private fun PagoResponse.descripcion(): String {
+    val conTarjeta = tarjeta?.let { " terminada en $it" }.orEmpty()
+    val texto = when (estado) {
+        PagoResponse.PAGADO -> "Pagado con Webpay, tarjeta$conTarjeta."
+        PagoResponse.POR_DEVOLVER -> "El pago se está devolviendo a la tarjeta$conTarjeta."
+        PagoResponse.DEVUELTO -> "El pago se devolvió a la tarjeta$conTarjeta."
+        else -> "No se cobró."
+    }
+    return if (prueba == true) "$texto Es una prueba: no se cobró dinero." else texto
 }
 
 /** El comprobante como imagen, angosta como un ticket: se lee en el mismo chat donde se comparte. */

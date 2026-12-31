@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import com.example.inventario.network.models.DetalleVentaResponse
+import com.example.inventario.network.models.PagoResponse
 import com.example.inventario.network.models.VentaResponse
 import org.junit.Assert.*
 import org.junit.Test
@@ -40,6 +41,16 @@ class ComprobanteTest {
         assertEquals("Pagas al recibirlo, en efectivo o con tarjeta.", retiro.copy(estado = "LISTO", tipoEntrega = "ENVIO").pago())
         assertTrue(retiro.tieneComprobante())
         assertFalse(retiro.copy(estado = "CANCELADO").tieneComprobante())
+    }
+
+    @Test
+    fun `lo pagado en linea dice con que tarjeta y si fue una prueba`() {
+        val pagado = retiro.copy(estado = "PENDIENTE", pago = PagoResponse("PAGADO", tarjeta = "6623"))
+        assertEquals("Pagado con Webpay, tarjeta terminada en 6623.", pagado.pago())
+        assertEquals(
+            "El pago se devolvió a la tarjeta terminada en 6623. Es una prueba: no se cobró dinero.",
+            pagado.copy(estado = "CANCELADO", pago = PagoResponse("DEVUELTO", tarjeta = "6623", prueba = true)).pago()
+        )
     }
 
     @Test

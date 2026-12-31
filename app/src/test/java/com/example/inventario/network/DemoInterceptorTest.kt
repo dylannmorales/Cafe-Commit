@@ -99,6 +99,49 @@ class DemoInterceptorTest {
         assertEquals(201, comprar(1).code())
     }
 
+    private suspend fun comprarEnLinea(puntos: Boolean = false) = ventas.registrarVenta(
+        VentaRequest(listOf(DetalleVentaRequest(4, 2)), EntregaRequest("RETIRO"), puntos, medioPago = VentaRequest.WEBPAY)
+    ).body()!!
+
+    @Test
+    fun `un pago aprobado se convierte en pedido, y al cancelarlo se devuelve`() = runBlocking {
+        entrar(DemoInterceptor.CLIENTE)
+        val stock = productos.getProductoById(4).body()!!.stock!!
+        val venta = comprarEnLinea()
+        assertTrue(venta.esperaPago)
+        assertEquals("Reservado mientras se paga", stock - 2, productos.getProductoById(4).body()!!.stock)
+        assertTrue(ventas.getVentas().body()!!.isEmpty())
+        assertEquals("Este pedido no está pagado", ventas.cancelar(venta.id).mensajeDeError(""))
+
+        abrirApp()
+        val pagada = ventas.simularPago(venta.id, true).body()!!
+        assertEquals(listOf("PENDIENTE", "PAGADO", "6623"), pagada.run { listOf(estado, pago?.estado, pago?.tarjeta) })
+        assertEquals("Pagar dos veces no cambia nada", "PAGADO", ventas.simularPago(venta.id, false).body()!!.pago!!.estado)
+        assertEquals(listOf(venta.id), ventas.getVentas().body()!!.map { it.id })
+
+        assertEquals("DEVUELTO", ventas.cancelar(venta.id).body()!!.pago!!.estado)
+        assertEquals(stock, productos.getProductoById(4).body()!!.stock)
+    }
+
+    @Test
+    fun `un pago rechazado o abandonado devuelve el stock y los puntos, y no deja pedido`() = runBlocking {
+        entrar(DemoInterceptor.CLIENTE)
+        preparar(comprar(4).body()!!.id)
+        val stock = productos.getProductoById(4).body()!!.stock!!
+
+        val rechazada = comprarEnLinea(puntos = true)
+        assertEquals("No se pueden canjear dos veces", 24, ventas.getPuntos().body()!!.disponibles)
+        assertEquals("RECHAZADO", ventas.simularPago(rechazada.id, false).body()!!.pago!!.estado)
+        assertTrue(ventas.abandonarPago(comprarEnLinea().id).body()!!.noPagada)
+
+        assertEquals(124, ventas.getPuntos().body()!!.disponibles)
+        assertEquals(stock, productos.getProductoById(4).body()!!.stock)
+        assertEquals(1, ventas.getVentas().body()!!.size)
+        entrar(DemoInterceptor.ADMIN)
+        assertEquals(1, ventas.getTodas().body()!!.size)
+        assertEquals(404, ventas.getVenta(rechazada.id).code())
+    }
+
     @Test
     fun `canjear puntos descuenta y sin puntos se rechaza`() = runBlocking {
         entrar(DemoInterceptor.CLIENTE)

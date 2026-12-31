@@ -48,6 +48,7 @@ class RecorridoTest {
         SessionManager.getInstance(RuntimeEnvironment.getApplication()).logout()
         CarritoManager.limpiarCarrito()
         CarritoManager.entrega = EntregaElegida()
+        CarritoManager.porPagar = null
         WorkManagerTestInitHelper.initializeTestWorkManager(RuntimeEnvironment.getApplication())
         compose.mainClock.autoAdvance = false
         app = ActivityScenario.launch(MainActivity::class.java)
@@ -141,6 +142,42 @@ class RecorridoTest {
         repeat(2) { tocar(compose.onNodeWithContentDescription("Volver"), espera = false) }
         esperar()
         compose.onNodeWithText("Anteriores").assertExists()
+    }
+
+    @Test
+    fun `pagar en linea conserva el carrito hasta que se aprueba`() {
+        entrar("cliente")
+        CarritoManager.agregarProducto(11, "Cheesecake", 3900.0, "Postres")
+        val antes = pedidos().size
+        fun irAPagar() {
+            bajar()
+            tocar(boton("Webpay"))
+            tocar(boton("Ir a pagar"))
+            esperar()
+        }
+        pestana("Carrito")
+        irAPagar()
+        tocar(boton("Rechazar el pago"))
+        compose.onNodeWithText("El banco rechazó el pago").assertExists()
+        assertEquals(1, CarritoManager.cantidadTotal())
+        assertNull(CarritoManager.porPagar)
+        tocar(boton("Volver al carrito"))
+
+        irAPagar()
+        tocar(compose.onNodeWithContentDescription("Volver"))
+        compose.onNodeWithText("Ir a pagar").assertDoesNotExist()
+        // Android puede cerrar la app mientras se paga: el pago pendiente se recupera
+        CarritoManager.iniciar(RuntimeEnvironment.getApplication())
+        app.recreate()
+        esperar()
+        tocar(boton("Continuar con el pago"))
+        repeat(2) { tocar(boton("Aprobar el pago"), espera = false) }
+        esperar()
+        compose.onNodeWithText("Pago aprobado").assertExists()
+        assertEquals(0, CarritoManager.cantidadTotal())
+        assertEquals(antes + 1, pedidos().size)
+        tocar(boton("Ver mi pedido"))
+        boton("Pedido #").assertExists()
     }
 
     @Test
