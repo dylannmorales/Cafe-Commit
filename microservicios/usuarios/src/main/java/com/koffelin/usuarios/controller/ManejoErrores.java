@@ -1,5 +1,6 @@
 package com.koffelin.usuarios.controller;
 
+import com.koffelin.usuarios.service.CuentaDesactivadaException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -23,6 +24,12 @@ public class ManejoErrores {
     @ExceptionHandler(NoSuchElementException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public Map<String, String> noExiste(NoSuchElementException e) {
+        return Map.of("mensaje", e.getMessage());
+    }
+    
+    @ExceptionHandler(CuentaDesactivadaException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Map<String, String> desactivada(CuentaDesactivadaException e) {
         return Map.of("mensaje", e.getMessage());
     }
     

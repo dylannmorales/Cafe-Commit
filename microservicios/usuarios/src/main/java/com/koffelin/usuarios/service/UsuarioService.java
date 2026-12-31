@@ -85,8 +85,16 @@ public class UsuarioService {
             return Optional.empty();
         }
         return usuarioRepository.findByEmail(normalizar(email))
-                .filter(usuario -> Boolean.TRUE.equals(usuario.getActivo()))
-                .filter(usuario -> passwordEncoder.matches(password, usuario.getPassword()));
+                .filter(usuario -> passwordEncoder.matches(password, usuario.getPassword()))
+                .map(this::exigirActiva);
+    }
+    
+    /** Solo lo sabe quien escribió bien la contraseña: a los demás no se les revela que la cuenta existe. */
+    private Usuario exigirActiva(Usuario usuario) {
+        if (!Boolean.TRUE.equals(usuario.getActivo())) {
+            throw new CuentaDesactivadaException();
+        }
+        return usuario;
     }
     
     @Transactional
@@ -97,6 +105,10 @@ public class UsuarioService {
                 usuarioRepository.save(usuario);
             }
         }
+    }
+    
+    public boolean hayAdministrador() {
+        return usuarioRepository.countByRolAndActivoTrue(Rol.ADMIN) > 0;
     }
     
     /** Convierte en administrador a una cuenta que ya existe. Devuelve false si no está registrada. */
