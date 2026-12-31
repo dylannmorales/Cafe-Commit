@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Al iniciar, hace administradora a la cuenta de ADMIN_EMAIL. Solo a una ya registrada: si se
- * hiciera al registrarse, cualquiera podría usar ese correo antes que su dueño.
+ * hiciera al registrarse, cualquiera podría usar ese correo antes que su dueño. Y solo si no hay otra:
+ * después los roles se cambian en la app, y un reinicio no debe devolver el permiso a quien se le quitó.
  */
 @Component
 public class AdministradorInicial implements ApplicationRunner {
@@ -27,7 +28,10 @@ public class AdministradorInicial implements ApplicationRunner {
     
     @Override
     public void run(ApplicationArguments args) {
-        if (!email.isEmpty() && !usuarioService.hacerAdministrador(email)) {
+        if (email.isEmpty() || usuarioService.hayAdministrador()) {
+            return;
+        }
+        if (!usuarioService.hacerAdministrador(email)) {
             log.warn("ADMIN_EMAIL no corresponde a una cuenta registrada. Regístrala en la app y reinicia el servicio");
         }
     }

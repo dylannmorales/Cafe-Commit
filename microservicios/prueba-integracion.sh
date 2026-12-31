@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Recorre una compra completa contra los servicios reales, levantados con docker compose.
 # Uso, desde la raíz del repositorio: bash microservicios/prueba-integracion.sh
+# Con PROBAR_ADMIN=1 también prueba la gestión de usuarios. Deja una cuenta administradora en la base,
+# así que conviene solo con una base recién creada.
 set -euo pipefail
 
 SERVIDOR=${SERVIDOR:-http://localhost}
@@ -51,6 +53,8 @@ echo "bien   Registro e inicio de sesión"
 pedir POST 8082/api/productos 403 '{"nombre":"Pirata","precio":1,"idCategoria":1,"stock":1}'
 pedir POST 8082/api/productos/stock/devolver 403 "[{\"idProducto\":$PRODUCTO,\"cantidad\":100}]"
 echo "bien   Un cliente no puede cambiar el menú ni el stock"
+pedir GET 8081/api/usuarios 403
+echo "bien   Un cliente no puede ver a los demás usuarios"
 
 pedir POST 8083/api/ventas 201 "{\"detalles\":[{\"idProducto\":$PRODUCTO,\"cantidad\":2}],\"entrega\":{\"tipo\":\"RETIRO\",\"hora\":\"$HORA\"},\"nota\":\"Sin espuma\"}"
 VENTA=$(dato .id)
@@ -109,5 +113,32 @@ pedir GET 8083/api/ventas 401
 TOKEN=""
 pedir POST 8081/api/usuarios/login 401 "{\"email\":\"$CORREO\",\"password\":\"latte456\"}"
 echo "bien   La cuenta se elimina con su contraseña y sin pedidos en curso"
+
+if [ "${PROBAR_ADMIN:-}" = 1 ]; then
+  CLIENTE=$CORREO
+  pedir POST 8081/api/usuarios/registro 201 "{\"email\":\"$CLIENTE\",\"nombre\":\"Prueba\",\"password\":\"cafe123\"}"
+  ID=$(dato .id)
+  CLAVE=$(openssl rand -hex 12)
+  CORREO="admin-$CLIENTE"
+  pedir POST 8081/api/usuarios/registro 201 "{\"email\":\"$CORREO\",\"nombre\":\"Admin\",\"password\":\"$CLAVE\"}"
+  ID_ADMIN=$(dato .id)
+  ADMIN_EMAIL=$CORREO docker compose up --detach --wait --wait-timeout 120 usuarios
+  entrar "$CLAVE"
+  igual "ADMIN_EMAIL crea el primer administrador" ADMIN "$(dato .usuario.rol)"
+  pedir GET 8081/api/usuarios 200
+  igual "La lista de usuarios no trae contraseñas" 0 "$(dato '[.[] | select(has("password"))] | length')"
+  pedir PUT "8081/api/usuarios/$ID_ADMIN/rol" 409 '{"rol":"CLIENTE"}'
+  pedir PUT "8081/api/usuarios/$ID/activo" 200 '{"activo":false}'
+  TOKEN_ADMIN=$TOKEN
+  TOKEN=""
+  pedir POST 8081/api/usuarios/login 403 "{\"email\":\"$CLIENTE\",\"password\":\"cafe123\"}"
+  TOKEN=$TOKEN_ADMIN
+  pedir PUT "8081/api/usuarios/$ID/activo" 200 '{"activo":true}'
+  pedir PUT "8081/api/usuarios/$ID/rol" 200 '{"rol":"ADMIN"}'
+  CORREO=$CLIENTE
+  entrar cafe123
+  pedir GET 8083/api/ventas/todas 200
+  echo "bien   Un administrador desactiva cuentas y nombra a otros"
+fi
 
 echo "Todo funciona."

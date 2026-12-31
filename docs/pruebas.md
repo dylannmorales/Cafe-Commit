@@ -2,16 +2,16 @@
 
 | Parte | Pruebas | Líneas cubiertas | Ramas cubiertas |
 |---|---|---|---|
-| Servicio de usuarios | 36 | 89,3 % | 80,5 % |
+| Servicio de usuarios | 44 | 91,6 % | 84,7 % |
 | Servicio de productos | 39 | 83,6 % | 69,0 % |
 | Servicio de ventas | 46 | 82,4 % | 80,5 % |
-| App Android | 88 | 61,7 % | 36,6 % |
+| App Android | 94 | 59,4 % | 35,5 % |
 
 Antes no había pruebas. Las líneas dicen qué código se ejecutó durante las pruebas; las ramas, qué caminos de cada decisión se recorrieron.
 
 ## Qué se comprueba
 
-- **Usuarios:** registro, inicio de sesión, contraseñas cifradas, sesiones vencidas, roles y la recuperación de contraseña: código de un solo uso, vencimiento y límite de intentos. También los datos inválidos y la espera tras cinco contraseñas malas, y que eliminar la cuenta borre todo o nada.
+- **Usuarios:** registro, inicio de sesión, contraseñas cifradas, sesiones vencidas, roles y la recuperación de contraseña: código de un solo uso, vencimiento y límite de intentos. También los datos inválidos y la espera tras cinco contraseñas malas, y que eliminar la cuenta borre todo o nada. En la gestión de usuarios: permisos, sesiones que se cierran, cuentas desactivadas y que dos administradores no puedan quitarse el rol a la vez.
 - **Productos:** sumar y descontar stock, permisos de administrador, búsquedas y filtros, y las respuestas de la API, incluidos los errores y los datos inválidos. También el recorrido de una foto: subirla, verla sin sesión, cambiarla y borrarla.
 - **Ventas:** el total calculado con opciones, envío y puntos; que cada persona vea solo sus pedidos; que solo un administrador avance el estado; que cancelar devuelva el stock y los puntos una sola vez, y el rechazo de compras incompletas o sin stock.
 - **App:** el carrito con sus opciones, el costo de envío y los puntos, las horas de retiro, el orden de los pedidos por entregar, los avisos, las tarjetas de pedido, la sesión, la base de datos local, los formularios de login, registro y productos, las reglas de cada dato, el JSON que se intercambia con los servicios, y la demo completa, incluido que los datos se conserven al cerrarla.
@@ -22,7 +22,7 @@ En la app todavía no tienen pruebas las pantallas de Inicio, Menú, detalle de 
 `RecorridoTest` abre la versión demo y la usa como una persona: toques dobles, cambio de pestaña con el servidor lento, teléfono girado, app minimizada, y los flujos de cliente y administrador. Cada prueba reproduce una falla que existió.
 
 ## Compra completa
-`microservicios/prueba-integracion.sh` usa los tres servicios y MariaDB levantados con Docker. Se registra, compra, cancela, recupera la contraseña y elimina la cuenta, y revisa el stock en cada paso.
+`microservicios/prueba-integracion.sh` usa los tres servicios y MariaDB levantados con Docker. Se registra, compra, cancela, recupera la contraseña y elimina la cuenta, y revisa el stock en cada paso. Con `PROBAR_ADMIN=1`, como en GitHub, también prueba la gestión de usuarios.
 
 ## Cómo ejecutarlas
 
@@ -41,4 +41,4 @@ bash gradlew testDebugUnitTest createDebugUnitTestCoverageReport
 bash gradlew testDemoUnitTest --tests '*RecorridoTest'
 ```
 
-Productos y ventas usan una base H2 en memoria. Las pruebas de usuarios simulan la base, salvo la recuperación de contraseña, que usa H2 y simula solo el correo. La app usa Robolectric, que ejecuta código de Android en el computador.
+Productos y ventas usan una base H2 en memoria. Las pruebas de usuarios simulan la base, salvo la recuperación de contraseña, la eliminación de la cuenta y la gestión de usuarios, que usan H2. La app usa Robolectric, que ejecuta código de Android en el computador.

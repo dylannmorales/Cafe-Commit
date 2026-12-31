@@ -15,8 +15,22 @@ data class UsuarioResponse(
     val id: Long?,
     val email: String,
     val nombre: String,
-    val rol: String? = null
-)
+    val rol: String? = null,
+    val activo: Boolean? = null,
+    val fechaRegistro: String? = null
+) {
+    val esAdmin get() = rol == ROL_ADMIN
+
+    /** Las cuentas guardadas por versiones anteriores de la demo no traen este dato. */
+    val estaActiva get() = activo != false
+}
+
+const val ROL_ADMIN = "ADMIN"
+const val ROL_CLIENTE = "CLIENTE"
+
+data class CambioRolRequest(val rol: String)
+
+data class CambioActivoRequest(val activo: Boolean)
 
 data class LoginResponse(
     val mensaje: String?,

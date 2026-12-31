@@ -37,6 +37,7 @@ Las fotos de los productos son de uso libre; sus autores están en [docs/fotos.m
 - Agregar, editar y eliminar productos.
 - Marcar un producto como agotado por hoy.
 - Ver los pedidos por entregar, ordenados por hora y con el nombre del cliente, avanzar su estado y cancelarlos.
+- Ver y buscar a los usuarios, dar o quitar el rol de administrador, y desactivar o reactivar cuentas.
 
 ## Arquitectura
 
@@ -98,7 +99,7 @@ docker compose up --build
 ```
 Para comprobar que todo funciona: `bash microservicios/prueba-integracion.sh`.
 
-**Crear un administrador.** Registra la cuenta en la app, escribe su correo en `ADMIN_EMAIL` del `.env` y ejecuta `docker compose up -d` otra vez. Luego vuelve a iniciar sesión.
+**Crear el primer administrador.** Registra la cuenta en la app, escribe su correo en `ADMIN_EMAIL` del `.env` y ejecuta `docker compose up -d` otra vez. Luego vuelve a iniciar sesión. Los demás se nombran desde la app, en **Cuenta > Usuarios**; si ya hay un administrador, `ADMIN_EMAIL` no hace nada.
 
 **Enviar correos.** Completa `MAIL_HOST`, `MAIL_USERNAME` y `MAIL_PASSWORD` en el `.env`. Con Gmail, el servidor es `smtp.gmail.com` y la contraseña es una [contraseña de aplicación](https://support.google.com/accounts/answer/185833?hl=es), no la de tu cuenta. Sin `MAIL_HOST`, el código aparece con `docker compose logs usuarios`.
 

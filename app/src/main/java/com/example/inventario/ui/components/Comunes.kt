@@ -292,14 +292,20 @@ fun Selector(opciones: List<String>, elegida: Int, modifier: Modifier = Modifier
     }
 }
 
-/** Buscador del menú. [onBuscar] se llama con el botón del teclado. */
+/** [onBuscar] se llama con el botón del teclado. */
 @Composable
-fun Buscador(valor: String, onCambiar: (String) -> Unit, modifier: Modifier = Modifier, onBuscar: () -> Unit = {}) {
+fun Buscador(
+    valor: String,
+    onCambiar: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    ayuda: String = "Buscar en el menú",
+    onBuscar: () -> Unit = {}
+) {
     val foco = LocalFocusManager.current
     TextField(
         value = valor,
         onValueChange = onCambiar,
-        placeholder = { Text("Buscar en el menú") },
+        placeholder = { Text(ayuda) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = {
             if (valor.isNotEmpty()) {

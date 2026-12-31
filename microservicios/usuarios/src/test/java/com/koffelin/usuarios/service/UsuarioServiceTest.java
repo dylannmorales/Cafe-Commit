@@ -143,7 +143,10 @@ class UsuarioServiceTest {
         usuario.setActivo(false);
         existe(usuario);
         
-        assertThat(service.login("ana@koffelin.cl", "cafe123")).isEmpty();
+        assertThatThrownBy(() -> service.login("ana@koffelin.cl", "cafe123"))
+                .isInstanceOf(CuentaDesactivadaException.class);
+        // Sin la contraseña correcta no se revela que la cuenta existe
+        assertThat(service.login("ana@koffelin.cl", "otra")).isEmpty();
     }
     
     @Test

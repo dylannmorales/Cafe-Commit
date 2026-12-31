@@ -196,6 +196,34 @@ class RecorridoTest {
     }
 
     @Test
+    fun `el administrador da un rol y desactiva una cuenta tras confirmar`() {
+        entrar("administrador")
+        pestana("Cuenta")
+        repeat(2) { tocar(boton("Usuarios"), espera = false) }
+        esperar()
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("diego")
+        avanzar(200)
+        tocar(boton("Diego Fuentes"))
+        tocar(boton("Hacer administrador"))
+        assertFalse("Falta confirmar", diego().esAdmin)
+        tocar(compose.onAllNodes(hasText("Hacer administrador") and hasClickAction()).onLast())
+        assertTrue(diego().esAdmin)
+        tocar(boton("Quitar rol de administrador"))
+        tocar(compose.onAllNodes(hasText("Quitar rol") and hasClickAction()).onLast())
+        assertFalse(diego().esAdmin)
+
+        tocar(boton("Desactivar cuenta"))
+        tocar(compose.onNode(hasText("Desactivar") and hasClickAction()))
+        assertFalse(diego().estaActiva)
+        tocar(boton("Reactivar cuenta"))
+        assertTrue(diego().estaActiva)
+
+        repeat(2) { tocar(compose.onNodeWithContentDescription("Volver"), espera = false) }
+        esperar()
+        boton("Cerrar sesión").assertExists()
+    }
+
+    @Test
     fun `avisa una sola vez cuando el pedido esta listo`() {
         val contexto = RuntimeEnvironment.getApplication()
         Shadows.shadowOf(contexto).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -279,6 +307,10 @@ class RecorridoTest {
     private fun esperar() {
         repeat(8) { Thread.sleep(100); avanzar(16) }
         avanzar(600)
+    }
+
+    private fun diego() = runBlocking {
+        RetrofitClient.usuarioApiService.getUsuarios().body()!!.single { it.email == "diego@example.com" }
     }
 
     private fun pedidos() = runBlocking { RetrofitClient.ventaApiService.getVentas().body()!! }
