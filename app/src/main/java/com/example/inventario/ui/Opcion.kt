@@ -21,6 +21,10 @@ enum class Opcion(val grupo: GrupoOpcion, val nombre: String, val precio: Double
         /** Lee los códigos de un pedido; ignora los que esta versión de la app no conoce. */
         fun desdeCodigos(codigos: List<String>?): List<Opcion> =
             codigos.orEmpty().mapNotNull { codigo -> entries.find { it.name == codigo } }
+
+        /** No se puede repetir una opción, ni elegir dos tamaños o dos leches. */
+        fun combinacionValida(opciones: List<Opcion>): Boolean =
+            opciones.groupBy { if (it.grupo == GrupoOpcion.EXTRA) it else it.grupo }.values.all { it.size == 1 }
     }
 }
 

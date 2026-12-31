@@ -17,6 +17,8 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     
     List<Producto> findByNombreContainingIgnoreCase(String nombre);
     
+    boolean existsByNombreIgnoreCase(String nombre);
+    
     /** Descuenta solo si alcanza. Al ser una sola sentencia, dos compras a la vez no venden lo mismo. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Producto p set p.stock = p.stock - :cantidad where p.id = :id and p.stock >= :cantidad")

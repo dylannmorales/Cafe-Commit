@@ -77,6 +77,9 @@ public class UsuarioController {
         if (email == null || email.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("mensaje", "Escribe tu correo"));
         }
+        if (!UsuarioService.emailValido(email)) {
+            return ResponseEntity.badRequest().body(Map.of("mensaje", UsuarioService.EMAIL_INVALIDO));
+        }
         recuperacionService.solicitar(email.trim());
         return ResponseEntity.ok(Map.of("mensaje",
                 "Si ese correo tiene una cuenta, te enviamos un código de 6 dígitos. Vence en 15 minutos."));

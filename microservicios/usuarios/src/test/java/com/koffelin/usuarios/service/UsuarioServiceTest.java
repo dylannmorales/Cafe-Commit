@@ -84,12 +84,24 @@ class UsuarioServiceTest {
     }
     
     @Test
+    void registrarAceptaNombresConApostrofoYGuion() {
+        when(repository.save(any())).thenAnswer(llamada -> llamada.getArgument(0));
+        for (String nombre : List.of("Bernardo O'Higgins", "Ana-María Núñez")) {
+            assertThat(service.registrarUsuario(new Usuario("ana@koffelin.cl", nombre, "cafe123")).getNombre())
+                    .isEqualTo(nombre);
+        }
+    }
+    
+    @Test
     void registrarRechazaDatosInvalidos() {
         for (Usuario malo : List.of(
                 new Usuario("ana", "Ana", "cafe123"),
                 new Usuario("ana@koffelin", "Ana", "cafe123"),
                 new Usuario("ana lopez@koffelin.cl", "Ana", "cafe123"),
                 new Usuario("a".repeat(100) + "@koffelin.cl", "Ana", "cafe123"),
+                new Usuario("ana..lopez@koffelin.cl", "Ana", "cafe123"),
+                new Usuario("ana@koffelin.cl", "Ana 123", "cafe123"),
+                new Usuario("ana@koffelin.cl", "A", "cafe123"),
                 new Usuario("ana@koffelin.cl", "A".repeat(101), "cafe123"),
                 new Usuario("ana@koffelin.cl", "Ana", "corta"),
                 new Usuario("ana@koffelin.cl", "Ana", "x".repeat(51)))) {

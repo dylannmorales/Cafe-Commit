@@ -28,7 +28,7 @@ class RecuperarScreenTest {
         compose.onNodeWithText("Correo").performTextReplacement("ana@")
         compose.onNodeWithText("Enviar código").performClick()
 
-        compose.onNodeWithText("Escribe un correo válido, como nombre@correo.cl").assertIsDisplayed()
+        compose.onNodeWithText("El formato del correo no es válido").assertIsDisplayed()
         compose.onNodeWithText("Código de 6 dígitos").assertDoesNotExist()
     }
 }

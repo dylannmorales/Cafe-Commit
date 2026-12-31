@@ -15,6 +15,7 @@ import java.util.Optional;
 public class ProductoService {
     
     private static final double PRECIO_MAXIMO = 999_999;
+    private static final int STOCK_MAXIMO = 99_999;
     
     // 1 Café, 2 Té, 3 Postres, 4 Snacks: las mismas que crea la app
     private static final int CATEGORIAS = 4;
@@ -27,6 +28,7 @@ public class ProductoService {
     
     public Producto registrarProducto(Producto producto) {
         validar(producto);
+        exigirNombreLibre(producto.getNombre());
         // Con un id recibido, save() reemplazaría un producto que ya existe
         producto.setId(null);
         producto.setImagenUri(fotoService.revisar(producto.getImagenUri()));
@@ -58,6 +60,9 @@ public class ProductoService {
     public Producto actualizarProducto(Producto datos) {
         validar(datos);
         Producto producto = existente(datos.getId());
+        if (!datos.getNombre().equalsIgnoreCase(producto.getNombre())) {
+            exigirNombreLibre(datos.getNombre());
+        }
         producto.setNombre(datos.getNombre());
         producto.setDescripcion(datos.getDescripcion());
         producto.setPrecio(datos.getPrecio());
@@ -99,7 +104,7 @@ public class ProductoService {
     }
     
     private Producto descontar(LineaCompra linea) {
-        if (linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
+        if (linea == null || linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
             throw new IllegalArgumentException("Cada producto debe tener id y una cantidad mayor que cero");
         }
         int descontados = productoRepository.descontarStock(linea.idProducto(), linea.cantidad());
@@ -131,19 +136,28 @@ public class ProductoService {
     
     /** La app ya revisa el formulario, pero el servidor no puede confiar en eso. */
     private void validar(Producto producto) {
+        if (producto.getNombre() != null) {
+            producto.setNombre(producto.getNombre().trim());
+        }
         String nombre = producto.getNombre();
         exigir(nombre != null && !nombre.isBlank() && nombre.length() <= 100,
                 "El nombre es obligatorio y admite hasta 100 caracteres");
+        exigir(nombre.chars().anyMatch(Character::isLetter), "El nombre debe tener letras");
         exigir(producto.getDescripcion() == null || producto.getDescripcion().length() <= 500,
                 "La descripción admite hasta 500 caracteres");
         exigir(producto.getImagenUri() == null || producto.getImagenUri().length() <= 500,
                 "La dirección de la imagen es demasiado larga");
         exigir(producto.getPrecio() != null && producto.getPrecio() > 0 && producto.getPrecio() <= PRECIO_MAXIMO,
                 "El precio debe ser mayor que cero y menor que un millón");
-        exigir(producto.getStock() != null && producto.getStock() >= 0, "El stock no puede ser negativo");
+        exigir(producto.getStock() != null && producto.getStock() >= 0 && producto.getStock() <= STOCK_MAXIMO,
+                "El stock debe estar entre 0 y 99.999");
         exigir(producto.getIdCategoria() != null
                         && producto.getIdCategoria() >= 1 && producto.getIdCategoria() <= CATEGORIAS,
                 "La categoría no existe");
+    }
+    
+    private void exigirNombreLibre(String nombre) {
+        exigir(!productoRepository.existsByNombreIgnoreCase(nombre), "Ya existe un producto con ese nombre");
     }
     
     private void exigir(boolean condicion, String mensaje) {

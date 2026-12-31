@@ -23,6 +23,9 @@ import com.example.inventario.ui.components.BotonPrincipal
 import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.components.CampoClave
 import com.example.inventario.ui.components.LogoConNombre
+import com.example.inventario.utils.errorDeClave
+import com.example.inventario.utils.errorDeCorreo
+import com.example.inventario.utils.errorDeNombre
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -160,51 +163,10 @@ fun RegistroScreen(navController: NavController) {
                 onClick = {
                     errorMessage = null
                     successMessage = null
-                    nombreError = null
-                    emailError = null
-                    passwordError = null
-                    
-                    var hasErrors = false
-                    
-                    // Validación de nombre
-                    if (nombre.isBlank()) {
-                        nombreError = "El nombre es requerido"
-                        hasErrors = true
-                    } else if (nombre.trim().length < 2) {
-                        nombreError = "El nombre debe tener al menos 2 caracteres"
-                        hasErrors = true
-                    } else if (!nombre.trim().matches(Regex("^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s]+$"))) {
-                        nombreError = "El nombre solo puede contener letras y espacios"
-                        hasErrors = true
-                    } else if (nombre.trim().length > 100) {
-                        nombreError = "El nombre no puede tener más de 100 caracteres"
-                        hasErrors = true
-                    }
-                    
-                    // Validación de email
-                    if (email.isBlank()) {
-                        emailError = "El correo es requerido"
-                        hasErrors = true
-                    } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-                        emailError = "El formato del correo no es válido"
-                        hasErrors = true
-                    }
-                    
-                    // Validación de contraseña
-                    if (password.isBlank()) {
-                        passwordError = "La contraseña es requerida"
-                        hasErrors = true
-                    } else if (password.length < 6) {
-                        passwordError = "La contraseña debe tener al menos 6 caracteres"
-                        hasErrors = true
-                    } else if (password.length > 50) {
-                        passwordError = "La contraseña no puede tener más de 50 caracteres"
-                        hasErrors = true
-                    }
-                    
-                    if (hasErrors) {
-                        return@BotonPrincipal
-                    }
+                    nombreError = errorDeNombre(nombre)
+                    emailError = errorDeCorreo(email)
+                    passwordError = errorDeClave(password)
+                    if (nombreError != null || emailError != null || passwordError != null) return@BotonPrincipal
                     
                     isLoading = true
                     

@@ -26,6 +26,7 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -149,6 +150,17 @@ class VentaSesionTest {
         mvc.perform(put("/api/ventas/1/estado").header("Authorization", JEFA)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"PERDIDO\"}"))
                 .andExpect(status().isBadRequest());
+    }
+    
+    @Test
+    void unEnvioNecesitaDireccion() throws Exception {
+        for (String direccion : List.of("null", "\"  \"", "\"12345\"")) {
+            mvc.perform(post("/api/ventas").header("Authorization", ANA).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"detalles\":[{\"idProducto\":1,\"cantidad\":1}],"
+                            + "\"entrega\":{\"tipo\":\"ENVIO\",\"direccion\":" + direccion + "}}"))
+                    .andExpect(status().isBadRequest());
+        }
+        verify(compras, never()).comprar(any(), any(), any(), anyBoolean());
     }
     
     @Test

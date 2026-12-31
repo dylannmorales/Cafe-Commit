@@ -96,5 +96,8 @@ object CarritoManager {
 
     fun calcularSubtotal(): Double = items.sumOf { it.precio * it.cantidad }
 
+    /** Unidades de un producto entre todas sus líneas: el stock se comparte aunque cambien las opciones. */
+    fun cantidadDe(id: Int): Int = items.filter { it.id == id }.sumOf { it.cantidad }
+
     fun cantidadTotal(): Int = items.sumOf { it.cantidad }
 }

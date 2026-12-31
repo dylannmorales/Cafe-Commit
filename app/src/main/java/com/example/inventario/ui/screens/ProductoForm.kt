@@ -30,7 +30,11 @@ import com.example.inventario.data.CATEGORIAS
 import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.network.direccionDeFoto
 import com.example.inventario.network.models.ProductoRequest
-import com.example.inventario.ui.nav.Routes
+import com.example.inventario.utils.errorDeCategoria
+import com.example.inventario.utils.errorDeNombreDeProducto
+import com.example.inventario.utils.errorDePrecio
+import com.example.inventario.utils.errorDeStock
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +66,23 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
             imagenUri = it.imagenUri
         }
     }
+
+    // Los errores se muestran al intentar guardar y desaparecen a medida que se corrigen
+    var revisar by rememberSaveable { mutableStateOf(false) }
+    val desplazamiento = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val idCategoria = CATEGORIAS.indexOf(categoria) + 1
+    val repetido = productos.any { it.id != id && it.nombre.equals(nombre.trim(), ignoreCase = true) } &&
+        !nombre.trim().equals(original?.nombre, ignoreCase = true)
+    val fallaNombre = errorDeNombreDeProducto(nombre) ?: if (repetido) "Ya existe un producto con ese nombre" else null
+    val fallaPrecio = errorDePrecio(precio.toDoubleOrNull())
+    val fallaStock = errorDeStock(stock.toIntOrNull())
+    val fallaCategoria = errorDeCategoria(idCategoria)
+    val hayFallas = listOf(fallaNombre, fallaPrecio, fallaStock, fallaCategoria).any { it != null }
+    val nombreError = fallaNombre.takeIf { revisar }
+    val precioError = fallaPrecio.takeIf { revisar }
+    val stockError = fallaStock.takeIf { revisar }
+    val categoriaError = fallaCategoria.takeIf { revisar }
 
     fun terminar(fallo: String?) {
         guardando = false
@@ -96,7 +117,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(desplazamiento)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -104,6 +125,9 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 value = nombre,
                 onValueChange = { nombre = it.take(100) },
                 label = { Text("Nombre *") },
+                enabled = !guardando,
+                isError = nombreError != null,
+                supportingText = nombreError?.let { { Text(it) } },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             )
@@ -112,6 +136,8 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 value = descripcion,
                 onValueChange = { descripcion = it.take(500) },
                 label = { Text("Descripción") },
+                enabled = !guardando,
+                supportingText = { Text("${descripcion.length} de 500") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 maxLines = 3
@@ -119,8 +145,11 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
             
             OutlinedTextField(
                 value = precio,
-                onValueChange = { precio = it.filter(Char::isDigit).take(7) },
+                onValueChange = { precio = it.filter(Char::isDigit).take(9) },
                 label = { Text("Precio *") },
+                enabled = !guardando,
+                isError = precioError != null,
+                supportingText = precioError?.let { { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -129,8 +158,11 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
             
             OutlinedTextField(
                 value = stock,
-                onValueChange = { stock = it.filter(Char::isDigit).take(5) },
+                onValueChange = { stock = it.filter(Char::isDigit).take(9) },
                 label = { Text("Stock *") },
+                enabled = !guardando,
+                isError = stockError != null,
+                supportingText = stockError?.let { { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -139,7 +171,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
             
             ExposedDropdownMenuBox(
                 expanded = expanded,
-                onExpandedChange = { expanded = !expanded }
+                onExpandedChange = { expanded = !expanded && !guardando }
             ) {
                 OutlinedTextField(
                     modifier = Modifier
@@ -149,6 +181,9 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                     value = categoria.ifEmpty { "Seleccionar categoría" },
                     onValueChange = {},
                     label = { Text("Categoría *") },
+                    enabled = !guardando,
+                    isError = categoriaError != null,
+                    supportingText = categoriaError?.let { { Text(it) } },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -172,7 +207,7 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(180.dp)
-                    .clickable { 
+                    .clickable(enabled = !guardando) {
                         elegirFoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                     },
                 colors = coloresTarjeta()
@@ -200,21 +235,25 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                 }
             }
             
-                error?.let { MensajeError(it) }
-                val idCategoria = CATEGORIAS.indexOf(categoria) + 1
-                val precioNumero = precio.toDoubleOrNull() ?: 0.0
+                if (revisar && hayFallas) MensajeError("Revisa los campos marcados en rojo")
+                else error?.let { MensajeError(it) }
                 BotonPrincipal(
                     texto = "Guardar",
-                    enabled = nombre.isNotBlank() && precioNumero > 0 && stock.isNotEmpty() && idCategoria > 0,
                     cargando = guardando,
                     onClick = {
+                        revisar = true
+                        if (hayFallas) {
+                            scope.launch { desplazamiento.animateScrollTo(0) }
+                            return@BotonPrincipal
+                        }
+                        error = null
                         guardando = true
                         productoViewModel.guardar(
                             id,
                             ProductoRequest(
                                 nombre = nombre.trim(),
                                 descripcion = descripcion.trim(),
-                                precio = precioNumero,
+                                precio = precio.toDouble(),
                                 idCategoria = idCategoria,
                                 stock = stock.toInt(),
                                 imagenUri = imagenUri
@@ -224,8 +263,8 @@ fun ProductoFormScreen(navController: NavController, id: Int? = null) {
                         )
                     }
                 )
-                BotonSecundario("Cancelar", onClick = { navController.popBackStack() })
-                if (id != null) BotonPeligro("Eliminar producto", onClick = { confirmarEliminar = true })
+                BotonSecundario("Cancelar", onClick = { navController.popBackStack() }, enabled = !guardando)
+                if (id != null) BotonPeligro("Eliminar producto", onClick = { confirmarEliminar = true }, enabled = !guardando)
             }
         }
     }

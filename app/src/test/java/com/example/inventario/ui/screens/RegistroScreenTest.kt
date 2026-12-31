@@ -47,7 +47,7 @@ class RegistroScreenTest {
         escribir("Contraseña", "12345")
         registrarse()
 
-        seVe("El nombre solo puede contener letras y espacios")
+        seVe("El nombre solo puede tener letras, espacios, guiones y apóstrofos")
         seVe("El formato del correo no es válido")
         seVe("La contraseña debe tener al menos 6 caracteres")
     }
@@ -58,7 +58,7 @@ class RegistroScreenTest {
         escribir("Contraseña", "a".repeat(51))
         registrarse()
 
-        seVe("El nombre debe tener al menos 2 caracteres")
+        seVe("El nombre debe tener al menos 2 letras")
         seVe("La contraseña no puede tener más de 50 caracteres")
     }
 
@@ -67,7 +67,7 @@ class RegistroScreenTest {
         escribir("Nombre completo", "Íñigo Muñoz")
         registrarse()
 
-        compose.onNodeWithText("El nombre solo puede contener letras y espacios").assertDoesNotExist()
+        compose.onNodeWithText("El nombre solo puede tener letras, espacios, guiones y apóstrofos").assertDoesNotExist()
         seVe("El correo es requerido")
     }
 }

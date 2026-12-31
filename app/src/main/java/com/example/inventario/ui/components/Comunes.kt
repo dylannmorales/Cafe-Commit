@@ -69,9 +69,10 @@ fun BotonPrincipal(
 }
 
 @Composable
-fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = RoundedCornerShape(12.dp)
     ) {
@@ -81,9 +82,10 @@ fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Mod
 
 /** Para acciones que borran o cancelan algo. */
 @Composable
-fun BotonPeligro(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun BotonPeligro(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     TextButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
     ) {

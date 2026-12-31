@@ -4,7 +4,14 @@ import com.example.inventario.network.models.*
 import com.example.inventario.ui.Cobro
 import com.example.inventario.ui.EstadoPedido
 import com.example.inventario.ui.Opcion
+import com.example.inventario.ui.esBebida
+import com.example.inventario.ui.nombreDeCategoria
 import com.example.inventario.ui.precio
+import com.example.inventario.utils.error
+import com.example.inventario.utils.errorDeClave
+import com.example.inventario.utils.errorDeCorreo
+import com.example.inventario.utils.errorDeDireccion
+import com.example.inventario.utils.errorDeNombre
 import com.google.gson.Gson
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -38,6 +45,8 @@ class DemoInterceptor : Interceptor {
         private const val SEGUNDOS_LISTO = 120
 
         private const val MINUTOS_PREPARACION = 10
+        private const val MINUTOS_MAXIMO = 120
+        private const val TAMANO_MAXIMO_FOTO = 2 * 1024 * 1024
         private const val FORMATO_FECHA = "yyyy-MM-dd'T'HH:mm:ss"
     }
 
@@ -91,10 +100,15 @@ class DemoInterceptor : Interceptor {
     }
 
     private fun subirFoto(request: Request): Pair<Int, Any?> {
+        val contenido = Buffer().also { request.body?.writeTo(it) }.readByteArray()
+        if (contenido.size > TAMANO_MAXIMO_FOTO) return 400 to ErrorResponse("La foto no puede pesar más de 2 MB")
+        if (contenido.take(3) != listOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())) {
+            return 400 to ErrorResponse("La foto debe ser una imagen JPEG")
+        }
         val carpeta = carpetaFotos() ?: return 503 to ErrorResponse("La demo no puede guardar fotos")
         carpeta.mkdirs()
         val foto = carpeta.resolve("${UUID.randomUUID()}.jpg")
-        foto.outputStream().use { salida -> Buffer().also { request.body?.writeTo(it) }.writeTo(salida) }
+        foto.writeBytes(contenido)
         return 201 to FotoResponse(RUTA_FOTOS + foto.name)
     }
 
@@ -160,18 +174,10 @@ class DemoInterceptor : Interceptor {
             "GET /api/ventas/todas" -> 200 to d.ventas.map(::alDia)
             "PUT /api/ventas/{id}/estado" -> cambiarEstado(id, request.leer(), d)
             "POST /api/productos/fotos" -> subirFoto(request)
-            "POST /api/productos" -> {
-                // La hora como id: así no se pisa con los productos del menú
-                val nuevo = request.leer<ProductoRequest>().conId(System.currentTimeMillis() / 1000)
-                guardar(d.copy(productos = d.productos + nuevo))
-                201 to nuevo
-            }
-            "PUT /api/productos/{id}" -> {
-                val cambiado = request.leer<ProductoRequest>().conId(id ?: 0)
-                guardar(d.copy(productos = d.productos.map { if (it.id == id) cambiado else it }))
-                200 to cambiado
-            }
+            "POST /api/productos" -> crearProducto(request.leer(), d)
+            "PUT /api/productos/{id}" -> actualizarProducto(id, request.leer(), d)
             "DELETE /api/productos/{id}" -> {
+                if (d.productos.none { it.id == id }) return 404 to ErrorResponse("Producto no encontrado")
                 guardar(d.copy(productos = d.productos.filter { it.id != id }))
                 204 to null
             }
@@ -179,7 +185,34 @@ class DemoInterceptor : Interceptor {
         }
     }
 
-    private fun registrar(solicitud: RegistroRequest, d: Datos): Pair<Int, Any?> {
+    private fun crearProducto(solicitud: ProductoRequest, d: Datos): Pair<Int, Any?> {
+        errorDeProducto(solicitud, null, d)?.let { return 400 to ErrorResponse(it) }
+        // La hora como id: así no se pisa con los productos del menú
+        val nuevo = solicitud.conId(System.currentTimeMillis() / 1000)
+        guardar(d.copy(productos = d.productos + nuevo))
+        return 201 to nuevo
+    }
+
+    private fun actualizarProducto(id: Long?, solicitud: ProductoRequest, d: Datos): Pair<Int, Any?> {
+        val actual = d.productos.find { it.id == id } ?: return 404 to ErrorResponse("Producto no encontrado")
+        errorDeProducto(solicitud, actual, d)?.let { return 400 to ErrorResponse(it) }
+        val cambiado = solicitud.conId(actual.id)
+        guardar(d.copy(productos = d.productos.map { if (it.id == id) cambiado else it }))
+        return 200 to cambiado
+    }
+
+    private fun errorDeProducto(solicitud: ProductoRequest, actual: ProductoResponse?, d: Datos): String? {
+        solicitud.error()?.let { return it }
+        val nombre = solicitud.nombre.trim()
+        val repetido = !nombre.equals(actual?.nombre, ignoreCase = true) &&
+            d.productos.any { it.nombre.equals(nombre, ignoreCase = true) }
+        return if (repetido) "Ya existe un producto con ese nombre" else null
+    }
+
+    private fun registrar(recibida: RegistroRequest, d: Datos): Pair<Int, Any?> {
+        val solicitud = recibida.copy(email = recibida.email.trim(), nombre = recibida.nombre.trim())
+        val error = errorDeCorreo(solicitud.email) ?: errorDeNombre(solicitud.nombre) ?: errorDeClave(solicitud.password)
+        if (error != null) return 400 to ErrorResponse(error)
         if (d.cuentas.any { it.usuario.email.equals(solicitud.email, ignoreCase = true) }) {
             return 400 to ErrorResponse("El email ya está registrado")
         }
@@ -201,6 +234,7 @@ class DemoInterceptor : Interceptor {
 
     /** La demo no envía correos: muestra el código en la pantalla. */
     private fun pedirCodigo(solicitud: RecuperarRequest, d: Datos): Pair<Int, Any?> {
+        errorDeCorreo(solicitud.email)?.let { return 400 to ErrorResponse(it) }
         val cuenta = d.cuentas.find { it.usuario.email.equals(solicitud.email, ignoreCase = true) }
             ?: return 200 to MensajeResponse("Si ese correo tiene una cuenta, te enviamos un código de 6 dígitos.")
         val nuevo = Codigo(cuenta.usuario.email, "%06d".format(SecureRandom().nextInt(1_000_000)), System.currentTimeMillis())
@@ -209,6 +243,7 @@ class DemoInterceptor : Interceptor {
     }
 
     private fun restablecer(solicitud: RestablecerRequest, d: Datos): Pair<Int, Any?> {
+        errorDeClave(solicitud.password)?.let { return 400 to ErrorResponse(it) }
         val vigente = codigo?.takeIf {
             it.email.equals(solicitud.email, ignoreCase = true) && it.intentos < 5 &&
                 System.currentTimeMillis() - it.creado < 15 * 60_000
@@ -259,8 +294,32 @@ class DemoInterceptor : Interceptor {
             }
         }.coerceAtLeast(0)
 
+    private fun errorDeVenta(solicitud: VentaRequest, d: Datos): String? {
+        if (solicitud.detalles.isEmpty()) return "La venta debe tener al menos un detalle"
+        solicitud.detalles.forEach { linea ->
+            if (linea.cantidad <= 0) return "Cada detalle debe tener producto y una cantidad mayor que cero"
+            val opciones = Opcion.desdeCodigos(linea.opciones)
+            if (opciones.size != linea.opciones.orEmpty().size || !Opcion.combinacionValida(opciones)) {
+                return "Las opciones elegidas no se pueden combinar"
+            }
+            val producto = d.productos.find { it.id == linea.idProducto }
+            if (producto != null && opciones.isNotEmpty() && !esBebida(nombreDeCategoria(producto.idCategoria ?: 0))) {
+                return "${producto.nombre} no se puede personalizar"
+            }
+        }
+        val entrega = solicitud.entrega ?: return null
+        return when (entrega.tipo) {
+            EntregaRequest.ENVIO -> errorDeDireccion(entrega.direccion)
+            EntregaRequest.RETIRO ->
+                if ((entrega.minutos ?: MINUTOS_PREPARACION) in MINUTOS_PREPARACION..MINUTOS_MAXIMO) null
+                else "La hora de retiro no es válida"
+            else -> "Elige retiro en el local o envío"
+        }
+    }
+
     /** Las mismas reglas del servidor: stock, precio del menú, opciones, entrega y puntos. */
     private fun registrarVenta(solicitud: VentaRequest, usuario: UsuarioResponse, d: Datos): Pair<Int, Any?> {
+        errorDeVenta(solicitud, d)?.let { return 400 to ErrorResponse(it) }
         val usarPuntos = solicitud.usarPuntos == true
         if (usarPuntos && puntosDe(usuario.id, d) < Cobro.PUNTOS_POR_CANJE) {
             return 400 to ErrorResponse("No tienes puntos suficientes")
@@ -301,7 +360,7 @@ class DemoInterceptor : Interceptor {
             estado = EstadoPedido.PENDIENTE.name,
             tipoEntrega = entrega.tipo,
             horaEntrega = formato().format(Date(ahora + (entrega.minutos ?: MINUTOS_PREPARACION) * 60_000L)),
-            direccion = entrega.direccion,
+            direccion = entrega.direccion?.trim(),
             descuento = cobro.descuento,
             puntosGanados = cobro.puntosGanados,
             puntosUsados = if (usarPuntos) Cobro.PUNTOS_POR_CANJE else null,
@@ -315,6 +374,9 @@ class DemoInterceptor : Interceptor {
     }
 
     private fun cambiarEstado(id: Long?, cambio: CambioEstadoRequest, d: Datos): Pair<Int, Any?> {
+        if (EstadoPedido.entries.none { it.name == cambio.estado } || cambio.estado == EstadoPedido.CANCELADO.name) {
+            return 400 to ErrorResponse("Falta el estado. Para cancelar, usa /cancelar")
+        }
         val venta = d.ventas.find { it.id == id } ?: return 404 to null
         val actual = EstadoPedido.de(alDia(venta).estado)
         if (actual.esFinal || EstadoPedido.de(cambio.estado) <= actual) {
@@ -358,7 +420,7 @@ class DemoInterceptor : Interceptor {
     private fun formato() = SimpleDateFormat(FORMATO_FECHA, Locale.US)
 
     private fun ProductoRequest.conId(id: Long) =
-        ProductoResponse(id, nombre, descripcion, precio, idCategoria, stock, imagenUri)
+        ProductoResponse(id, nombre.trim(), descripcion.trim(), precio, idCategoria, stock, imagenUri)
 
     private inline fun <reified T> Request.leer(): T {
         val buffer = Buffer()

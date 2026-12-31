@@ -16,6 +16,7 @@ import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.network.models.VentaRequest
 import com.example.inventario.network.models.VentaResponse
 import com.example.inventario.utils.SessionManager
+import com.example.inventario.utils.errorDeDireccion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -89,7 +90,7 @@ class PedidosViewModel(app: Application) : AndroidViewModel(app) {
     fun comprar(entrega: EntregaRequest, usarPuntos: Boolean, alTerminar: () -> Unit) {
         error = when {
             sesion.getUserId() == null -> "Debes iniciar sesión para realizar una compra"
-            entrega.tipo == EntregaRequest.ENVIO && entrega.direccion.isNullOrBlank() -> "Escribe la dirección de envío"
+            entrega.tipo == EntregaRequest.ENVIO -> errorDeDireccion(entrega.direccion)
             else -> null
         }
         if (error != null || comprando) return

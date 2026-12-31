@@ -80,7 +80,7 @@ public class CompraService {
             throw new IllegalArgumentException("La venta debe tener al menos un detalle");
         }
         for (LineaCompra linea : lineas) {
-            if (linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
+            if (linea == null || linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
                 throw new IllegalArgumentException("Cada detalle debe tener producto y una cantidad mayor que cero");
             }
             if (!Opcion.combinacionValida(linea.opciones())) {

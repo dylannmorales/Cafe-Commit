@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -76,6 +77,20 @@ class CarritoScreenTest {
 
         compose.onNodeWithText("Iniciar sesión").assertIsDisplayed()
         assertEquals(1, items.size)
+    }
+
+    @Test
+    fun `el envio pide una direccion completa antes de continuar`() {
+        compose.onNodeWithText("Envío").performClick()
+        compose.onNodeWithText("Confirmar pedido", substring = true).performClick()
+        compose.onNodeWithText("Escribe la dirección de envío").assertIsDisplayed()
+
+        compose.onNodeWithText("Dirección").performScrollTo().performTextInput("123")
+        compose.onNodeWithText("Escribe la dirección completa: calle, número y comuna").assertIsDisplayed()
+
+        compose.onNodeWithText("Dirección").performTextInput(" Av. Central, Maipú")
+        compose.onNodeWithText("Confirmar pedido", substring = true).performClick()
+        compose.onNodeWithText("Iniciar sesión").assertIsDisplayed()
     }
 
     @Test

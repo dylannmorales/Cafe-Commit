@@ -36,6 +36,8 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
     val context = LocalContext.current
     val favoritos = remember { Favoritos(context) }
     var opciones by rememberSaveable { mutableStateOf(emptyList<Opcion>()) }
+    // Se cuenta al abrir: al agregar, la pantalla se cierra y no debe cambiar mientras tanto
+    val enCarrito = remember { CarritoManager.cantidadDe(id) }
     var cantidad by rememberSaveable { mutableIntStateOf(1) }
 
     Scaffold(
@@ -52,18 +54,21 @@ fun DetalleProductoScreen(navController: NavController, id: Int) {
         },
         bottomBar = {
             if (producto != null) {
+                val disponibles = producto.stock - enCarrito
                 Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
                     Row(
                         modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        CantidadSelector(cantidad, puedeSumar = cantidad < producto.stock, onCambiar = { cantidad = it })
+                        CantidadSelector(cantidad, puedeSumar = cantidad < disponibles, onCambiar = { cantidad = it })
                         BotonPrincipal(
-                            texto = if (producto.stock > 0) {
-                                "Agregar · " + formatPrecio((producto.precio + opciones.precio()) * cantidad)
-                            } else "Agotado",
-                            enabled = producto.id > 0 && producto.stock >= cantidad,
+                            texto = when {
+                                producto.stock <= 0 -> "Agotado"
+                                disponibles <= 0 -> "Ya tienes todo el stock"
+                                else -> "Agregar · " + formatPrecio((producto.precio + opciones.precio()) * cantidad)
+                            },
+                            enabled = producto.id > 0 && disponibles >= cantidad,
                             onClick = {
                                 CarritoManager.agregarProducto(
                                     producto.id, producto.nombre, producto.precio,

@@ -28,6 +28,8 @@ import com.example.inventario.ui.components.CampoClave
 import com.example.inventario.ui.components.LogoConNombre
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.utils.SessionManager
+import com.example.inventario.utils.errorDeClave
+import com.example.inventario.utils.errorDeCorreo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -175,32 +177,9 @@ fun LoginScreen(navController: NavController) {
             BotonPrincipal(
                 onClick = {
                     errorMessage = null
-                    emailError = null
-                    passwordError = null
-                    
-                    var hasErrors = false
-                    
-                    // Validación de email
-                    if (email.isBlank()) {
-                        emailError = "El correo es requerido"
-                        hasErrors = true
-                    } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-                        emailError = "El formato del correo no es válido"
-                        hasErrors = true
-                    }
-                    
-                    // Validación de contraseña
-                    if (password.isBlank()) {
-                        passwordError = "La contraseña es requerida"
-                        hasErrors = true
-                    } else if (password.length < 6) {
-                        passwordError = "La contraseña debe tener al menos 6 caracteres"
-                        hasErrors = true
-                    }
-                    
-                    if (hasErrors) {
-                        return@BotonPrincipal
-                    }
+                    emailError = errorDeCorreo(email)
+                    passwordError = errorDeClave(password)
+                    if (emailError != null || passwordError != null) return@BotonPrincipal
                     
                     ingresar(LoginRequest(email.trim(), password))
                 },
