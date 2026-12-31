@@ -7,17 +7,19 @@ Es un proyecto de portafolio: el local, los contactos y los productos son de eje
 **Para probarla en un teléfono Android**, descarga `cafe-commit-demo.apk` desde [Releases](https://github.com/dylannmorales/Cafe-Commit/releases/tag/pruebas). Funciona sin servidor: en el inicio de sesión, **Probar como cliente** y **Probar como administrador** entran sin escribir nada.
 
 <p align="center">
-  <img src="docs/imagenes/pedido.gif" width="300" alt="Un pedido completo: elegir un cappuccino, personalizarlo, confirmar y seguir su estado">
+  <img src="docs/imagenes/pedido.gif" width="300" alt="Un pedido completo: elegir un cappuccino, personalizarlo, pagar con Webpay y seguir su estado">
 </p>
-<p align="center">Un pedido completo en la demo. La espera entre un estado y otro está recortada.</p>
+<p align="center">Un pedido completo en la demo, con el pago simulado. La espera entre un estado y otro está recortada.</p>
 
 ## Pantallas
 
 | Inicio | Personalizar | Carrito |
 |:---:|:---:|:---:|
-| <img src="docs/imagenes/inicio.png" width="240" alt="Inicio con el pedido en curso, puntos, categorías y favoritos de la casa"> | <img src="docs/imagenes/personalizar.png" width="240" alt="Cappuccino con tamaño, leche y dulzor a elección"> | <img src="docs/imagenes/carrito.png" width="240" alt="Carrito con dos productos, la hora de retiro y una nota para el local"> |
-| **Seguimiento** | **Administrador** | **Modo oscuro** |
-| <img src="docs/imagenes/pedidos.png" width="240" alt="Detalle de un pedido visto por el cliente, con su avance y el botón para compartir el comprobante"> | <img src="docs/imagenes/admin-pedidos.png" width="240" alt="Pedidos por entregar, ordenados por hora, vistos por el administrador"> | <img src="docs/imagenes/menu-oscuro.png" width="240" alt="Menú en modo oscuro"> |
+| <img src="docs/imagenes/inicio.png" width="240" alt="Inicio con el pedido en curso, puntos, categorías y favoritos de la casa"> | <img src="docs/imagenes/personalizar.png" width="240" alt="Cappuccino con tamaño, leche y dulzor a elección"> | <img src="docs/imagenes/carrito.png" width="240" alt="Carrito con dos productos, la hora de retiro y Webpay como forma de pago"> |
+| **Pago** | **Seguimiento** | **Modo oscuro** |
+| <img src="docs/imagenes/pago.png" width="240" alt="Simulación del pago en la demo, para aprobarlo o rechazarlo"> | <img src="docs/imagenes/pedidos.png" width="240" alt="Detalle de un pedido pagado con Webpay, con su avance y el botón para compartir el comprobante"> | <img src="docs/imagenes/menu-oscuro.png" width="240" alt="Menú en modo oscuro"> |
+| **Administrador: pedidos** | **Administrador: productos** | **Administrador: usuarios** |
+| <img src="docs/imagenes/admin-pedidos.png" width="240" alt="Pedidos por entregar, ordenados por hora, vistos por el administrador"> | <img src="docs/imagenes/editar-producto.png" width="240" alt="Formulario para editar un producto y lo que el cliente puede elegir"> | <img src="docs/imagenes/usuarios.png" width="240" alt="Lista de usuarios con buscador y filtros por rol"> |
 
 Las fotos de los productos son de uso libre; sus autores están en [docs/fotos.md](docs/fotos.md). El logo de Webpay es de Transbank y viene de sus [recursos gráficos](https://www.transbankdevelopers.cl/brand-assets) para integradores.
 
