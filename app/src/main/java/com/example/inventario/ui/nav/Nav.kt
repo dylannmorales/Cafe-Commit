@@ -1,6 +1,11 @@
 package com.example.inventario.ui.nav
 
 import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
@@ -42,10 +47,22 @@ fun NavController.irAPestana(ruta: String) = navigate(ruta) {
     launchSingleTop = true
 }
 
+private const val DURACION_CAMBIO_MS = 200
+
 @Composable
 fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
     // El menú se ve sin cuenta: solo se pide iniciar sesión al confirmar un pedido
-    NavHost(navController = navController, startDestination = Routes.INICIO, modifier = modifier) {
+    // Solo se anima la pantalla que queda encima y la otra sigue opaca debajo. Si las dos fueran transparentes
+    // a la vez, como en la animación por defecto, se vería el fondo de la ventana y parecería un parpadeo.
+    NavHost(
+        navController = navController,
+        startDestination = Routes.INICIO,
+        modifier = modifier,
+        enterTransition = { fadeIn(tween(DURACION_CAMBIO_MS)) },
+        exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { fadeOut(tween(DURACION_CAMBIO_MS)) }
+    ) {
         composable(Routes.INICIO) { InicioScreen(navController) }
         composable(Routes.LOGIN) { LoginScreen(navController) }
         composable(Routes.REGISTRO) { RegistroScreen(navController) }

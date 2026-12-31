@@ -16,7 +16,10 @@ import com.example.inventario.network.prepararFoto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.text.Normalizer
@@ -32,7 +35,11 @@ enum class EstadoMenu { CARGANDO, LISTO, FALLO }
 
 class ProductoViewModel(app: Application): AndroidViewModel(app) {
     private val dao = AppDatabase.getInstance(app).productoDao()
+
+    /** Parte con el último menú leído, para que cada pantalla se dibuje completa desde el primer cuadro. */
     val productos = dao.getAll()
+        .onEach { ultimoMenu = it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ultimoMenu)
 
     private val _estadoMenu = MutableStateFlow(EstadoMenu.CARGANDO)
     val estadoMenu = _estadoMenu.asStateFlow()
@@ -119,4 +126,10 @@ class ProductoViewModel(app: Application): AndroidViewModel(app) {
         idCategoria = idCategoria ?: 1,
         imagenUri = imagenUri
     )
+
+    private companion object {
+        /** Cada pantalla crea su propio ViewModel; esto es lo que comparten. */
+        @Volatile
+        var ultimoMenu = emptyList<Producto>()
+    }
 }

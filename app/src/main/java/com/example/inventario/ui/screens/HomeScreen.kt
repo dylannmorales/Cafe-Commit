@@ -49,7 +49,7 @@ fun InicioScreen(navController: NavController) {
     val sesion = remember { SessionManager.getInstance(context) }
     val pedidosVm: PedidosViewModel = viewModel()
     val productoVm: ProductoViewModel = viewModel()
-    val productos by productoVm.productos.collectAsState(initial = emptyList())
+    val productos by productoVm.productos.collectAsState()
     LaunchedEffect(Unit) {
         pedidosVm.cargarPuntos()
         if (!pedidosVm.esAdmin) pedidosVm.cargarPedidos()
