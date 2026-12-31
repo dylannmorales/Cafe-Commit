@@ -2,7 +2,7 @@
 
 App Android para pedir en una cafetería, con su propio servidor. El cliente arma y sigue su pedido; quien administra el local maneja el menú y los pedidos.
 
-Es un proyecto de portafolio: el local, los contactos y los productos son de ejemplo, y no hay pagos reales.
+Es un proyecto de portafolio: el local, los contactos y los productos son de ejemplo. Los pagos usan el ambiente de pruebas de Webpay, así que no se cobra dinero.
 
 **Para probarla en un teléfono Android**, descarga `cafe-commit-demo.apk` desde [Releases](https://github.com/dylannmorales/Cafe-Commit/releases/tag/pruebas). Funciona sin servidor: en el inicio de sesión, **Probar como cliente** y **Probar como administrador** entran sin escribir nada.
 
@@ -28,6 +28,7 @@ Las fotos de los productos son de uso libre; sus autores están en [docs/fotos.m
 - Buscar, filtrar y guardar favoritos.
 - Personalizar cada bebida con las opciones que admite, con el precio al momento, y cambiarla desde el carrito.
 - Elegir la hora de retiro o el envío a domicilio, y dejar una nota para el local.
+- Pagar en el local o en línea con Webpay. Si se cancela un pedido pagado, se devuelve el dinero.
 - Seguir el pedido, cancelarlo antes de que se prepare o repetirlo.
 - Ver el detalle de cada pedido y compartir o guardar su comprobante.
 - Recibir un aviso en el teléfono cuando está listo.
@@ -51,6 +52,7 @@ flowchart LR
   Ventas -- "¿quién es?" --> Usuarios
   Usuarios -- "desvincular pedidos" --> Ventas
   Ventas -- "descontar y devolver stock" --> Productos
+  Ventas -- "crear, confirmar y devolver pagos" --> Webpay["Webpay Plus<br/>Transbank"]
   Usuarios & Productos & Ventas --> Base[("MariaDB<br/>una base por servicio")]
 ```
 
@@ -74,13 +76,14 @@ app/src/main/java/com/example/inventario/
 microservicios/
 ├── usuarios/    Cuentas, sesiones y roles
 ├── producto/    Menú y stock
-└── venta/       Pedidos, estados y puntos
+└── venta/       Pedidos, estados, puntos y pagos
 docs/            API, decisiones, pruebas, imágenes y origen de las fotos
 ```
 
 ## Decisiones
 
 - **El servidor calcula el cobro.** Una app se puede modificar, así que el teléfono solo dice qué se pide, no cuánto cuesta.
+- **Un pago vale solo si Transbank lo confirma.** Volver a la app no prueba nada: el servidor pregunta, y lo hace de nuevo si la red falla.
 - **El stock se descuenta en una sola instrucción.** Así dos personas no pueden comprar la última unidad a la vez.
 - **El menú se ve sin cuenta.** La sesión se pide al confirmar, para no perder a quien solo quiere mirar.
 - **Las sesiones se guardan en la base, no en un JWT.** Permite cerrarlas todas al cambiar la contraseña, a cambio de una consulta más.
@@ -88,6 +91,32 @@ docs/            API, decisiones, pruebas, imágenes y origen de las fotos
 - **La demo funciona sin servidor.** Cualquiera puede probarla en un minuto.
 
 Los motivos completos, lo que se perdió con cada elección y lo que falta están en [docs/decisiones.md](docs/decisiones.md).
+
+## Pago con Webpay
+
+```mermaid
+sequenceDiagram
+  actor C as Cliente
+  participant A as App
+  participant V as Servicio de ventas
+  participant W as Webpay
+  C->>A: Ir a pagar
+  A->>V: Qué pide (sin precios)
+  V->>V: Calcula el total y reserva el stock
+  V->>W: Crear el cobro
+  V-->>A: Página para pagar
+  A->>W: Se abre en el navegador
+  C->>W: Escribe su tarjeta
+  W->>V: Vuelta con un token
+  V->>W: Confirmar
+  W-->>V: Aprobado o rechazado
+  V->>V: Recibe el pedido, o devuelve el stock
+  V-->>A: La app pregunta cómo quedó
+```
+
+Con el servidor levantado funciona sin configurar nada: usa el comercio de pruebas de Transbank. Los datos de las tarjetas de prueba aparecen en la app al pagar. La demo no tiene servidor, así que ahí el pago es una simulación y lo dice en la pantalla.
+
+El código está en [`microservicios/venta/.../pago`](microservicios/venta/src/main/java/com/koffelin/venta/pago), y lo que pasa cuando algo falla, en [docs/decisiones.md](docs/decisiones.md#se-paga-con-webpay-plus-en-el-ambiente-de-pruebas).
 
 ## Pruebas
 

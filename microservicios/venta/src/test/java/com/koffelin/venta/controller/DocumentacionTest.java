@@ -1,11 +1,16 @@
 package com.koffelin.venta.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
 import com.koffelin.venta.controller.VentaController.CambioEstado;
 import com.koffelin.venta.controller.VentaController.HorasDisponibles;
 import com.koffelin.venta.controller.VentaController.VentaRequest;
 import com.koffelin.venta.entity.DetalleVenta;
 import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.pago.EstadoPago;
+import com.koffelin.venta.pago.Pago;
+import com.koffelin.venta.pago.PagoService;
+import com.koffelin.venta.pago.WebpayClient;
 import com.koffelin.venta.producto.LineaCompra;
 import com.koffelin.venta.service.CompraService;
 import com.koffelin.venta.service.Entrega;
@@ -57,6 +62,12 @@ class DocumentacionTest {
     private Horario horario;
     
     @MockBean
+    private PagoService pagoService;
+    
+    @MockBean
+    private WebpayClient webpay;
+    
+    @MockBean
     private SesionInterceptor sesionInterceptor;
     
     private final Map<String, Map<String, Object>> documentacion;
@@ -94,6 +105,11 @@ class DocumentacionTest {
         assertEquals(peticion(LineaCompra.class), campos("LineaCompra"));
         assertEquals(peticion(Entrega.class), campos("Entrega"));
         assertEquals(peticion(CambioEstado.class), campos("CambioEstado"));
+        // Los campos sin valor no se envían, así que se toman de la clase
+        assertEquals(json.getSerializationConfig().introspect(json.constructType(Pago.class)).findProperties().stream()
+                .map(BeanPropertyDefinition::getName).collect(Collectors.toCollection(TreeSet::new)), campos("Pago"));
+        assertEquals(Arrays.stream(EstadoPago.values()).map(Enum::name).toList(),
+                ((Map<String, Map<String, Object>>) esquema("Pago").get("properties")).get("estado").get("enum"));
         mismosCodigos(Estado.values(), "Estado");
         mismosCodigos(Opcion.values(), "Opcion");
     }

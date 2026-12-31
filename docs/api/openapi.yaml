@@ -49,6 +49,11 @@ tags:
     description: Compras y puntos de quien inició sesión. Servicio de ventas.
   - name: Gestión de pedidos
     description: Solo administradores. Servicio de ventas.
+  - name: Pago en línea
+    description: |
+      Webpay Plus, de Transbank. La compra con `medioPago: WEBPAY` queda `POR_PAGAR` y trae en `pago.pagina` la ruta
+      que se abre en el navegador. El pedido llega al local recién cuando Transbank confirma el pago. Las páginas no
+      exigen sesión, porque el navegador no la tiene. Servicio de ventas.
   - name: Entre servicios
     description: |
       La app no usa estas rutas. Exigen la cabecera `X-Clave-Interna`. Si el servidor no tiene una clave configurada,
@@ -663,6 +668,8 @@ paths:
         - El envío cuesta $2.000. Es gratis si los productos suman más de $10.000.
         - Cada $100 pagados en productos dan 1 punto. Con `usarPuntos`, 100 puntos descuentan $1.000.
 
+        Con `medioPago: WEBPAY` queda `POR_PAGAR`, con el stock reservado por unos 15 minutos.
+
         Para reintentar sin crear otro pedido, repite la misma `clave`: responde con el pedido que ya existe.
       security:
         - sesion: []
@@ -698,7 +705,7 @@ paths:
         '401': { $ref: '#/components/responses/SinSesion' }
         '409': { $ref: '#/components/responses/SinStock' }
         '503':
-          description: No respondió el servicio de productos o el de usuarios. Se puede reintentar con la misma `clave`.
+          description: No respondió el servicio de productos, el de usuarios o Transbank. Se puede reintentar con la misma `clave`.
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   /api/ventas/{id}:
@@ -714,6 +721,7 @@ paths:
       tags: [Pedidos]
       operationId: obtenerPedido
       summary: Ver uno de mis pedidos
+      description: Sirve también para saber cómo terminó un pago, aunque no haya resultado en un pedido.
       security:
         - sesion: []
       responses:
@@ -758,7 +766,8 @@ paths:
       summary: Cancelar un pedido
       description: |
         Devuelve el stock y los puntos usados. Un cliente cancela los suyos mientras estén en `PENDIENTE`; un
-        administrador, cualquiera que no se haya entregado.
+        administrador, cualquiera que no se haya entregado. Si se pagó en línea, devuelve el dinero; cuando Transbank no
+        responde, queda `POR_DEVOLVER` y se reintenta solo.
       security:
         - sesion: []
       responses:
@@ -769,9 +778,82 @@ paths:
         '401': { $ref: '#/components/responses/SinSesion' }
         '404': { $ref: '#/components/responses/NoExiste' }
         '409':
-          description: Ya se está preparando, se entregó o estaba cancelado
+          description: Ya se está preparando, se entregó, estaba cancelado o no está pagado
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '503': { $ref: '#/components/responses/SesionNoComprobada' }
+
+  /api/ventas/{id}/pago/abandonar:
+    servers: *ventas
+    parameters:
+      - *idVenta
+    post:
+      tags: [Pago en línea]
+      operationId: abandonarPago
+      summary: Dejar sin pagar una compra
+      description: |
+        Primero le pregunta a Transbank. Si no se pagó, queda `NO_PAGADO` y vuelve el stock. Si en realidad sí se pagó,
+        responde con el pedido recibido.
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Cómo quedó la compra
+          content: { application/json: { schema: { $ref: '#/components/schemas/Venta' } } }
+        '400': { $ref: '#/components/responses/DatosInvalidos' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '503':
+          description: No respondió Transbank o el servicio de usuarios. No cambia nada.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /api/ventas/pagos/{referencia}:
+    servers: *ventas
+    get:
+      tags: [Pago en línea]
+      operationId: irAWebpay
+      summary: Página que lleva a Webpay
+      description: Envía el token por POST, como lo pide Transbank. Si el pago ya terminó, muestra cómo quedó.
+      security: []
+      parameters:
+        - name: referencia
+          in: path
+          required: true
+          description: Código al azar que viene en `pago.pagina`
+          schema: { type: string, format: uuid }
+      responses:
+        '200': &paginaDePago
+          description: Página para el navegador
+          content: { text/html: { schema: { type: string } } }
+        '404': &paginaSinPago
+          description: No existe ese pago
+          content: { text/html: { schema: { type: string } } }
+
+  /api/ventas/pagos/retorno:
+    servers: *ventas
+    parameters:
+      - { name: token_ws, in: query, required: false, description: 'Solo él: se pagó o el banco lo rechazó', schema: { type: string } }
+      - { name: TBK_TOKEN, in: query, required: false, description: La persona anuló el pago o hubo un error, schema: { type: string } }
+      - { name: TBK_ID_SESION, in: query, required: false, description: 'Sin token: venció el formulario', schema: { type: string } }
+    get:
+      tags: [Pago en línea]
+      operationId: volverDeWebpay
+      summary: Vuelta desde Webpay
+      description: |
+        La llama el navegador cuando Transbank lo envía de vuelta. Solo con `token_ws` se confirma el pago, una vez. El
+        resultado lo decide la respuesta de Transbank, no estos parámetros.
+      security: []
+      responses:
+        '200': *paginaDePago
+        '404': *paginaSinPago
+    post:
+      tags: [Pago en línea]
+      operationId: volverDeWebpayPorPost
+      summary: Vuelta desde Webpay, por POST
+      description: Igual que por GET. Transbank usa uno u otro según el caso, con los datos en un formulario.
+      security: []
+      responses:
+        '200': *paginaDePago
+        '404': *paginaSinPago
 
   /api/ventas/todas:
     servers: *ventas
@@ -1079,10 +1161,30 @@ components:
           minLength: 1
           maxLength: 36
           description: Identifica esta compra, por ejemplo con un UUID, para reintentarla sin crear otro pedido
+        medioPago:
+          type: [string, 'null']
+          enum: [LOCAL, WEBPAY, null]
+          description: Sin este campo, `LOCAL`. En línea se cobra desde $50.
 
     Estado:
       type: string
       enum: [PENDIENTE, EN_PREPARACION, LISTO, ENTREGADO, CANCELADO]
+
+    Pago:
+      type: object
+      description: Los campos sin valor no se envían.
+      required: [estado, prueba]
+      properties:
+        estado:
+          type: string
+          enum: [INICIADO, PAGADO, RECHAZADO, ANULADO, VENCIDO, POR_DEVOLVER, DEVUELTO]
+        pagina:
+          type: string
+          description: Ruta de este servicio que se abre en el navegador para pagar. Solo mientras se puede pagar.
+          examples: [/api/ventas/pagos/0b8f2a5e-3c1d-4f6a-9b7e-2d5c8a1e4f90]
+        tarjeta: { type: string, description: Últimos cuatro dígitos, examples: ['6623'] }
+        autorizacion: { type: string, description: Código del banco, examples: ['1213'] }
+        prueba: { type: boolean, description: Verdadero en el ambiente de pruebas de Transbank, donde no se cobra dinero }
 
     CambioEstado:
       type: object
@@ -1128,7 +1230,7 @@ components:
       description: |
         Los campos de entrega, envío y puntos son nulos en los pedidos anteriores a esas funciones. Los datos personales
         son nulos si la cuenta se eliminó.
-      required: [id, idUsuario, fechaVenta, envio, total, estado, tipoEntrega, horaEntrega, direccion, comuna, telefono, nombreCliente, nota, descuento, puntosGanados, puntosUsados, detalles]
+      required: [id, idUsuario, fechaVenta, envio, total, estado, tipoEntrega, horaEntrega, direccion, comuna, telefono, nombreCliente, nota, descuento, puntosGanados, puntosUsados, detalles, pago]
       properties:
         id: { type: integer, format: int64, examples: [12] }
         idUsuario: { type: [integer, 'null'], format: int64, examples: [7] }
@@ -1136,8 +1238,10 @@ components:
         fechaVenta: { $ref: '#/components/schemas/Fecha' }
         estado:
           type: string
-          description: Los pedidos más antiguos pueden tener `COMPLETADA`, que equivale a `ENTREGADO`.
-          enum: [PENDIENTE, EN_PREPARACION, LISTO, ENTREGADO, CANCELADO, COMPLETADA]
+          description: |
+            Los pedidos más antiguos pueden tener `COMPLETADA`, que equivale a `ENTREGADO`. `POR_PAGAR` y `NO_PAGADO` no son
+            pedidos todavía, así que no aparecen en las listas.
+          enum: [PENDIENTE, EN_PREPARACION, LISTO, ENTREGADO, CANCELADO, COMPLETADA, POR_PAGAR, NO_PAGADO]
         tipoEntrega: { type: [string, 'null'], enum: [RETIRO, ENVIO, null] }
         horaEntrega: { type: [string, 'null'], examples: ['2026-12-31T15:30:00'] }
         direccion: { type: [string, 'null'], description: Solo en los envíos }
@@ -1152,3 +1256,8 @@ components:
         detalles:
           type: array
           items: { $ref: '#/components/schemas/DetalleVenta' }
+        pago:
+          description: Pago en línea. Nulo si se paga en el local.
+          oneOf:
+            - $ref: '#/components/schemas/Pago'
+            - type: 'null'
