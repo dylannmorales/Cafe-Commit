@@ -2,6 +2,8 @@ package com.koffelin.venta.service;
 
 import com.koffelin.venta.entity.DetalleVenta;
 import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.pago.EstadoPago;
+import com.koffelin.venta.pago.Pago;
 import com.koffelin.venta.producto.LineaCompra;
 import com.koffelin.venta.producto.ProductoClient;
 import com.koffelin.venta.producto.ProductoVendido;
@@ -22,6 +24,9 @@ public class CompraService {
     
     private static final int NOTA_MAXIMA = 140;
     
+    /** Lo mínimo que se cobra en línea. Con puntos, un pedido puede quedar en cero. */
+    private static final double PAGO_MINIMO = 50;
+    
     private final ProductoClient productoClient;
     private final VentaService ventaService;
     private final Horario horario;
@@ -35,10 +40,11 @@ public class CompraService {
     /**
      * Sincronizado para que dos compras simultáneas no canjeen los mismos puntos. Con una clave que ya se
      * usó devuelve ese pedido: la app reintenta así cuando no alcanzó a recibir la respuesta.
+     * Con {@code pago}, el pedido queda a la espera de que se pague en línea.
      */
     public synchronized Venta comprar(
             Long idUsuario, String nombre, List<LineaCompra> lineas, Entrega entrega, String nota, boolean usarPuntos,
-            String clave) {
+            String clave, Pago pago) {
         if (clave != null) {
             if (clave.isBlank() || clave.length() > 36) {
                 throw new IllegalArgumentException("La clave de la compra no es válida");
@@ -94,6 +100,14 @@ public class CompraService {
                 venta.setPuntosUsados(Puntos.POR_CANJE);
                 venta.setDescuento(Puntos.DESCUENTO);
             }
+            if (pago != null) {
+                venta.setPago(pago);
+                venta.setEstado(Venta.POR_PAGAR);
+            }
+            ventaService.calcularCobro(venta);
+            if (pago != null && venta.getTotal() < PAGO_MINIMO) {
+                throw new IllegalArgumentException("El total es muy bajo para pagar en línea. Elige pagar en el local");
+            }
             return ventaService.registrarVenta(venta);
         } catch (RuntimeException e) {
             devolverStock(lineas);
@@ -104,10 +118,22 @@ public class CompraService {
     /** Cancela y repone el stock. Como el cambio de estado ocurre una sola vez, el stock también. */
     public Venta cancelar(Long id, Long idUsuario, boolean esAdmin) {
         Venta venta = ventaService.cancelar(id, idUsuario, esAdmin);
+        devolverStock(venta);
+        return venta;
+    }
+    
+    /** El pago en línea no se hizo: repone el stock, también una sola vez. */
+    public Venta cerrarSinPago(Venta venta, EstadoPago motivo) {
+        if (ventaService.cerrarSinPago(venta.getId(), motivo)) {
+            devolverStock(venta);
+        }
+        return ventaService.obtenerVentaPorId(venta.getId()).orElseThrow();
+    }
+    
+    private void devolverStock(Venta venta) {
         devolverStock(venta.getDetalles().stream()
                 .map(detalle -> new LineaCompra(detalle.getIdProducto(), detalle.getCantidad()))
                 .toList());
-        return venta;
     }
     
     private void validar(List<LineaCompra> lineas) {

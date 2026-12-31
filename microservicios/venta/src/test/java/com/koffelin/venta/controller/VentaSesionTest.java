@@ -2,6 +2,8 @@ package com.koffelin.venta.controller;
 
 import com.koffelin.venta.entity.DetalleVenta;
 import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.pago.PagoService;
+import com.koffelin.venta.pago.WebpayClient;
 import com.koffelin.venta.producto.LineaCompra;
 import com.koffelin.venta.producto.SinStockException;
 import com.koffelin.venta.service.CompraService;
@@ -62,10 +64,18 @@ class VentaSesionTest {
     @MockBean
     private Horario horario;
     
+    @MockBean
+    private PagoService pagos;
+    
+    @MockBean
+    private WebpayClient webpay;
+    
     @BeforeEach
     void iniciarSesion() {
         when(sesiones.usuario(ANA)).thenReturn(Optional.of(new SesionClient.UsuarioSesion(7L, "Ana Díaz", "CLIENTE")));
         when(sesiones.usuario(JEFA)).thenReturn(Optional.of(new SesionClient.UsuarioSesion(1L, "Jefa", "ADMIN")));
+        when(pagos.iniciar(any(), any())).thenAnswer(i -> i.getArgument(0));
+        when(pagos.devolver(any())).thenAnswer(i -> i.getArgument(0));
     }
     
     @Test
@@ -95,12 +105,12 @@ class VentaSesionTest {
     
     @Test
     void compraANombreDeQuienInicioSesion() throws Exception {
-        when(compras.comprar(any(), any(), any(), any(), any(), anyBoolean(), any())).thenReturn(new Venta(7L, 7000.0));
+        when(compras.comprar(any(), any(), any(), any(), any(), anyBoolean(), any(), any())).thenReturn(new Venta(7L, 7000.0));
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
                 .andExpect(status().isCreated());
-        verify(compras).comprar(eq(7L), eq("Ana Díaz"), any(), any(), any(), eq(false), isNull());
+        verify(compras).comprar(eq(7L), eq("Ana Díaz"), any(), any(), any(), eq(false), isNull(), isNull());
     }
     
     @Test
@@ -127,7 +137,7 @@ class VentaSesionTest {
     
     @Test
     void sinStockResponde409ConElMotivo() throws Exception {
-        when(compras.comprar(any(), any(), any(), any(), any(), anyBoolean(), any())).thenThrow(new SinStockException("No hay stock"));
+        when(compras.comprar(any(), any(), any(), any(), any(), anyBoolean(), any(), any())).thenThrow(new SinStockException("No hay stock"));
         
         mvc.perform(post("/api/ventas").header("Authorization", ANA)
                         .contentType(MediaType.APPLICATION_JSON).content(COMPRA))
@@ -169,7 +179,7 @@ class VentaSesionTest {
                         + "\"entrega\":{\"tipo\":\"RETIRO\",\"hora\":\"2027-01-04T15:40\"},"
                         + "\"nota\":\"Sin espuma\",\"usarPuntos\":true,\"clave\":\"abc\"}"));
         verify(compras).comprar(7L, "Ana Díaz", List.of(new LineaCompra(1L, 1, List.of(Opcion.AVENA))),
-                Entrega.retiro(LocalDateTime.of(2027, 1, 4, 15, 40)), "Sin espuma", true, "abc");
+                Entrega.retiro(LocalDateTime.of(2027, 1, 4, 15, 40)), "Sin espuma", true, "abc", null);
     }
     
     @Test

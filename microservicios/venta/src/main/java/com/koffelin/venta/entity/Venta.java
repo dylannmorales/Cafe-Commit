@@ -1,6 +1,7 @@
 package com.koffelin.venta.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.koffelin.venta.pago.Pago;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -8,6 +9,12 @@ import java.util.List;
 @Entity
 @Table(name = "ventas", uniqueConstraints = @UniqueConstraint(columnNames = {"id_usuario", "clave"}))
 public class Venta {
+    
+    /** Tiene el stock reservado, pero falta el pago en línea. Todavía no es un pedido para el local. */
+    public static final String POR_PAGAR = "POR_PAGAR";
+    
+    /** Nunca se pagó. Se conserva solo como registro. */
+    public static final String NO_PAGADO = "NO_PAGADO";
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -27,7 +34,7 @@ public class Venta {
     private Double total;
     
     @Column(length = 50)
-    private String estado; // PENDIENTE, EN_PREPARACION, LISTO, ENTREGADO
+    private String estado; // los de Estado, POR_PAGAR o NO_PAGADO
     
     // RETIRO o ENVIO. Los campos de entrega y puntos son nulos en las ventas antiguas
     @Column(name = "tipo_entrega")
@@ -65,6 +72,10 @@ public class Venta {
     @JsonIgnore
     @Column(length = 36)
     private String clave;
+    
+    // Nulo si se paga en el local
+    @Embedded
+    private Pago pago;
     
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<DetalleVenta> detalles;
@@ -217,6 +228,19 @@ public class Venta {
     
     public void setClave(String clave) {
         this.clave = clave;
+    }
+    
+    public Pago getPago() {
+        return pago;
+    }
+    
+    public void setPago(Pago pago) {
+        this.pago = pago;
+    }
+    
+    /** Si todavía se puede pagar. */
+    public boolean esperaPago() {
+        return POR_PAGAR.equals(estado);
     }
     
     public List<DetalleVenta> getDetalles() {

@@ -1,6 +1,10 @@
 package com.koffelin.venta.controller;
 
 import com.koffelin.venta.entity.Venta;
+import com.koffelin.venta.pago.MedioPago;
+import com.koffelin.venta.pago.Pago;
+import com.koffelin.venta.pago.PagoService;
+import com.koffelin.venta.pago.WebpayClient;
 import com.koffelin.venta.producto.LineaCompra;
 import com.koffelin.venta.producto.SinStockException;
 import com.koffelin.venta.service.CompraService;
@@ -12,10 +16,12 @@ import com.koffelin.venta.sesion.SesionInterceptor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -37,6 +43,16 @@ public class VentaController {
     @Autowired
     private Horario horario;
     
+    @Autowired
+    private PagoService pagoService;
+    
+    @Autowired
+    private WebpayClient webpay;
+    
+    /** Dirección pública de este servicio. Vacía, se usa la misma con que lo llamó la app. */
+    @Value("${webpay.retorno}")
+    private String direccionPublica;
+    
     /** A qué horas se puede retirar. Lo calcula el servidor para no depender del reloj de cada teléfono. */
     @GetMapping("/horas")
     public HorasDisponibles obtenerHoras() {
@@ -47,12 +63,14 @@ public class VentaController {
     public record HorasDisponibles(LocalDateTime ahora, boolean abierto, List<LocalDateTime> horas) {
     }
     
+    /** Con medioPago WEBPAY, la venta queda POR_PAGAR y su pago trae la página que debe abrir la app. */
     @PostMapping
     public ResponseEntity<?> registrarVenta(
             @RequestAttribute(SesionInterceptor.ID_USUARIO) Long idUsuario,
             @RequestAttribute(value = SesionInterceptor.NOMBRE_USUARIO, required = false) String nombre,
             @RequestBody VentaRequest request) {
         try {
+            boolean enLinea = request.medioPago() == MedioPago.WEBPAY;
             Venta venta = compraService.comprar(
                     idUsuario,
                     nombre,
@@ -60,12 +78,13 @@ public class VentaController {
                     request.entrega(),
                     request.nota(),
                     Boolean.TRUE.equals(request.usarPuntos()),
-                    request.clave());
-            return ResponseEntity.status(HttpStatus.CREATED).body(venta);
+                    request.clave(),
+                    enLinea ? new Pago(webpay.esDePrueba()) : null);
+            return ResponseEntity.status(HttpStatus.CREATED).body(pagoService.iniciar(venta, retorno()));
         } catch (SinStockException e) {
             return error(HttpStatus.CONFLICT, e.getMessage());
         } catch (RestClientException e) {
-            log.error("Falló el servicio de productos al registrar una venta", e);
+            log.error("Falló el servicio de productos o el de pagos al registrar una venta", e);
             return error(HttpStatus.SERVICE_UNAVAILABLE, "No se pudo completar la compra. Intenta de nuevo");
         }
     }
@@ -122,10 +141,28 @@ public class VentaController {
             @RequestAttribute(SesionInterceptor.ES_ADMIN) boolean esAdmin,
             @PathVariable Long id) {
         try {
-            return ResponseEntity.ok(compraService.cancelar(id, idUsuario, esAdmin));
+            return ResponseEntity.ok(pagoService.devolver(compraService.cancelar(id, idUsuario, esAdmin)));
         } catch (IllegalStateException e) {
             return error(HttpStatus.CONFLICT, e.getMessage());
         }
+    }
+    
+    /** Deja de esperar el pago y repone el stock. Si en realidad sí se pagó, responde con el pedido recibido. */
+    @PostMapping("/{id}/pago/abandonar")
+    public ResponseEntity<?> abandonarPago(
+            @RequestAttribute(SesionInterceptor.ID_USUARIO) Long idUsuario, @PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(pagoService.abandonar(id, idUsuario));
+        } catch (RestClientException e) {
+            log.error("No se pudo consultar el pago de la venta {}", id, e);
+            return error(HttpStatus.SERVICE_UNAVAILABLE, "No pudimos comprobar tu pago. Intenta de nuevo");
+        }
+    }
+    
+    private String retorno() {
+        String base = direccionPublica.isBlank()
+                ? ServletUriComponentsBuilder.fromCurrentContextPath().toUriString() : direccionPublica;
+        return base + Pago.RUTA + "/retorno";
     }
     
     /** Solo para el servicio de usuarios, antes de eliminar una cuenta. */
@@ -147,6 +184,7 @@ public class VentaController {
     }
     
     public record VentaRequest(
-            List<LineaCompra> detalles, Entrega entrega, Boolean usarPuntos, String nota, String clave) {
+            List<LineaCompra> detalles, Entrega entrega, Boolean usarPuntos, String nota, String clave,
+            MedioPago medioPago) {
     }
 }
