@@ -12,6 +12,10 @@ interface UsuarioApiService {
     @POST("api/usuarios/login")
     suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
 
+    /** [autorizacion] va aparte porque el teléfono ya olvidó la sesión cuando se envía. */
+    @POST("api/usuarios/salir")
+    suspend fun salir(@Header("Authorization") autorizacion: String): Response<Unit>
+
     @POST("api/usuarios/recuperar")
     suspend fun pedirCodigo(@Body request: RecuperarRequest): Response<MensajeResponse>
 

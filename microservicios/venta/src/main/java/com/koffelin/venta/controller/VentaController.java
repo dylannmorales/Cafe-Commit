@@ -59,7 +59,8 @@ public class VentaController {
                     request.detalles(),
                     request.entrega(),
                     request.nota(),
-                    Boolean.TRUE.equals(request.usarPuntos()));
+                    Boolean.TRUE.equals(request.usarPuntos()),
+                    request.clave());
             return ResponseEntity.status(HttpStatus.CREATED).body(venta);
         } catch (SinStockException e) {
             return error(HttpStatus.CONFLICT, e.getMessage());
@@ -109,7 +110,7 @@ public class VentaController {
             return error(HttpStatus.BAD_REQUEST, "Falta el estado. Para cancelar, usa /cancelar");
         }
         try {
-            return ResponseEntity.ok(ventaService.actualizarEstadoVenta(id, cambio.estado()));
+            return ResponseEntity.ok(ventaService.actualizarEstadoVenta(id, cambio.desde(), cambio.estado()));
         } catch (IllegalStateException e) {
             return error(HttpStatus.CONFLICT, e.getMessage());
         }
@@ -138,13 +139,14 @@ public class VentaController {
         }
     }
     
-    public record CambioEstado(Estado estado) {
+    public record CambioEstado(Estado estado, Estado desde) {
     }
     
     private ResponseEntity<?> error(HttpStatus estado, String mensaje) {
         return ResponseEntity.status(estado).body(Map.of("mensaje", mensaje));
     }
     
-    public record VentaRequest(List<LineaCompra> detalles, Entrega entrega, Boolean usarPuntos, String nota) {
+    public record VentaRequest(
+            List<LineaCompra> detalles, Entrega entrega, Boolean usarPuntos, String nota, String clave) {
     }
 }

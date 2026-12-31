@@ -92,6 +92,7 @@ class ProductoRepositoryTest {
 
         repository.sumarStock(id, 3);
 
+        assertThat(repository.buscarParaCambiar(id).orElseThrow().getStock()).isEqualTo(8);
         assertThat(repository.findById(id).orElseThrow().getStock()).isEqualTo(8);
     }
 }

@@ -43,6 +43,8 @@ jobs:
           java-version: "17"
           cache: gradle
       - run: bash gradlew testDebugUnitTest --no-daemon
+      # Recorre la app como una persona, con la demo
+      - run: bash gradlew testDemoUnitTest --tests '*RecorridoTest' --no-daemon
 
   # Los tres servicios juntos, con MariaDB, recorriendo una compra completa
   integracion:

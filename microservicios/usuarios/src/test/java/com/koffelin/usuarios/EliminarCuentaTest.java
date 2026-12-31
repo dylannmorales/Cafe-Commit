@@ -86,6 +86,18 @@ class EliminarCuentaTest {
     }
     
     @Test
+    void salirCierraSoloEsaSesion() throws Exception {
+        sesionService.abrir(ana);
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/api/usuarios/salir").header("Authorization", token)).andExpect(status().isNoContent());
+        }
+        mvc.perform(post("/api/usuarios/salir")).andExpect(status().isNoContent());
+        
+        assertThat(sesionService.usuarioDe(token)).isEmpty();
+        assertThat(sesiones.count()).isEqualTo(1);
+    }
+    
+    @Test
     void sinLaPasswordCorrectaNoBorraNada() throws Exception {
         for (int i = 0; i < 5; i++) {
             eliminar("otra").andExpect(status().isForbidden());

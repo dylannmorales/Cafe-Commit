@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** Compra completa: descuenta el stock, toma los precios del menú y guarda la venta. */
 @Service
@@ -31,9 +32,22 @@ public class CompraService {
         this.horario = horario;
     }
     
-    /** Sincronizado para que dos compras simultáneas no canjeen los mismos puntos. */
+    /**
+     * Sincronizado para que dos compras simultáneas no canjeen los mismos puntos. Con una clave que ya se
+     * usó devuelve ese pedido: la app reintenta así cuando no alcanzó a recibir la respuesta.
+     */
     public synchronized Venta comprar(
-            Long idUsuario, String nombre, List<LineaCompra> lineas, Entrega entrega, String nota, boolean usarPuntos) {
+            Long idUsuario, String nombre, List<LineaCompra> lineas, Entrega entrega, String nota, boolean usarPuntos,
+            String clave) {
+        if (clave != null) {
+            if (clave.isBlank() || clave.length() > 36) {
+                throw new IllegalArgumentException("La clave de la compra no es válida");
+            }
+            Optional<Venta> anterior = ventaService.buscarPorClave(idUsuario, clave);
+            if (anterior.isPresent()) {
+                return anterior.get();
+            }
+        }
         validar(lineas);
         if (entrega == null) {
             throw new IllegalArgumentException("Elige retiro en el local o envío");
@@ -66,6 +80,7 @@ public class CompraService {
             venta.setIdUsuario(idUsuario);
             venta.setNombreCliente(nombre);
             venta.setFechaVenta(horario.ahora());
+            venta.setClave(clave);
             venta.setDetalles(detalles);
             venta.setTipoEntrega(entrega.tipo().name());
             venta.setHoraEntrega(hora);

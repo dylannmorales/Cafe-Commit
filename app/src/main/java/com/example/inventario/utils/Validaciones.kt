@@ -1,5 +1,6 @@
 package com.example.inventario.utils
 
+import com.example.inventario.network.models.EntregaRequest
 import com.example.inventario.network.models.ProductoRequest
 
 /*
@@ -72,6 +73,8 @@ fun soloCelular(telefono: String): String =
 fun errorDeTelefono(telefono: String?): String? =
     if (soloCelular(telefono.orEmpty()).matches(Regex("9\\d{8}"))) null
     else "Escribe un celular de 9 dígitos que empiece con 9"
+
+fun EntregaRequest.errorDeEnvio(): String? = errorDeDireccion(direccion) ?: errorDeComuna(comuna) ?: errorDeTelefono(telefono)
 
 const val LARGO_NOTA = 140
 

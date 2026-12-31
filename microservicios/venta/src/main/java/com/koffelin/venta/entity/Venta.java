@@ -1,11 +1,12 @@
 package com.koffelin.venta.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "ventas")
+@Table(name = "ventas", uniqueConstraints = @UniqueConstraint(columnNames = {"id_usuario", "clave"}))
 public class Venta {
     
     @Id
@@ -59,6 +60,11 @@ public class Venta {
     
     @Column(name = "puntos_usados")
     private Integer puntosUsados;
+    
+    // La genera la app en cada compra, para que un reintento no cree otro pedido
+    @JsonIgnore
+    @Column(length = 36)
+    private String clave;
     
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<DetalleVenta> detalles;
@@ -203,6 +209,14 @@ public class Venta {
     
     public void setPuntosUsados(Integer puntosUsados) {
         this.puntosUsados = puntosUsados;
+    }
+    
+    public String getClave() {
+        return clave;
+    }
+    
+    public void setClave(String clave) {
+        this.clave = clave;
     }
     
     public List<DetalleVenta> getDetalles() {

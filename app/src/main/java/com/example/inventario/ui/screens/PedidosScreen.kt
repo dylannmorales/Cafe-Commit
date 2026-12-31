@@ -33,6 +33,9 @@ import com.example.inventario.ui.components.*
 import com.example.inventario.ui.descripcion
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.ui.nav.irAPestana
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -42,7 +45,10 @@ const val ACTUALIZAR_CADA_MS = 5000L
 @Composable
 fun BotonPedirDeNuevo(pedido: VentaResponse, vm: PedidosViewModel, navController: NavController) {
     val context = LocalContext.current
+    // Al terminar se abre el carrito: un segundo toque durante la animación no debe agregar todo otra vez
+    val pantalla = remember { navController.currentDestination?.id }
     BotonSecundario("Pedir de nuevo", onClick = {
+        if (navController.currentDestination?.id != pantalla) return@BotonSecundario
         vm.repetir(pedido) { faltantes ->
             if (faltantes.isNotEmpty()) {
                 Toast.makeText(context, "No disponible: " + faltantes.joinToString(", "), Toast.LENGTH_LONG).show()
@@ -59,6 +65,7 @@ fun PedidosScreen(navController: NavController) {
     val context = LocalContext.current
     var verHistorial by rememberSaveable { mutableStateOf(false) }
     var porCancelar by remember { mutableStateOf<VentaResponse?>(null) }
+    var porEntregar by remember { mutableStateOf<VentaResponse?>(null) }
     fun avisar(texto: String) = Toast.makeText(context, texto, Toast.LENGTH_LONG).show()
 
     porCancelar?.let { pedido ->
@@ -73,11 +80,26 @@ fun PedidosScreen(navController: NavController) {
         )
     }
 
-    // Mientras la pantalla está abierta, el estado de los pedidos se actualiza solo
-    LaunchedEffect(Unit) {
-        while (true) {
-            vm.cargarPedidos()
-            delay(ACTUALIZAR_CADA_MS)
+    fun mover(pedido: VentaResponse, estado: EstadoPedido) = vm.avanzar(pedido, estado) { avisar(it ?: return@avanzar) }
+
+    porEntregar?.let { pedido ->
+        Confirmar(
+            titulo = "¿Entregaste el pedido #${pedido.id}?",
+            texto = "Quedará cerrado y no se podrá cambiar ni cancelar.",
+            accion = "Marcar entregado",
+            onConfirmar = { mover(pedido, EstadoPedido.ENTREGADO) },
+            onCerrar = { porEntregar = null }
+        )
+    }
+
+    // Mientras la pantalla está a la vista, el estado de los pedidos se actualiza solo
+    val ciclo = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(ciclo) {
+        ciclo.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                vm.cargarPedidos()
+                delay(ACTUALIZAR_CADA_MS)
+            }
         }
     }
 
@@ -106,15 +128,15 @@ fun PedidosScreen(navController: NavController) {
                     }
                 }
             }
-            val (terminados, porEntregar) = pedidos.orEmpty().partition { EstadoPedido.de(it.estado).esFinal }
+            val (terminados, pendientes) = pedidos.orEmpty().partition { EstadoPedido.de(it.estado).esFinal }
             val visibles = when {
                 !vm.esAdmin -> pedidos.orEmpty()
                 verHistorial -> terminados
-                else -> porEntregar
+                else -> pendientes
             }
             if (vm.esAdmin && pedidos != null) {
                 item {
-                    Selector(listOf("Por entregar (${porEntregar.size})", "Historial"), if (verHistorial) 1 else 0) {
+                    Selector(listOf("Por entregar (${pendientes.size})", "Historial"), if (verHistorial) 1 else 0) {
                         verHistorial = it == 1
                     }
                 }
@@ -133,7 +155,9 @@ fun PedidosScreen(navController: NavController) {
                 when {
                     vm.esAdmin && siguiente != null -> PedidoPorPreparar(
                         pedido,
-                        onAvanzar = { vm.avanzar(pedido, siguiente) { avisar(it ?: return@avanzar) } },
+                        cargando = vm.cambiando == pedido.id,
+                        onAvanzar = { if (siguiente.esFinal) porEntregar = pedido else mover(pedido, siguiente) },
+                        onVolver = estado.anterior()?.let { anterior -> { mover(pedido, anterior) } },
                         onCancelar = { porCancelar = pedido }
                     )
                     else -> PedidoCard(pedido) {
@@ -258,7 +282,13 @@ private fun DetalleVentaResponse.nombre() = nombreProducto ?: "Producto #${idPro
 
 /** Para quien atiende: primero la hora y el nombre, después qué preparar y un solo botón para seguir. */
 @Composable
-private fun PedidoPorPreparar(pedido: VentaResponse, onAvanzar: () -> Unit, onCancelar: () -> Unit) {
+private fun PedidoPorPreparar(
+    pedido: VentaResponse,
+    cargando: Boolean,
+    onAvanzar: () -> Unit,
+    onVolver: (() -> Unit)?,
+    onCancelar: () -> Unit
+) {
     val estado = EstadoPedido.de(pedido.estado)
     val empezado = estado != EstadoPedido.PENDIENTE
     val esEnvio = pedido.esEnvio()
@@ -327,12 +357,17 @@ private fun PedidoPorPreparar(pedido: VentaResponse, onAvanzar: () -> Unit, onCa
                     EstadoPedido.EN_PREPARACION -> if (esEnvio) "Marcar en camino" else "Marcar listo"
                     else -> "Marcar entregado"
                 }
-                if (empezado) BotonPrincipal(accion, onAvanzar, Modifier.weight(1f))
-                else BotonSecundario(accion, onAvanzar, Modifier.weight(1f))
+                if (empezado) BotonPrincipal(accion, onAvanzar, Modifier.weight(1f), cargando = cargando)
+                else BotonSecundario(accion, onAvanzar, Modifier.weight(1f), enabled = !cargando)
                 TextButton(
                     onClick = onCancelar,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) { Text("Cancelar", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
+            }
+            onVolver?.let {
+                TextButton(onClick = it, enabled = !cargando) {
+                    Text("Volver a en preparación", style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }

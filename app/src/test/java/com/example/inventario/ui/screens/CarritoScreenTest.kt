@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.example.inventario.ui.CarritoManager
+import com.example.inventario.ui.EntregaElegida
 import com.example.inventario.ui.nav.Routes
 import com.example.inventario.utils.SessionManager
 import org.junit.Assert.assertEquals
@@ -34,6 +35,7 @@ class CarritoScreenTest {
     fun prepararCarrito() {
         SessionManager.getInstance(ApplicationProvider.getApplicationContext()).logout()
         CarritoManager.limpiarCarrito()
+        CarritoManager.entrega = EntregaElegida()
         CarritoManager.agregarProducto(1, "Café Kotlin", 6000.0)
         compose.setContent {
             val nav = rememberNavController()
@@ -91,11 +93,25 @@ class CarritoScreenTest {
         compose.onNodeWithText("Escribe la dirección de envío").assertIsDisplayed()
 
         compose.onNodeWithText("Dirección").performScrollTo().performTextInput("123")
-        compose.onNodeWithText("Escribe la dirección completa: calle, número y comuna").assertIsDisplayed()
+        compose.onNodeWithText("Escribe la dirección completa: calle y número").assertIsDisplayed()
 
-        compose.onNodeWithText("Dirección").performTextInput(" Av. Central, Maipú")
+        compose.onNodeWithText("Dirección").performTextInput(" Av. Central")
+        compose.onNodeWithText("Elige una comuna con envío").assertIsDisplayed()
+
+        compose.onNodeWithText("Comuna").performScrollTo().performClick()
+        compose.onNodeWithText("Ñuñoa").performClick()
+        compose.onNodeWithText("Escribe un celular de 9 dígitos que empiece con 9").assertIsDisplayed()
+
+        compose.onNodeWithText("Celular").performScrollTo().performTextInput("+56 9 1234 5678")
         compose.onNodeWithText("Confirmar pedido", substring = true).performClick()
         compose.onNodeWithText("Iniciar sesión").assertIsDisplayed()
+    }
+
+    @Test
+    fun `dice como se paga segun la entrega`() {
+        compose.onNodeWithText("Pagas al retirar, en efectivo o con tarjeta.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Envío").performScrollTo().performClick()
+        compose.onNodeWithText("Pagas al recibirlo, en efectivo o con tarjeta.").performScrollTo().assertIsDisplayed()
     }
 
     @Test

@@ -76,12 +76,12 @@ class ApiServiceTest {
         )
 
         val venta = retrofit.create(VentaApiService::class.java)
-            .registrarVenta(VentaRequest(listOf(DetalleVentaRequest(10, 2, listOf("AVENA"))), EntregaRequest("RETIRO", minutos = 20), usarPuntos = true)).body()!!
+            .registrarVenta(VentaRequest(listOf(DetalleVentaRequest(10, 2, listOf("AVENA"))), EntregaRequest("RETIRO", "2027-01-04T15:40:00"), usarPuntos = true)).body()!!
 
         val peticion = servidor.takeRequest()
         assertEquals("POST /api/ventas", "${peticion.method} ${peticion.path}")
         assertEquals(
-            leerJson("""{"detalles":[{"idProducto":10,"cantidad":2,"opciones":["AVENA"]}],"entrega":{"tipo":"RETIRO","minutos":20},"usarPuntos":true}"""),
+            leerJson("""{"detalles":[{"idProducto":10,"cantidad":2,"opciones":["AVENA"]}],"entrega":{"tipo":"RETIRO","hora":"2027-01-04T15:40:00"},"usarPuntos":true}"""),
             leerJson(peticion.body.readUtf8())
         )
         assertEquals(7000.0, venta.total, 0.0)

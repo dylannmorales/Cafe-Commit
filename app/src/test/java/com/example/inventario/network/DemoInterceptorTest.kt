@@ -22,6 +22,7 @@ class DemoInterceptorTest {
     @get:Rule
     val carpeta = TemporaryFolder()
     private var token: String? = null
+    private val envio = EntregaRequest("ENVIO", direccion = "Los Aromos 123", comuna = "Ñuñoa", telefono = "+56 9 1234 5678")
     private lateinit var retrofit: Retrofit
 
     @Before
@@ -50,7 +51,7 @@ class DemoInterceptorTest {
     }
 
     private suspend fun comprar(cantidad: Int, opciones: List<String>? = null, puntos: Boolean = false) =
-        ventas.registrarVenta(VentaRequest(listOf(DetalleVentaRequest(4, cantidad, opciones)), EntregaRequest("RETIRO", 20), puntos))
+        ventas.registrarVenta(VentaRequest(listOf(DetalleVentaRequest(4, cantidad, opciones)), EntregaRequest("RETIRO"), puntos))
 
     @Test
     fun `el pedido, el stock y los puntos se conservan al reabrir la app`() = runBlocking {
@@ -66,6 +67,36 @@ class DemoInterceptorTest {
         assertEquals(0, ventas.getPuntos().body()!!.disponibles)
         preparar(venta.id)
         assertEquals(138, ventas.getPuntos().body()!!.disponibles)
+    }
+
+    @Test
+    fun `el pedido guarda la hora, la nota y los datos de quien lo pide`() = runBlocking {
+        val horas = ventas.getHoras().body()!!.horas
+        entrar(DemoInterceptor.CLIENTE)
+        val linea = listOf(DetalleVentaRequest(4, 1))
+        val retiro = ventas.registrarVenta(VentaRequest(linea, EntregaRequest("RETIRO", horas.last()), nota = " Sin espuma ")).body()!!
+        assertEquals(listOf(horas.last(), "Camila Demo", "Sin espuma", null), retiro.run { listOf(horaEntrega, nombreCliente, nota, telefono) })
+
+        val despacho = ventas.registrarVenta(VentaRequest(linea, envio)).body()!!
+        assertEquals(listOf("Los Aromos 123", "Ñuñoa", "912345678"), despacho.run { listOf(direccion, comuna, telefono) })
+    }
+
+    @Test
+    fun `lo agotado por hoy no se vende aunque quede stock`() = runBlocking {
+        entrar(DemoInterceptor.CLIENTE)
+        assertEquals(403, productos.marcarAgotado(4, AgotadoRequest(true)).code())
+        val cliente = token
+        entrar(DemoInterceptor.ADMIN)
+        productos.marcarAgotado(4, AgotadoRequest(true))
+        token = cliente
+
+        assertEquals(true, productos.getProductoById(4).body()!!.agotado)
+        assertEquals("Latte se agotó por hoy. Quítalo del carrito para continuar", comprar(1).mensajeDeError(""))
+
+        entrar(DemoInterceptor.ADMIN)
+        productos.marcarAgotado(4, AgotadoRequest(false))
+        token = cliente
+        assertEquals(201, comprar(1).code())
     }
 
     @Test
@@ -158,14 +189,20 @@ class DemoInterceptorTest {
         entrar(DemoInterceptor.CLIENTE)
         val stock = productos.getProductoById(4).body()!!.stock
         val linea = DetalleVentaRequest(4, 1)
-        val retiro = EntregaRequest("RETIRO", 20)
+        val retiro = EntregaRequest("RETIRO")
         listOf(
             VentaRequest(emptyList(), retiro),
             VentaRequest(listOf(linea.copy(cantidad = 0)), retiro),
             VentaRequest(listOf(linea.copy(opciones = listOf("AVENA", "DESCREMADA"))), retiro),
             VentaRequest(listOf(linea.copy(opciones = listOf("PERLAS"))), retiro),
-            VentaRequest(listOf(linea), EntregaRequest("RETIRO", 5)),
-            VentaRequest(listOf(linea), EntregaRequest("ENVIO", direccion = " "))
+            VentaRequest(listOf(linea), EntregaRequest("RETIRO", "2027-01-04T03:00:00")),
+            VentaRequest(listOf(linea)),
+            VentaRequest(listOf(linea), retiro, nota = "a".repeat(141)),
+            VentaRequest(listOf(DetalleVentaRequest(7, 1, listOf("SHOT_EXTRA"))), retiro),
+            VentaRequest(listOf(DetalleVentaRequest(11, 1, listOf("GRANDE"))), retiro),
+            VentaRequest(listOf(linea), envio.copy(direccion = " ")),
+            VentaRequest(listOf(linea), envio.copy(comuna = "Arica")),
+            VentaRequest(listOf(linea), envio.copy(telefono = "12345"))
         ).forEach { assertEquals(it.toString(), 400, ventas.registrarVenta(it).code()) }
         assertEquals(stock, productos.getProductoById(4).body()!!.stock)
 
@@ -203,7 +240,7 @@ class DemoInterceptorTest {
         assertEquals(401, ventas.getVentas().code())
         assertEquals(401, usuarios.login(ana).code())
         entrar(DemoInterceptor.ADMIN)
-        assertEquals(listOf(0L), ventas.getTodas().body()!!.map { it.idUsuario })
+        assertEquals(listOf(0L to null), ventas.getTodas().body()!!.map { it.idUsuario to it.nombreCliente })
         assertEquals(409, usuarios.eliminarCuenta(EliminarCuentaRequest(DemoInterceptor.ADMIN.password)).code())
     }
 

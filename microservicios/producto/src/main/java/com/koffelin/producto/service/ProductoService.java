@@ -76,18 +76,8 @@ public class ProductoService {
             fotoService.borrar(fotoAnterior);
         }
         producto.setListaOpciones(opcionesDe(datos));
-        if (datos.getStockAnterior() == null) {
-            producto.setStock(datos.getStock());
-            return productoRepository.save(producto);
-        }
-        productoRepository.save(producto);
-        // La diferencia y no el número escrito: si se vendió algo mientras se editaba, no vuelve al stock
-        int cambio = datos.getStock() - datos.getStockAnterior();
-        if (cambio != 0 && productoRepository.sumarStock(producto.getId(), cambio) == 0) {
-            throw new IllegalArgumentException(
-                    "Se vendieron unidades mientras editabas. Vuelve a abrir el producto para ver el stock actual");
-        }
-        return existente(producto.getId());
+        producto.setStock(stockEditado(producto, datos));
+        return productoRepository.save(producto);
     }
     
     /** Por hoy no se vende, aunque quede stock. Mañana vuelve a estar disponible. */
@@ -143,6 +133,7 @@ public class ProductoService {
         return producto;
     }
     
+    @Transactional
     public Producto actualizarStock(Long id, Integer cantidad) {
         if (cantidad == null) {
             throw new IllegalArgumentException("Falta la cantidad");
@@ -160,8 +151,18 @@ public class ProductoService {
         return GrupoOpcion.esBebida(producto.getIdCategoria()) ? producto.getListaOpciones() : List.of();
     }
     
+    /** Suma lo que cambió el administrador, para no borrar lo vendido mientras editaba. */
+    private int stockEditado(Producto producto, Producto datos) {
+        if (datos.getStockAnterior() == null) {
+            return datos.getStock();
+        }
+        int stock = producto.getStock() + datos.getStock() - datos.getStockAnterior();
+        exigir(stock >= 0, "Se vendieron unidades mientras editabas. Quedan " + producto.getStock());
+        return stock;
+    }
+    
     private Producto existente(Long id) {
-        return productoRepository.findById(id)
+        return productoRepository.buscarParaCambiar(id)
                 .orElseThrow(() -> new NoSuchElementException("Producto no encontrado"));
     }
     

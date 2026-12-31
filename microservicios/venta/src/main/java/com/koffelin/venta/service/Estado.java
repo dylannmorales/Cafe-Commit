@@ -12,4 +12,9 @@ public enum Estado {
     boolean puedePasarA(Estado nuevo) {
         return this != ENTREGADO && this != CANCELADO && nuevo.ordinal() > ordinal();
     }
+    
+    /** Más atrás no: el cliente podría cancelar y ya se le dieron los puntos. */
+    boolean puedeVolverA(Estado nuevo) {
+        return this == LISTO && nuevo == EN_PREPARACION;
+    }
 }

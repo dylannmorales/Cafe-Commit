@@ -2,7 +2,8 @@ package com.koffelin.producto.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.persistence.*;import org.hibernate.annotations.DynamicUpdate;
+import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,7 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** Solo guarda las columnas que cambiaron: así editar un producto no pisa el stock que se vende mientras tanto. */
+/** Solo guarda las columnas que cambiaron: así dos cambios a la vez no se pisan. */
 @Entity
 @DynamicUpdate
 @Table(name = "productos")
@@ -41,6 +42,11 @@ public class Producto {
     @Column(nullable = false)
     private Integer stock = 0;
     
+    // Solo llega al editar: el stock que veía el administrador
+    @Transient
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Integer stockAnterior;
+    
     @Column(name = "fecha_registro")
     private LocalDateTime fechaRegistro;
     
@@ -56,11 +62,6 @@ public class Producto {
     @JsonIgnore
     @Column(name = "opciones", length = 100)
     private String opciones;
-    
-    // Stock que veía quien editó el producto: se guarda la diferencia, no el número escrito
-    @Transient
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private Integer stockAnterior;
     
     // Constructores
     public Producto() {
@@ -103,14 +104,6 @@ public class Producto {
     public void setListaOpciones(List<GrupoOpcion> grupos) {
         this.opciones = grupos == null ? null
                 : grupos.stream().distinct().map(Enum::name).collect(Collectors.joining(","));
-    }
-    
-    public Integer getStockAnterior() {
-        return stockAnterior;
-    }
-    
-    public void setStockAnterior(Integer stockAnterior) {
-        this.stockAnterior = stockAnterior;
     }
     
     // Getters y Setters
@@ -168,6 +161,14 @@ public class Producto {
     
     public void setStock(Integer stock) {
         this.stock = stock;
+    }
+    
+    public Integer getStockAnterior() {
+        return stockAnterior;
+    }
+    
+    public void setStockAnterior(Integer stockAnterior) {
+        this.stockAnterior = stockAnterior;
     }
     
     public LocalDateTime getFechaRegistro() {

@@ -20,9 +20,20 @@ data class CarritoItem(
     val clave: String get() = "$id:" + opciones.sorted().joinToString(",")
 }
 
+/** [hora] es nula para "lo antes posible". */
+data class EntregaElegida(
+    val retiro: Boolean = true,
+    val hora: String? = null,
+    val direccion: String = "",
+    val comuna: String? = null,
+    val telefono: String = "",
+    val nota: String = ""
+)
+
 /** Carrito compartido entre pantallas. Se conserva al cerrar la app. */
 object CarritoManager {
     private const val CLAVE_ITEMS = "items"
+    private const val CLAVE_ENTREGA = "entrega"
     private var prefs: SharedPreferences? = null
 
     private val _carritoItems = mutableStateOf<List<CarritoItem>>(emptyList())
@@ -43,6 +54,11 @@ object CarritoManager {
         } catch (e: Exception) {
             emptyList()
         }
+        _entrega.value = try {
+            Gson().fromJson(prefs?.getString(CLAVE_ENTREGA, null), EntregaElegida::class.java)
+        } catch (e: Exception) {
+            null
+        } ?: EntregaElegida()
     }
 
     /** [precio] es el del menú, sin las opciones. */
@@ -103,6 +119,24 @@ object CarritoManager {
     fun limpiarCarrito() {
         items = emptyList()
     }
+
+    /** Quita lo comprado y deja lo que se agregó mientras se confirmaba el pedido. */
+    fun quitar(comprados: List<CarritoItem>) {
+        items = items.mapNotNull { item ->
+            val resto = item.cantidad - (comprados.find { it.clave == item.clave }?.cantidad ?: 0)
+            item.copy(cantidad = resto).takeIf { resto > 0 }
+        }
+    }
+
+    private val _entrega = mutableStateOf(EntregaElegida())
+
+    /** Cómo se quiere recibir el pedido. Está aquí para no perderse al cambiar de pestaña. */
+    var entrega: EntregaElegida
+        get() = _entrega.value
+        set(value) {
+            _entrega.value = value
+            prefs?.edit()?.putString(CLAVE_ENTREGA, Gson().toJson(value))?.apply()
+        }
 
     fun calcularSubtotal(): Double = items.sumOf { it.precio * it.cantidad }
 

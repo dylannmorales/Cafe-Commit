@@ -79,12 +79,12 @@ private fun otroDia(hora: String, ahora: String): String? {
     }
 }
 
-private fun horaYMinutos(hora: String) = hora.drop(11).take(5).removePrefix("0")
+fun String.horaYMinutos() = drop(11).take(5).removePrefix("0")
 
 /** "15:40" si es hoy, o "martes 8:10" si es otro día. */
 fun horaLegible(hora: String, ahora: String = Horario.ahora().comoTexto()): String =
-    listOfNotNull(otroDia(hora, ahora), horaYMinutos(hora)).joinToString(" ")
+    listOfNotNull(otroDia(hora, ahora), hora.horaYMinutos()).joinToString(" ")
 
 /** Para seguir una frase: "a las 15:40" o "el martes a las 8:10". */
 fun cuando(hora: String, ahora: String = Horario.ahora().comoTexto()): String =
-    listOfNotNull(otroDia(hora, ahora)?.let { "el $it" }, "a las ${horaYMinutos(hora)}").joinToString(" ")
+    listOfNotNull(otroDia(hora, ahora)?.let { "el $it" }, "a las ${hora.horaYMinutos()}").joinToString(" ")

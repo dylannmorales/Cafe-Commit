@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.inventario.data.entities.Producto
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
 import com.example.inventario.ui.CarritoManager
 import com.example.inventario.ui.GrupoOpcion
 import com.example.inventario.ui.Opcion
@@ -54,6 +56,9 @@ fun DetalleProductoScreen(navController: NavController, id: Int, linea: String =
     var opciones by rememberSaveable { mutableStateOf(porCambiar?.opciones.orEmpty()) }
     var cantidad by rememberSaveable { mutableIntStateOf(porCambiar?.cantidad ?: 1) }
 
+    // El administrador pudo quitar una opción después de que se agregó al carrito
+    val elegidas = opciones.filter { producto == null || it.grupo in producto.grupos }
+
     Scaffold(
         bottomBar = {
             if (producto != null) {
@@ -72,19 +77,20 @@ fun DetalleProductoScreen(navController: NavController, id: Int, linea: String =
                                 porCambiar != null -> "Guardar cambios"
                                 else -> "Agregar"
                             },
-                            valor = formatPrecio((producto.precio + opciones.precio()) * cantidad).takeIf { disponibles > 0 },
+                            valor = formatPrecio((producto.precio + elegidas.precio()) * cantidad).takeIf { disponibles > 0 },
                             enabled = producto.id > 0 && disponibles >= cantidad,
                             onClick = {
+                                // Un segundo toque mientras la pantalla se cierra no agrega otra vez
+                                if (!navController.cerrar(Routes.PRODUCTO)) return@BotonPrincipal
                                 if (porCambiar != null) {
-                                    CarritoManager.cambiar(linea, producto.precio, opciones, cantidad)
+                                    CarritoManager.cambiar(linea, producto.precio, elegidas, cantidad)
                                 } else {
                                     CarritoManager.agregarProducto(
                                         producto.id, producto.nombre, producto.precio,
-                                        nombreDeCategoria(producto.idCategoria), producto.imagenUri, opciones, cantidad
+                                        nombreDeCategoria(producto.idCategoria), producto.imagenUri, elegidas, cantidad
                                     )
                                     Toast.makeText(context, "Agregado al carrito", Toast.LENGTH_SHORT).show()
                                 }
-                                navController.popBackStack()
                             }
                         )
                     }
@@ -93,11 +99,11 @@ fun DetalleProductoScreen(navController: NavController, id: Int, linea: String =
         }
     ) { innerPadding ->
         Box(Modifier.padding(innerPadding).fillMaxSize()) {
-            if (producto != null) Contenido(producto, opciones, onCambiar = { opciones = it })
+            if (producto != null) Contenido(producto, elegidas, onCambiar = { opciones = it })
 
             // Sobre la foto y fijos: siempre se puede volver, aunque el producto no cargue
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                BotonSobreFoto(Icons.AutoMirrored.Filled.ArrowBack, "Volver") { navController.popBackStack() }
+                BotonSobreFoto(Icons.AutoMirrored.Filled.ArrowBack, "Volver") { navController.cerrar(Routes.PRODUCTO) }
                 val esFavorito = id in favoritos.ids
                 BotonSobreFoto(
                     if (esFavorito) Icons.Default.Favorite else Icons.Default.FavoriteBorder,

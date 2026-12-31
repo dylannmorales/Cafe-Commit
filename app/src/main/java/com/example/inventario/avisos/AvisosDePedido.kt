@@ -118,6 +118,8 @@ private const val MINUTOS_CERCA = 1L
 
 /** Cerca de la hora se revisa seguido; si falta mucho, menos, para no gastar batería. */
 fun minutosHastaRevisar(horaEntrega: String?, ahora: Long): Long {
+    // En la demo los pedidos quedan listos en dos minutos, sin importar la hora elegida
+    if (BuildConfig.DEMO) return MINUTOS_CERCA
     val hora = milisegundos(horaEntrega) ?: return MINUTOS_CERCA
     return if (hora - ahora > TimeUnit.MINUTES.toMillis(30)) MINUTOS_LEJOS else MINUTOS_CERCA
 }

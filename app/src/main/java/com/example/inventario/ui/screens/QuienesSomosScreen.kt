@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.inventario.ui.nav.Routes
+import com.example.inventario.ui.nav.cerrar
 import com.example.inventario.R
 import com.example.inventario.ui.components.BarraSuperior
 import com.example.inventario.ui.Horario
@@ -37,7 +39,7 @@ import com.example.inventario.ui.components.Seccion
 fun QuienesSomosScreen(navController: NavController) {
     val context = LocalContext.current
     Scaffold(
-        topBar = { BarraSuperior("Nosotros", onVolver = { navController.popBackStack() }) },
+        topBar = { BarraSuperior("Nosotros", onVolver = { navController.cerrar(Routes.QUIENES_SOMOS) }) },
         bottomBar = { BottomNavigationBar(navController) }
     ) { innerPadding ->
         Column(
